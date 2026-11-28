@@ -24,14 +24,17 @@
 </head>
 <body class="max-w-3xl mx-auto px-3 py-4 space-y-4 pb-14">
 
-  <!-- BANNER RADAR ANOMALIE (PERDITA CEROTTO / CANNULA / CODA SPORT) -->
-  <div id="anomaly-banner" class="hidden rounded-2xl p-3.5 bg-rose-950/90 border border-rose-500/60 shadow-lg space-y-2">
+  <!-- BANNER RADAR ANOMALIE (PERDITA CEROTTO / CANNULA + QUARANTENA DATI) -->
+  <div id="anomaly-banner" class="hidden rounded-2xl p-3.5 bg-rose-950/90 border border-rose-500/60 shadow-lg space-y-2.5">
     <div class="flex justify-between items-start gap-2">
       <div class="flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-full bg-rose-400 animate-ping"></span>
         <h3 id="anomaly-title" class="font-black text-sm text-rose-200">Anomalia Rilevata</h3>
       </div>
-      <button onclick="dismissAnomalies()" class="text-[11px] bg-rose-900/80 text-rose-200 px-2.5 py-1 rounded-lg border border-rose-500/40 font-bold">Silenzia 90m</button>
+      <div class="flex gap-1.5">
+        <button id="quarantine-btn" onclick="quarantineCurrentSetWindow()" class="hidden text-[11px] bg-amber-500/20 text-amber-200 px-2.5 py-1 rounded-lg border border-amber-400/50 font-bold">Escludi finestra da studi</button>
+        <button onclick="dismissAnomalies()" class="text-[11px] bg-rose-900/80 text-rose-200 px-2.5 py-1 rounded-lg border border-rose-500/40 font-bold">Silenzia 90m</button>
+      </div>
     </div>
     <div id="anomaly-list" class="text-xs text-rose-100 space-y-1.5 leading-relaxed"></div>
   </div>
@@ -40,7 +43,7 @@
   <header class="flex flex-wrap justify-between items-center gap-3">
     <div>
       <h1 class="font-black text-xl tracking-tight">GlucoAI <span class="text-emerald-400">Coach 360°</span></h1>
-      <p class="text-xs text-slate-400">Auto-Memoria Errori • CamAPS FX • Endurance & Salute</p>
+      <p class="text-xs text-slate-400">Contesto Continuo • CamAPS FX • Endurance & Salute</p>
     </div>
     <div class="flex items-center gap-3 bg-slate-900 border border-slate-700 px-4 py-2 rounded-2xl">
       <span id="live-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
@@ -53,13 +56,13 @@
     </div>
   </header>
 
-  <!-- STATO SINCRONIZZAZIONE, IOB & SET -->
+  <!-- STATO SINCRONIZZAZIONE, IOB ONESTO & SET -->
   <div class="card p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
     <div class="flex items-center gap-1.5 flex-wrap">
       <span id="badge-xdrip" class="pill bg-slate-800 text-slate-400">xDrip+</span>
       <span id="badge-10be" class="pill bg-slate-800 text-slate-400">10be</span>
       <span id="badge-int" class="pill bg-slate-800 text-slate-400">Intervals</span>
-      <span class="pill bg-slate-900 border border-slate-700 text-slate-300">IOB: <b id="live-iob" class="text-sky-300">0.0U</b></span>
+      <span class="pill bg-slate-900 border border-slate-700 text-slate-300" title="Insulina attiva tracciata su 10be (esclusi eventuali microboli interni CamAPS non esportati)">IOB: <b id="live-iob" class="text-sky-300">--</b></span>
       <span class="pill bg-slate-900 border border-slate-700 text-slate-300">Set: <b id="set-age" class="text-emerald-400">--</b> <button onclick="resetSet()" class="underline text-slate-400 ml-1">reset</button></span>
     </div>
     <button onclick="syncAll()" class="text-emerald-400 font-bold underline">Aggiorna ora</button>
@@ -76,21 +79,24 @@
   <!-- ========================================================= -->
   <div id="view-diabete" class="space-y-4">
 
-    <!-- COACH AI INTERNO CON AUTO-APPRENDIMENTO DAGLI ERRORI -->
+    <!-- COACH AI INTERNO CON MEMORIA DI SESSIONE E RISPOSTE CALIBRATE -->
     <div class="card p-4 space-y-2.5 border-purple-500/40">
       <div class="flex justify-between items-center">
         <div>
-          <h2 class="font-black text-base text-purple-300">Coach AI 360° (Con Auto-Memoria Errori)</h2>
-          <p class="text-[11px] text-slate-400">Analizza Garmin, glicemia, foto piatti (19 cm) e impara in automatico dagli esiti passati</p>
+          <h2 class="font-black text-base text-purple-300">Coach AI 360° (Con Filo Continuo)</h2>
+          <p class="text-[11px] text-slate-400">Ricorda i messaggi precedenti, adatta la lunghezza e impara dagli esiti reali</p>
         </div>
-        <span id="ai-mode-badge" class="pill bg-purple-500/15 text-purple-200 border border-purple-500/30">Smart Locale</span>
+        <div class="flex items-center gap-1.5">
+          <button onclick="clearChatThread()" class="text-[10px] text-slate-400 underline px-1.5" title="Azzera il filo della conversazione corrente">Nuovo filo</button>
+          <span id="ai-mode-badge" class="pill bg-purple-500/15 text-purple-200 border border-purple-500/30">Smart Locale</span>
+        </div>
       </div>
 
       <div class="flex flex-wrap gap-1.5">
         <button onclick="quickPrompt('Fammi il punto completo 360° adesso: recupero dai carichi sportivi, andamento glicemico, lezioni dagli ultimi errori e 3 mosse concrete per oggi.')" class="tag-btn border-emerald-500/50 bg-emerald-500/10 text-emerald-200 font-bold">🧠 Analisi 360°</button>
-        <button onclick="quickPrompt('Sto per uscire in corsa o ciclismo: valuta glicemia live, IOB, fatica recente e dammi strategia passo + CHO/ora.')" class="tag-btn border-sky-500/40 text-sky-200">🚴 Pre-Corsa/Bici</button>
-        <button onclick="quickPrompt('Devo fare o ho appena finito pesi (weight training): come gestisco recupero e glicemia nelle prossime ore?')" class="tag-btn border-indigo-500/40 text-indigo-200">🏋️ Pesi</button>
-        <button onclick="quickPrompt('Sto gestendo un ipo o un cibo lento/grasso: ricordami la strategia corretta evitando gli errori già visti.')" class="tag-btn border-rose-500/40 text-rose-200">🍬 Ipo / Cibi Grassi</button>
+        <button onclick="quickPrompt('Sto per uscire in corsa o ciclismo: valuta glicemia live, fatica recente e dammi strategia breve passo + CHO/ora.')" class="tag-btn border-sky-500/40 text-sky-200">🚴 Pre-Corsa/Bici</button>
+        <button onclick="quickPrompt('Devo fare o ho appena finito pesi: come gestisco recupero e glicemia nelle prossime ore?')" class="tag-btn border-indigo-500/40 text-indigo-200">🏋️ Pesi</button>
+        <button onclick="quickPrompt('Sto gestendo un ipo o un cibo lento/grasso: cosa attivare ora in breve?')" class="tag-btn border-rose-500/40 text-rose-200">🍬 Ipo / Cibi Grassi</button>
       </div>
 
       <div class="flex gap-1.5 items-center">
@@ -99,7 +105,7 @@
           <input id="ai-photo-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(this)">
         </label>
         <button id="mic-btn" onclick="startVoiceInput()" class="bg-slate-800 border border-slate-600 text-slate-200 px-3 py-2 rounded-xl text-sm shrink-0" title="Detta a voce">🎤</button>
-        <input id="ai-input" onkeydown="if(event.key==='Enter') askCoach()" placeholder="Chiedi su allenamento, recupero, foto piatto o glicemia...">
+        <input id="ai-input" onkeydown="if(event.key==='Enter') askCoach()" placeholder="Es. 'Ho aggiunto 15g di bis' oppure 'In realtà erano 18g, non 25g'...">
         <button onclick="askCoach()" class="bg-purple-400 text-slate-950 font-black px-3.5 py-2 rounded-xl text-xs shrink-0">Chiedi</button>
       </div>
 
@@ -120,19 +126,19 @@
       <div class="flex justify-between items-center">
         <div>
           <h2 class="font-black text-sm text-amber-300">Memoria Automatica Errori & Lezioni Apprese</h2>
-          <p class="text-[10px] text-slate-400">Generata da sola dai tuoi dati reali (10be + Garmin) • Letta dall'AI prima di ogni consiglio</p>
+          <p class="text-[10px] text-slate-400">Generata dai dati reali puliti (eventi con set difettoso esclusi automaticamente)</p>
         </div>
         <span id="learned-count-pill" class="pill bg-amber-500/15 text-amber-200 border border-amber-500/30">0 lezioni</span>
       </div>
       <div id="learned-lessons-box" class="space-y-1.5 text-xs text-slate-200"></div>
     </div>
 
-    <!-- 1. BARRA TIME IN RANGE (7 GIORNI) + MEDIA + GMI -->
+    <!-- 1. BARRA TIME IN RANGE (7 GIORNI) + MEDIA + GMI + FREQUENZA IPO -->
     <div class="card p-4 space-y-3">
       <div class="flex flex-wrap justify-between items-center gap-2">
         <div>
           <h2 class="font-black text-sm text-emerald-300">Bilancio Glicemico (Ultimi 7 Giorni)</h2>
-          <p class="text-[10px] text-slate-400">Distribuzione chiara tra ipoglicemie, target (70–180) e rialzi</p>
+          <p class="text-[10px] text-slate-400">Distribuzione reale tra ipoglicemie, target (70–180) e rialzi</p>
         </div>
         <div class="flex gap-2 text-xs">
           <span class="pill bg-slate-900 border border-slate-700 text-slate-200">Media: <b id="tir-avg-bg" class="text-white">--</b></span>
@@ -164,17 +170,23 @@
       </div>
     </div>
 
-    <!-- 3. PLAYBOOK SPORTIVO & DIAGNOSI PASTI NON RIPETITIVA -->
+    <!-- 3. PLAYBOOK SPORTIVO & DIAGNOSI PASTI CON FINESTRA TEMPORALE ESPLICITA -->
     <div class="grid md:grid-cols-2 gap-4">
       <div class="card p-4 space-y-2.5">
-        <h2 class="font-black text-sm text-sky-300">Playbook Corsa, Ciclismo & Pesi</h2>
+        <div>
+          <h2 class="font-black text-sm text-sky-300">Playbook Corsa, Ciclismo & Pesi</h2>
+          <p class="text-[10px] text-slate-400">Finestra: ultimi 14 giorni (dati puliti)</p>
+        </div>
         <div id="sport-playbook" class="space-y-2 text-xs">
           <p class="text-slate-500">Elaborazione uscite...</p>
         </div>
       </div>
 
       <div class="card p-4 space-y-2.5">
-        <h2 class="font-black text-sm text-amber-300">Diagnosi Pasti & Rapporto I:C</h2>
+        <div>
+          <h2 class="font-black text-sm text-amber-300">Diagnosi Pasti & Rapporto I:C</h2>
+          <p class="text-[10px] text-slate-400">Finestra: ultimi 14 giorni • Include analisi non-linearità &gt;85g CHO</p>
+        </div>
         <div id="meal-lab" class="space-y-2 text-xs">
           <p class="text-slate-500">Elaborazione pasti...</p>
         </div>
@@ -186,7 +198,7 @@
       <div class="flex justify-between items-center">
         <div>
           <h2 class="font-black text-sm">Storico Eventi (10be + Garmin)</h2>
-          <p class="text-[11px] text-slate-400">Tocca un evento per annotare il piatto (l'AI lo impara per le volte future)</p>
+          <p class="text-[11px] text-slate-400">Rileva automaticamente rettifiche CHO e permette di escludere finestre con set difettoso</p>
         </div>
         <button onclick="clearHistory()" class="text-[11px] text-slate-500 underline">Reset cache</button>
       </div>
@@ -197,17 +209,14 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- SCHEDA 2: SALUTE & FORMA (BARRE DRITTE + FOGLIO SHEETS)   -->
+  <!-- SCHEDA 2: SALUTE & FORMA (100% DA GARMIN / INTERVALS)     -->
   <!-- ========================================================= -->
   <div id="view-salute" class="hidden space-y-4">
 
     <div class="card p-4 space-y-4 border-emerald-500/30">
-      <div class="flex flex-wrap justify-between items-center gap-2">
-        <div>
-          <h2 class="font-black text-base text-emerald-300">Obiettivi Salute & Longevità (OMS / ADA)</h2>
-          <p class="text-[11px] text-slate-400">Barre dirette con valori reali vs soglie internazionali</p>
-        </div>
-        <button onclick="openQuickBreathModal()" class="bg-teal-400 text-slate-950 font-black px-3 py-1.5 rounded-xl text-xs">+ Log 10m Respiro</button>
+      <div>
+        <h2 class="font-black text-base text-emerald-300">Obiettivi Salute & Longevità (OMS / ADA)</h2>
+        <p class="text-[11px] text-slate-400">Sincronizzato automaticamente da Garmin / Intervals.icu (nessun inserimento manuale)</p>
       </div>
       <div id="health-bars-container" class="space-y-3.5 text-xs"></div>
     </div>
@@ -216,7 +225,7 @@
       <div class="flex justify-between items-center">
         <div>
           <h3 class="font-black text-sm text-slate-100">Foglio Salute & Movimento (Stile Sheets)</h3>
-          <p class="text-[10px] text-slate-400">Dati non diabetici • Aggiornato da Intervals.icu / Garmin</p>
+          <p class="text-[10px] text-slate-400">Dati non diabetici • Letti in automatico da Garmin / Intervals.icu</p>
         </div>
         <span id="sheet-sync-time" class="text-[10px] text-slate-400">--</span>
       </div>
@@ -237,11 +246,11 @@
   </div>
 
   <!-- CONFIGURAZIONE, GEMINI AI KEY, NOTIFICHE & BACKUP -->
-  <details class="card p-4 text-xs" open>
+  <details class="card p-4 text-xs">
     <summary class="font-black cursor-pointer text-slate-300">Impostazioni AI (Gemini Key), Notifiche Push & API</summary>
     <div class="grid md:grid-cols-2 gap-3 mt-3">
       <div class="md:col-span-2 bg-slate-950 p-3 rounded-xl border border-purple-500/30 space-y-1.5">
-        <label class="text-purple-300 font-bold">Google Gemini API Key (Incolla qui la tua chiave da aistudio.google.com)</label>
+        <label class="text-purple-300 font-bold">Google Gemini API Key (aistudio.google.com)</label>
         <input id="cfg-gemini" type="password" placeholder="AIza...">
       </div>
       <div class="md:col-span-2 bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-2">
@@ -275,30 +284,30 @@ const DEFAULTS = {
 };
 
 const BASE_RULES = [
-  'Se un ipo viene corretto con un dolce grasso (es. brownie/torta/cioccolato), sale piano all inizio e spinge forte dopo 90-150 min: MAI sommare boli manuali extra sopra la spinta automatica di CamAPS FX (rischio stacking e ipo severa come successo il 28/11 a 53 mg/dL dopo brownie + pesi); usare solo Boost se sale oltre 165-180 mg/dL.',
-  'Dopo allenamento pesi (WeightTraining), la sensibilita insulinica resta alta per 2-5 ore e si somma all eventuale insulina del pasto pre-sessione: attivare Ease-off e ridurre leggermente i CHO/bolo nel pasto successivo.',
+  'Se un ipo viene corretto con un dolce grasso (es. brownie/torta/cioccolato), sale piano all inizio e spinge forte dopo 90-150 min: MAI sommare boli manuali extra sopra la spinta automatica di CamAPS FX (rischio stacking e ipo severa come a 53 mg/dL dopo brownie + pesi); usare solo Boost se sale oltre 165-180 mg/dL.',
+  'Dopo allenamento pesi (WeightTraining) o alto volume passi/dislivello, la sensibilita insulinica resta alta per ore: attivare Ease-off e ridurre leggermente CHO/bolo nel pasto successivo.',
   'Al 1° pasto della giornata (rottura del digiuno, qualunque sia l ora) c e maggiore resistenza insulinica: anticipare i CHO di 15 min o attivare Boost all inizio.',
-  'Ragionare SOLO in grammi di carboidrati (CHO) e funzioni native CamAPS FX (Pasto a lento assorbimento, Boost, Ease-off), mai suggerire dosi manuali di insulina extra.'
+  'L effetto dei carboidrati oltre 100g per pasto NON e lineare: i pasti abbondanti (es. Dal Bhat + bis + dolce) hanno assorbimento prolungato e rischio di calo se sovrastimati. Ragionare SOLO in grammi di CHO e funzioni native CamAPS FX (Pasto a lento assorbimento, Boost, Ease-off).'
 ];
 
 const CONTEXT_TAGS = [
+  { id: 'set_perdita', label: 'Perdita set / cannula (escludi)', excludeFromNormal: true },
   { id: 'lipidico', label: 'Carico lipidico / Pasto lento', excludeFromNormal: true },
   { id: 'movimento', label: 'Attività extra non tracciata', excludeFromNormal: true },
   { id: 'stress', label: 'Stress / Adrenalina', excludeFromNormal: true },
-  { id: 'set_fine', label: 'Set a fine vita', excludeFromNormal: true },
   { id: 'post_ipo', label: 'Rimbalzo post-ipo', excludeFromNormal: true },
   { id: 'escludi', label: 'Escludi da statistiche', excludeFromNormal: true }
 ];
 
 const FOOD_DB = [
   { keys: ['brownie', 'walnut brownie', 'tortino'], cho: 40, unit: '1 brownie medio da bar (~75g)', fatty: true, tip: 'Sale piano nei primi 20m e spinge forte dopo 90-150m. Se usato per ipo, NON aggiungere dosi manuali extra quando sale: usa Boost su CamAPS FX.' },
+  { keys: ['yomari', 'yamassari'], cho: 30, unit: '1 yomari medio al vapore', fatty: true, tip: 'Guscio farina di riso + ripieno dolce/sesamo: valuta Pasto a lento assorbimento se sommato a cena abbondante.' },
   { keys: ['mandarino', 'mandarini', 'clementina', 'clementine'], cho: 10, unit: '1 mandarino medio (~80g)', fatty: false, tip: '1 mandarino ≈ 10g CHO; per ipo dopo pesi o freccia giù meglio 2 mandarini (~18-20g) senza bolo.' },
   { keys: ['banana', 'banane'], cho: 23, unit: '1 banana media (~110g)', fatty: false, tip: 'Ottima prima o durante corsa/ciclismo (20-25g CHO rapidi).' },
   { keys: ['pizza'], cho: 95, unit: '1 pizza tonda media (80-110g CHO)', fatty: true, tip: 'Attiva obbligatoriamente "Pasto a lento assorbimento" su CamAPS FX.' },
-  { keys: ['dal bhat', 'dalbhat'], cho: 105, unit: '1 piatto abbondante riso + lenticchie', fatty: true, tip: 'Valuta "Pasto a lento assorbimento" se la porzione è abbondante.' },
+  { keys: ['dal bhat', 'dalbhat'], cho: 100, unit: '1 piatto abbondante riso + lenticchie', fatty: true, tip: 'Sopra 100g CHO la risposta non è lineare: usa Pasto a lento assorbimento e non forzare CHO extra se temi ipo.' },
   { keys: ['momo'], cho: 45, unit: '8-10 momo (40-50g CHO)', fatty: true, tip: 'Se fritti o con salse ricche attiva "Pasto a lento assorbimento".' },
-  { keys: ['pasta', 'spaghetti', 'risotto', 'riso'], cho: 75, unit: '100g pesati a crudo (~75-80g CHO)', fatty: false, tip: 'Se condita con molti grassi/formaggi usa "Pasto a lento assorbimento".' },
-  { keys: ['cioccolato', 'dolce', 'torta', 'cornetto', 'brioche', 'biscott', 'muffin'], cho: 42, unit: '1 dolce da bar', fatty: true, tip: 'Onda lunga dopo 90-150 min: non fare boli manuali extra sopra CamAPS, usa Boost se serve.' }
+  { keys: ['pasta', 'spaghetti', 'risotto', 'riso'], cho: 28, unit: '100g cotti (~28g CHO; 100g crudi = ~78g CHO)', fatty: false, tip: 'Attenzione alla differenza cotto (~28g/100g) vs crudo (~78g/100g).' }
 ];
 
 function getCfg(k) {
@@ -329,7 +338,7 @@ $('cfg-gemini').value = getCfg('gemini_key');
 
 function updateAiBadge() {
   const hasKey = !!getCfg('gemini_key');
-  $('ai-mode-badge').textContent = hasKey ? 'AI + Auto-Memoria Attiva' : 'Smart Locale';
+  $('ai-mode-badge').textContent = hasKey ? 'AI + Memoria Filo Attiva' : 'Smart Locale';
   $('ai-mode-badge').className = hasKey
     ? 'pill bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
     : 'pill bg-purple-500/15 text-purple-200 border border-purple-500/30';
@@ -354,37 +363,86 @@ let state = {
   sgvAll: [],
   treatments: [],
   contexts: {},
-  learnedLessons: [], // Popolato in automatico dall'audit post-evento!
+  quarantinedRanges: [], // Finestre temporali con perdita set escluse automaticamente
+  learnedLessons: [],
+  chatHistory: [], // Memoria continua della conversazione
   setChangedAt: Date.now() - 24 * 3600 * 1000,
   setSource: 'manuale',
   alertCooldowns: {},
   silencedUntil: 0
 };
 try {
-  const saved = JSON.parse(localStorage.getItem('gluco_auto_v10') || 'null');
+  const saved = JSON.parse(localStorage.getItem('gluco_auto_v11') || 'null');
   if (saved) state = { ...state, ...saved };
 } catch(e) {}
-function saveState() { try { localStorage.setItem('gluco_auto_v10', JSON.stringify(state)); } catch(e) {} }
+function saveState() { try { localStorage.setItem('gluco_auto_v11', JSON.stringify(state)); } catch(e) {} }
+
+function clearChatThread() {
+  state.chatHistory = [];
+  saveState();
+  $('ai-reply').classList.add('hidden');
+  $('ai-reply').innerHTML = '';
+}
 
 function toDayKey(ms) {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function getEstimatedIOB() {
+// --- CALCOLO IOB COMPLETO E TRASPARENTE PER CAMAPS FX ---
+function getIobDetails() {
   const now = Date.now();
-  return Number(state.treatments
-    .map(t => ({ ts: t.mills || new Date(t.created_at).getTime(), ins: parseFloat(t.insulin) || 0 }))
-    .filter(t => t.ts && t.ins > 0 && (now - t.ts) <= 180 * 60000 && (now - t.ts) >= 0)
-    .reduce((sum, t) => sum + t.ins * Math.max(0, 1 - (now - t.ts) / 10800000), 0).toFixed(1));
+  let bolusIob = 0;
+  let tempBasalIob = 0;
+  let hasCamApsMicro = false;
+
+  for (const t of state.treatments) {
+    const ts = t.mills || new Date(t.created_at).getTime();
+    if (!ts || isNaN(ts)) continue;
+    const ageMin = (now - ts) / 60000;
+    if (ageMin < 0 || ageMin > 210) continue;
+
+    const decay = Math.max(0, 1 - ageMin / 210); // Curva attiva ~3.5h
+    const ins = parseFloat(t.insulin) || 0;
+    const evType = (t.eventType || '').toLowerCase();
+
+    if (ins > 0) {
+      bolusIob += ins * decay;
+      if (evType.includes('smb') || evType.includes('temp') || evType.includes('auto')) hasCamApsMicro = true;
+    } else if (evType.includes('temp basal') && typeof t.rate === 'number' && t.rate > 0) {
+      const durMin = Math.min(ageMin, parseFloat(t.duration) || 30);
+      if (durMin > 0) {
+        const extraU = (t.rate * durMin) / 60;
+        tempBasalIob += extraU * decay;
+        hasCamApsMicro = true;
+      }
+    }
+  }
+
+  const total = Number((bolusIob + tempBasalIob).toFixed(1));
+  return {
+    total,
+    bolusOnly: Number(bolusIob.toFixed(1)),
+    tempBasal: Number(tempBasalIob.toFixed(1)),
+    hasCamApsMicro
+  };
 }
 
 function updateHeaderStats() {
   const hrs = Math.floor((Date.now() - state.setChangedAt) / 3600000);
   $('set-age').textContent = hrs + 'h';
   $('set-age').className = hrs >= 68 ? 'text-rose-400 font-black' : (hrs >= 48 ? 'text-amber-400 font-bold' : 'text-emerald-400 font-bold');
-  $('live-iob').textContent = getEstimatedIOB() + 'U';
+
+  const iob = getIobDetails();
+  if (iob.total > 0) {
+    $('live-iob').textContent = `${iob.total}U${iob.hasCamApsMicro ? ' (bol+alg)' : ' (solo boli)'}`;
+    $('live-iob').className = 'text-sky-300 font-bold';
+  } else {
+    $('live-iob').textContent = '0U reg. (alg. non esp.)';
+    $('live-iob').className = 'text-amber-300 font-semibold';
+  }
 }
+
 function resetSet() {
   state.setChangedAt = Date.now();
   state.setSource = 'manuale';
@@ -464,18 +522,6 @@ async function testPushNotification() {
   alert('Segnale inviato al canale "' + topic + '"!');
 }
 
-function openQuickBreathModal() {
-  const minsStr = prompt('Quanti minuti di respirazione / yoga / stretching hai fatto oggi?', '10');
-  if (!minsStr) return;
-  const mins = parseInt(minsStr, 10);
-  if (!mins || mins <= 0) return;
-  const todayKey = toDayKey(Date.now());
-  state.breathSessions = state.breathSessions.filter(b => b.id !== 'manual_' + todayKey);
-  state.breathSessions.push({ id: 'manual_' + todayKey, dateKey: todayKey, minutes: mins, source: 'manuale' });
-  saveState();
-  renderAllVisuals();
-}
-
 let pendingPhotoBase64 = null;
 
 function handlePhotoSelected(input) {
@@ -533,43 +579,29 @@ function quickPrompt(txt) {
   askCoach();
 }
 
-let activeTimers = [];
-function scheduleAppReminder(mins, label) {
-  const targetMs = Date.now() + mins * 60000;
-  const timeStr = new Date(targetMs).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-  const id = 'tmr_' + targetMs;
-  activeTimers.push({ id, targetMs, timeStr, label });
-  renderActiveTimers();
-
-  setTimeout(() => {
-    try { if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400]); } catch (e) {}
-    playBeep();
-    const topic = getCfg('ntfy_topic');
-    if (topic) {
-      postToNtfy(topic, `GlucoAI Sveglia (${timeStr})`, `${label} • Glicemia attuale: ${lastLiveSgv ?? '--'} mg/dL`, 'urgent').catch(() => {});
-    }
-    activeTimers = activeTimers.filter(t => t.id !== id);
-    renderActiveTimers();
-  }, mins * 60000);
-
-  alert(`Promemoria attivato per le ${timeStr} (tra ${mins} min)!`);
-}
-
-function renderActiveTimers() {
-  const box = $('active-timers-box');
-  if (!activeTimers.length) { box.classList.add('hidden'); return; }
-  box.classList.remove('hidden');
-  box.innerHTML = activeTimers.map(t =>
-    `<span class="pill bg-amber-500/20 text-amber-200 border border-amber-500/40">⏰ ${t.timeStr} • ${t.label}</span>`
-  ).join('');
-}
-
 function dismissAnomalies() {
   state.silencedUntil = Date.now() + 90 * 60000;
   saveState();
   $('anomaly-banner').classList.add('hidden');
 }
 
+// --- QUARANTENA AUTOMATICA FINESTRA CON SET DIFETTOSO ---
+function quarantineCurrentSetWindow() {
+  const now = Date.now();
+  const from = now - 6 * 3600000;
+  state.quarantinedRanges.push({ from, to: now + 3600000, reason: 'Perdita set / cannula' });
+  runAutoAuditAndLearn();
+  saveState();
+  renderAllVisuals();
+  $('anomaly-banner').classList.add('hidden');
+  alert('Finestra delle ultime 6 ore esclusa dagli studi e dall auto-apprendimento!');
+}
+
+function isTimestampQuarantined(ts) {
+  return (state.quarantinedRanges || []).some(r => ts >= r.from && ts <= r.to);
+}
+
+// --- RADAR PERDITA CEROTTO / CANNULA & CODA SPORT ---
 function checkAnomalies() {
   if (!lastLiveSgv) return;
   const anomalies = [];
@@ -582,13 +614,15 @@ function checkAnomalies() {
   const sumIns2h = Number(recentIns2h.reduce((s, t) => s + t.ins, 0).toFixed(1));
   const last90m = state.sgvAll.filter(p => (now - p.date) <= 90 * 60000);
   const stuckHigh = last90m.length >= 6 && last90m.every(p => p.sgv >= 195);
-  const risingFastDespiteIns = sumIns2h >= 3.0 && lastLiveSgv >= 200 && ['SingleUp', 'DoubleUp', 'FortyFiveUp'].includes(lastLiveDir);
+  const risingFastDespiteIns = sumIns2h >= 2.5 && lastLiveSgv >= 200 && ['SingleUp', 'DoubleUp', 'FortyFiveUp'].includes(lastLiveDir);
 
-  if ((stuckHigh && sumIns2h >= 2.5) || risingFastDespiteIns || (hrsSet >= 64 && lastLiveSgv > 215)) {
+  let hasSetIssue = false;
+  if ((stuckHigh && sumIns2h >= 2.0) || risingFastDespiteIns || (hrsSet >= 64 && lastLiveSgv > 215)) {
+    hasSetIssue = true;
     anomalies.push({
       key: 'cannula_leak_check',
-      title: 'Sospetta perdita dal cerotto o cannula piegata',
-      msg: `Glicemia ${lastLiveSgv} mg/dL (${ARROWS[lastLiveDir]}) nonostante ${sumIns2h}U erogate nelle ultime 2,5h (set da ${hrsSet}h). Controlla se il cerotto è umido o senti odore di insulina.`
+      title: 'Ehi, non sta reagendo come al solito: valuta sostituzione set',
+      msg: `Glicemia ${lastLiveSgv} mg/dL (${ARROWS[lastLiveDir]}) nonostante ${sumIns2h}U erogate nelle ultime 2,5h (set da ${hrsSet}h). Controlla se il cerotto perde o la cannula è piegata.`
     });
   }
 
@@ -607,6 +641,7 @@ function checkAnomalies() {
     if (now > (state.silencedUntil || 0)) {
       $('anomaly-title').textContent = top.title;
       $('anomaly-list').innerHTML = anomalies.map(a => `<div>• <b>${a.title}:</b> ${a.msg}</div>`).join('');
+      $('quarantine-btn').classList.toggle('hidden', !hasSetIssue);
       $('anomaly-banner').classList.remove('hidden');
     }
   } else {
@@ -662,7 +697,7 @@ function getDayPeriod(ts) {
 
 function classifyActivity(a) {
   const txt = `${a.type || ''} ${a.name || ''}`.toLowerCase();
-  if (/breath|respir|yoga|medit|stretch|pilates|mindful/i.test(txt)) return { category: 'Respirazione/Yoga', isBreath: true };
+  if (/breath|respir|yoga|medit|stretch|pilates|mindful|relax/i.test(txt)) return { category: 'Respirazione/Yoga', isBreath: true };
   if (/weight|strength|gym|pesi|forza|crossfit/i.test(txt)) return { category: 'Pesi', isBreath: false };
   if (/ride|cycl|bike|mtb|gravel|bici/i.test(txt)) return { category: 'Ciclismo', isBreath: false };
   if (/run|cors/i.test(txt)) return { category: 'Corsa', isBreath: false };
@@ -679,13 +714,13 @@ async function syncAll() {
     const since14d = Date.now() - 14 * 86400000;
     const id = getCfg('intervals_id');
     const key = getCfg('intervals_key');
-    const oldestActsStr = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
+    const oldestActsStr = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10);
     const oldestWellStr = new Date(Date.now() - 35 * 86400000).toISOString().slice(0, 10);
     const todayStr = new Date().toISOString().slice(0, 10);
 
     const [sgvBatch, treatsBatch, actsBatch, wellBatch] = await Promise.all([
       fetch10be(`/api/v1/entries/sgv.json?find[date][$gte]=${since14d}&count=4200`),
-      fetch10be(`/api/v1/treatments.json?find[created_at][$gte]=${new Date(since14d).toISOString()}&count=700`).catch(() => []),
+      fetch10be(`/api/v1/treatments.json?find[created_at][$gte]=${new Date(since14d).toISOString()}&count=900`).catch(() => []),
       (id && key)
         ? fetchWithTimeout(`https://intervals.icu/api/v1/athlete/${id}/activities?oldest=${oldestActsStr}`, {
             headers: { 'Authorization': 'Basic ' + btoa('API_KEY:' + key) }
@@ -755,7 +790,7 @@ function processAllInMemory(acts, treats, sgvArr) {
     insulin: parseFloat(t.insulin) || 0
   })).filter(t => t.ts && !isNaN(t.ts)).sort((a, b) => a.ts - b.ts);
 
-  const manualBreaths = state.breathSessions.filter(b => b.source === 'manuale');
+  // 100% da Garmin / Intervals: nessuna voce manuale
   const detectedBreaths = [];
   const sportOnlyActs = [];
 
@@ -768,15 +803,16 @@ function processAllInMemory(acts, treats, sgvArr) {
     if (cls.isBreath) {
       detectedBreaths.push({
         id: 'garmin_' + a.id,
+        dateMs: startMs,
         dateKey: toDayKey(startMs),
-        minutes: Math.max(1, durMin),
-        source: 'garmin'
+        name: a.name || cls.category,
+        minutes: Math.max(1, durMin)
       });
     } else {
       sportOnlyActs.push({ ...a, _startMs: startMs, _durMin: durMin, _cls: cls });
     }
   }
-  state.breathSessions = [...detectedBreaths, ...manualBreaths];
+  state.breathSessions = detectedBreaths;
 
   const analyzedActs = sportOnlyActs.map(a => {
     const startMs = a._startMs;
@@ -825,14 +861,31 @@ function processAllInMemory(acts, treats, sgvArr) {
 
   state.activities = analyzedActs;
 
-  const realMealsAsc = parsedTreats.filter(t => {
+  // Rileva pasti e modifiche/rettifiche CHO ravvicinate (es. 25g -> 18g entro 20 min)
+  const rawMealsAsc = parsedTreats.filter(t => {
     if (t.carbs <= 0) return false;
     const inSportWindow = analyzedActs.some(a => t.ts >= a.date - 30 * 60000 && t.ts <= a.endDate + 45 * 60000);
     const hasBolus = parsedTreats.some(b => b.insulin >= 0.6 && Math.abs(b.ts - t.ts) <= 20 * 60000);
     if (inSportWindow && !hasBolus) return false;
-    if (!hasBolus && t.carbs <= 20) return false;
+    if (!hasBolus && t.carbs <= 15) return false;
     return true;
   });
+
+  const realMealsAsc = [];
+  for (let i = 0; i < rawMealsAsc.length; i++) {
+    const cur = rawMealsAsc[i];
+    const prev = realMealsAsc[realMealsAsc.length - 1];
+    // Se un nuovo inserimento CHO arriva entro 22 min dal precedente, controlla se è una rettifica o un bis
+    if (prev && (cur.ts - prev.ts) <= 22 * 60000) {
+      const diff = Math.round(cur.carbs - prev.carbs);
+      prev.revisedFrom = prev.carbs;
+      prev.carbs = Math.round(cur.carbs);
+      prev.revisionDelta = diff;
+      prev.revisionNote = `Rettifica CHO: da ${prev.revisedFrom}g a ${prev.carbs}g (${diff >= 0 ? '+' : ''}${diff}g)`;
+    } else {
+      realMealsAsc.push({ ...cur });
+    }
+  }
 
   const analyzedMeals = [];
   for (let i = 0; i < realMealsAsc.length; i++) {
@@ -849,7 +902,12 @@ function processAllInMemory(acts, treats, sgvArr) {
     else if (hourDec >= 15.5 && hourDec < 19.0) slot = 'Pomeriggio';
 
     const g = sliceSgv(sgvArr, ev.ts - 15 * 60000, ev.ts + 4.3 * 3600000);
-    let item = { id: ev.id, date: ev.ts, carbs: Math.round(ev.carbs), slot, isFirstMeal, hourDec: Number(hourDec.toFixed(2)) };
+    let item = {
+      id: ev.id, date: ev.ts, carbs: Math.round(ev.carbs),
+      revisedFrom: ev.revisedFrom || null, revisionDelta: ev.revisionDelta || 0, revisionNote: ev.revisionNote || null,
+      slot, isFirstMeal, hourDec: Number(hourDec.toFixed(2)),
+      isHighLoad: ev.carbs >= 85
+    };
 
     if (g.length >= 3) {
       const start = g[0].sgv;
@@ -889,41 +947,38 @@ function processAllInMemory(acts, treats, sgvArr) {
   state.mealEvents = analyzedMeals.sort((a, b) => b.date - a.date);
 }
 
-// --- AUDIT AUTOMATICO POST-EVENTO: IMPARA DA SOLO DAGLI ERRORI REALI ---
+// --- AUDIT AUTOMATICO POST-EVENTO (ESCLUDE FINESTRE SET DIFETTOSO) ---
 function runAutoAuditAndLearn() {
   const now = Date.now();
   const autoList = [];
 
-  state.activities.filter(a => a.analyzed && !isExcluded(a.id) && (now - a.endDate) >= 2 * 3600000).slice(0, 6).forEach(a => {
+  state.activities.filter(a => a.analyzed && !isExcluded(a.id, a.date) && (now - a.endDate) >= 2 * 3600000).slice(0, 6).forEach(a => {
     const dt = new Date(a.date).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' });
     if (a.minBG < 75) {
       autoList.push({
         ts: a.date,
-        type: 'error',
-        text: `${dt} • ${a.sportCategory} "${a.name}" (start ${a.startBG}, fuel ${a.fuelPerHour}g/h): sceso a ${a.minBG} mg/dL -> la prossima volta anticipa Ease-off e aumenta CHO rapidi senza bolo.`
+        text: `${dt} • ${a.sportCategory} "${a.name}" (start ${a.startBG}, fuel ${a.fuelPerHour}g/h): sceso a ${a.minBG} mg/dL -> anticipare Ease-off e valutare CHO rapidi senza bolo.`
       });
     }
   });
 
-  state.mealEvents.filter(m => m.verdict && !isExcluded(m.id) && (now - m.date) >= 3.5 * 3600000).slice(0, 8).forEach(m => {
+  state.mealEvents.filter(m => m.verdict && !isExcluded(m.id, m.date) && (now - m.date) >= 3.5 * 3600000).slice(0, 8).forEach(m => {
     const dt = new Date(m.date).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' });
     const dish = state.contexts[m.id]?.note ? ` (${state.contexts[m.id].note})` : '';
+    const rev = m.revisionNote ? ` [${m.revisionNote}]` : '';
     if (m.verdict === 'ipo_sport' || m.verdict === 'ipo_cho') {
       autoList.push({
         ts: m.date,
-        type: 'error',
-        text: `${dt} • ${m.slot}${dish} (${m.carbs}g): picco ${m.peakBG} e poi calo a ${m.minBG} mg/dL -> evitare dosi extra manuali / ridurre insulina post-sforzo.`
+        text: `${dt} • ${m.slot}${dish} (${m.carbs}g${rev}): picco ${m.peakBG} e poi calo a ${m.minBG} mg/dL -> evitare dosi extra manuali / non sovrastimare CHO oltre 100g.`
       });
     } else if (m.verdict === 'rialzo_tardivo') {
       autoList.push({
         ts: m.date,
-        type: 'error',
         text: `${dt} • ${m.slot}${dish} (${m.carbs}g): salita tardiva a +4h (${m.bg4h} mg/dL) -> usare Pasto a lento assorbimento su CamAPS FX.`
       });
     } else if (m.verdict === 'iper_precoce' && m.isFirstMeal) {
       autoList.push({
         ts: m.date,
-        type: 'error',
         text: `${dt} • 1° Pasto${dish} (${m.carbs}g): picco a ${m.peakBG} mg/dL -> anticipare i CHO di 15 min alla rottura del digiuno.`
       });
     }
@@ -935,13 +990,13 @@ function runAutoAuditAndLearn() {
 
 function renderLearnedLessons() {
   const list = state.learnedLessons || [];
-  $('learned-count-pill').textContent = `${list.length} rilevate`;
+  $('learned-count-pill').textContent = `${list.length} rilevate (14gg)`;
   const baseHtml = `<div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] text-slate-300">
-    <b class="text-emerald-300">Regola cardine:</b> mai boli manuali extra sulle code dei dolci grassi post-ipo (usare solo <i>Boost</i>); <i>Ease-off</i> pre/post sport e pesi.
+    <b class="text-emerald-300">Regole fisse:</b> mai boli extra sulle code dei dolci grassi post-ipo (solo <i>Boost</i>); <i>Ease-off</i> pre/post sport; sopra 100g CHO la risposta non è lineare.
   </div>`;
 
   if (!list.length) {
-    $('learned-lessons-box').innerHTML = baseHtml + `<p class="text-[11px] text-slate-400">Nessun errore recente negli ultimi eventi analizzati.</p>`;
+    $('learned-lessons-box').innerHTML = baseHtml + `<p class="text-[11px] text-slate-400">Nessun errore recente negli eventi puliti degli ultimi 14 giorni.</p>`;
     return;
   }
 
@@ -957,26 +1012,30 @@ function buildFullCoachDossier() {
   const well7 = state.wellnessDays.filter(w => w.steps > 0).slice(-7);
   const avgSteps7 = well7.length ? Math.round(well7.reduce((s, w) => s + w.steps, 0) / well7.length) : 'N/D';
   const latestWell = state.wellnessDays[state.wellnessDays.length - 1] || {};
-  const acts7d = state.activities.filter(a => !isExcluded(a.id) && a.date >= since7d);
+  const acts7d = state.activities.filter(a => !isExcluded(a.id, a.date) && a.date >= since7d);
   const omsMin7d = acts7d.reduce((s, a) => s + (a.durationMin || 0) * (a.sportCategory === 'Corsa' ? 2 : 1), 0);
   const elev7d = acts7d.reduce((s, a) => s + (a.elevGain || 0), 0);
 
-  const sgv7d = state.sgvAll.filter(p => p.date >= since7d);
+  const sgv7d = state.sgvAll.filter(p => p.date >= since7d && !isTimestampQuarantined(p.date));
   const tir7 = sgv7d.length ? Math.round((sgv7d.filter(p => p.sgv >= 70 && p.sgv <= 180).length / sgv7d.length) * 100) : '--';
   const low7 = sgv7d.length ? Math.round((sgv7d.filter(p => p.sgv < 70).length / sgv7d.length) * 100) : '--';
 
+  const iob = getIobDetails();
   const autoErrors = (state.learnedLessons || []).map(l => l.text).join('\n   - ');
 
   return `DATI REALI LIVE DI GABRIELE:
-1. LIVE: Glicemia ${lastLiveSgv ?? 'N/D'} mg/dL (${lastLiveDir}), IOB stimata ${getEstimatedIOB()}U, Set da ${Math.floor((now - state.setChangedAt)/3600000)}h.
-2. GLICEMIA 7GG: TIR ${tir7}%, Ipoglicemie (<70) ${low7}%.
-3. ALLENAMENTO & RECUPERO (GARMIN / INTERVALS.ICU):
-   - Ultimi 7gg: ${acts7d.length} sessioni, ${omsMin7d} min pesati OMS, ${elev7d}m D+, Passi medi ${avgSteps7}/giorno.
+1. LIVE: Glicemia ${lastLiveSgv ?? 'N/D'} mg/dL (${lastLiveDir}) | Set da ${Math.floor((now - state.setChangedAt)/3600000)}h.
+2. INSULINA ATTIVA (IOB): ${iob.total > 0 ? `${iob.total}U tracciate su 10be` : '0U nei boli registrati su 10be (NOTA IMPORTANTE: CamAPS FX sta comunque erogando microboli basali automatici interni non sempre visibili su 10be, quindi NON affermare che non c e insulina attiva se l algoritmo sta lavorando)'}.
+3. GLICEMIA (FINESTRA: ULTIMI 7 GIORNI, ESCLUSE FINESTRE SET DIFETTOSO): TIR ${tir7}%, Ipoglicemie (<70) ${low7}%.
+4. ALLENAMENTO, YOGA & RECUPERO (GARMIN / INTERVALS.ICU - ULTIMI 7 GIORNI):
+   - Sessioni sport: ${acts7d.length}, ${omsMin7d} min pesati OMS, ${elev7d}m D+, Passi medi ${avgSteps7}/giorno.
+   - Yoga/Respirazione Garmin (7gg): ${state.breathSessions.filter(b => b.dateMs >= since7d).reduce((s, b) => s + b.minutes, 0)} min.
    - Parametri fisici: RHR ${latestWell.rhr ?? 'N/D'} bpm, HRV ${latestWell.hrv ?? 'N/D'}, Sonno ${latestWell.sleepSecs ? (latestWell.sleepSecs / 3600).toFixed(1) + 'h' : 'N/D'}.
-   - Ultime uscite: ${state.activities.slice(0, 4).map(a => `${a.sportCategory} "${a.name}" (${a.durationMin}m, ${a.distanceKm}km, D+ ${a.elevGain}m, fuel ${a.fuelPerHour}g/h, BG ${a.startBG}->min ${a.minBG})`).join('; ') || 'nessuna'}.
-4. ERRORI REALI RILEVATI IN AUTOMATICO DALLO STORICO (TIENINE CONTO PER NON RIPETERLI):
+   - Ultime uscite: ${state.activities.slice(0, 4).map(a => `${a.sportCategory} "${a.name}" (${a.durationMin}m, fuel ${a.fuelPerHour}g/h, BG ${a.startBG}->min ${a.minBG})`).join('; ') || 'nessuna'}.
+   - Ultimi pasti (14gg): ${state.mealEvents.filter(m => !isExcluded(m.id, m.date)).slice(0, 4).map(m => `${m.slot} ${m.carbs}g${m.revisionNote ? ' [' + m.revisionNote + ']' : ''} (BG ${m.startBG}->picco ${m.peakBG}, min ${m.minBG})`).join('; ') || 'nessuno'}.
+5. ERRORI REALI RILEVATI IN AUTOMATICO (ULTIMI 14 GIORNI PULITI):
    - ${autoErrors || 'Nessun errore recente'}
-5. REGOLE PERSONALI FISSE:
+6. REGOLE PERSONALI FISSE:
    - ${BASE_RULES.join('\n   - ')}`;
 }
 
@@ -995,16 +1054,15 @@ function buildInstantLocalReply(q, lower) {
     const isFatty = food ? food.fatty : /brownie|torta|cioccol|biscott|brioche|pizza|gelato|panino/i.test(lower);
     const t20 = fmtTimePlus(20), t90 = fmtTimePlus(90);
     return `
-      <div class="text-amber-300 font-bold">Anteprima Rapida Ipo • ${food ? `${food.unit} ≈ ${totalCho}g CHO` : `Live ${lastLiveSgv ?? '--'} mg/dL`}</div>
+      <div class="text-amber-300 font-bold">Anteprima Rapida • ${food ? `${food.unit} ≈ ${totalCho}g CHO` : `Live ${lastLiveSgv ?? '--'} mg/dL`}</div>
       ${isFatty ? `<div class="p-2 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-[11px]">
-        <b>Dalla memoria errori:</b> dolce grasso = risalita lenta iniziale e spinta forte a +90/150m. <b>NON fare boli manuali extra</b> sopra CamAPS FX (usa solo <b>Boost</b> se supera 165 mg/dL).
+        <b>Memoria errori:</b> dolce grasso = spinta forte a +90/150m. <b>NON fare boli manuali extra</b> sopra CamAPS FX (usa solo <b>Boost</b> se supera 165 mg/dL).
       </div>` : ''}
-      <div>• Controllo uscita ipo alle <b>${t20}</b>${isFatty ? ` • Controllo onda grassi alle <b>${t90}</b>` : ''}</div>
-      <div class="text-[11px] text-emerald-300">🎙️ <i>"Ehi Google, imposta una sveglia alle ${t20}"${isFatty ? ` e alle "${t90}"` : ''}</i></div>
+      <div>• Controllo alle <b>${t20}</b>${isFatty ? ` e alle <b>${t90}</b>` : ''}</div>
     `;
   }
   if (food) return `<div class="text-emerald-300 font-bold">Stima rapida: ~${totalCho}g CHO (${food.unit}) — ${food.tip}</div>`;
-  return `<div class="text-slate-400">Live <b>${lastLiveSgv ?? '--'} mg/dL (${ARROWS[lastLiveDir]})</b> • IOB <b>${getEstimatedIOB()}U</b> • Elaborazione Coach 360° in corso...</div>`;
+  return `<div class="text-slate-400">Live <b>${lastLiveSgv ?? '--'} mg/dL (${ARROWS[lastLiveDir]})</b> • Elaborazione risposta mirata...</div>`;
 }
 
 async function callGeminiDirect(apiKey, parts) {
@@ -1038,8 +1096,11 @@ async function askCoach() {
   const photoToSend = pendingPhotoBase64;
   if (photoToSend) clearPhoto();
 
+  // Rileva se è una domanda breve / aggiunta / rettifica rispetto al messaggio prima
+  const isShortUpdate = q.length < 110 && !/360|completo|analisi/i.test(lower);
+
   const instantHtml = buildInstantLocalReply(q, lower);
-  box.innerHTML = instantHtml + (geminiKey ? `<div id="ai-cloud-status" class="text-[11px] text-purple-300 pt-1.5 animate-pulse">🧠 Il Coach 360° sta incrociando dati Garmin, 10be e memoria errori...</div>` : '');
+  box.innerHTML = instantHtml + (geminiKey ? `<div id="ai-cloud-status" class="text-[11px] text-purple-300 pt-1.5 animate-pulse">🧠 Analisi in corso...</div>` : '');
 
   if (!geminiKey) {
     box.innerHTML += `<div class="text-amber-300 text-[11px] pt-1">Incolla la tua Gemini API Key nelle Impostazioni in basso per attivare il Coach completo.</div>`;
@@ -1048,30 +1109,44 @@ async function askCoach() {
 
   try {
     const nowStr = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    const promptText = `Sei il Coach Personale d'élite di Gabriele (25 anni, infermiere, atleta endurance di ciclismo, corsa e forza, con diabete di tipo 1 su CamAPS FX).
-Agisci contemporaneamente come preparatore atletico, diabetologo sportivo CamAPS FX e consulente di longevità.
-Dai una risposta completa, concreta e analitica incrociando glicemia, IOB, età del set, carichi Garmin, recupero cardiaco e SOPRATTUTTO gli errori reali rilevati nello storico qui sotto.
-Se c'è una foto di cibo, usa la mano destra di Gabriele (19 cm dal polso alla punta del medio) o la cassa del Garmin come righello per stimare peso, macro e grammi di CHO.
+    const recentChat = (state.chatHistory || []).slice(-6).map(m => `${m.role === 'user' ? 'GABRIELE' : 'COACH'}: ${m.text}`).join('\n');
+
+    const lengthDirective = isShortUpdate
+      ? `STILE OBBLIGATORIO PER QUESTO MESSAGGIO: Rispondi in modo BREVE, SECCO e DIRETTO (massimo 4-6 righe o 3 punti elenco), senza premesse né giri di parole. Se Gabriele sta facendo un'aggiunta o rettificando i grammi rispetto al turno precedente (es. "+15g di bis" o "erano 18g invece di 25g"), collegati direttamente al ragionamento precedente e calcola la differenza esatta.`
+      : `STILE OBBLIGATORIO: Vai dritto al punto, concreto, zero frasi motivazionali retoriche, specifica sempre la finestra temporale (es. ultimi 7gg o 14gg) quando citi medie o rapporti I:C.`;
+
+    const promptText = `Sei il Coach Personale di Gabriele (25 anni, infermiere, atleta endurance di ciclismo, corsa e forza, diabete tipo 1 su CamAPS FX).
+${lengthDirective}
+Se c'è una foto di cibo, usa la mano destra di Gabriele (19 cm dal polso alla punta del medio) o la cassa del Garmin come righello.
 
 ${buildFullCoachDossier()}
 
+CRONOLOGIA RECENTE DELLA CONVERSAZIONE (USA QUESTO FILO PER CAPIRE AGGIUNTE E RETTIFICHE):
+${recentChat || '(Primo messaggio del filo attuale)'}
+
 ORA ATTUALE: ${nowStr}
-RICHIESTA DI GABRIELE: "${q || 'Analizza questo piatto nella foto, stima peso/CHO e dimmi la strategia migliore'}"`;
+MESSAGGIO ATTUALE DI GABRIELE: "${q || 'Analizza questo piatto nella foto, stima peso/CHO e dimmi la strategia migliore'}"`;
 
     const parts = [{ text: promptText }];
     if (photoToSend) parts.push({ inline_data: { mime_type: 'image/jpeg', data: photoToSend } });
 
     const text = await callGeminiDirect(geminiKey, parts);
+
+    // Salva nella memoria continua della chat
+    state.chatHistory = [...(state.chatHistory || []), { role: 'user', text: q }, { role: 'model', text }].slice(-10);
+    saveState();
+
     const formatted = text
       .replace(/### (.*)/g, '<div class="font-black text-emerald-300 text-sm mt-2">$1</div>')
       .replace(/\*\*(.*?)\*\*/g, '<b class="text-white">$1</b>')
       .replace(/\n/g, '<br>');
 
     box.innerHTML = `<div class="flex justify-between items-center border-b border-purple-500/25 pb-1.5 mb-2">
-      <span class="text-purple-300 font-black">🧠 Coach AI 360°</span>
-      <span class="text-[10px] text-slate-400">Garmin + 10be + Memoria Errori</span>
+      <span class="text-purple-300 font-black">🧠 Coach AI</span>
+      <span class="text-[10px] text-slate-400">${isShortUpdate ? 'Risposta mirata' : 'Analisi 360°'} • Filo attivo</span>
     </div>
     <div class="space-y-1 text-slate-200">${formatted}</div>`;
+    $('ai-input').value = '';
   } catch (e) {
     const statusEl = $('ai-cloud-status');
     if (statusEl) {
@@ -1081,10 +1156,10 @@ RICHIESTA DI GABRIELE: "${q || 'Analizza questo piatto nella foto, stima peso/CH
   }
 }
 
-// --- BARRA TIME IN RANGE (7 GIORNI) ---
+// --- BARRA TIME IN RANGE (7 GIORNI PULITI) ---
 function renderTirSummary() {
   const since7d = Date.now() - 7 * 86400000;
-  const pts = state.sgvAll.filter(p => p.date >= since7d);
+  const pts = state.sgvAll.filter(p => p.date >= since7d && !isTimestampQuarantined(p.date));
   if (!pts.length) return;
 
   const tot = pts.length;
@@ -1112,7 +1187,7 @@ function renderTirSummary() {
 
 // --- BARRE SEMPLICI USCITE SPORTIVE ---
 function renderSportBars() {
-  const list = state.activities.filter(a => a.analyzed && !isExcluded(a.id)).slice(0, 7);
+  const list = state.activities.filter(a => a.analyzed && !isExcluded(a.id, a.date)).slice(0, 7);
   if (!list.length) {
     $('sport-bars-list').innerHTML = '<p class="text-xs text-slate-400">Nessuna uscita Garmin con dati glicemici negli ultimi giorni.</p>';
     return;
@@ -1143,9 +1218,9 @@ function renderSportBars() {
 }
 
 function buildSportPlaybook() {
-  const valid = state.activities.filter(a => a.analyzed && !isExcluded(a.id) && a.durationMin >= 15);
+  const valid = state.activities.filter(a => a.analyzed && !isExcluded(a.id, a.date) && a.durationMin >= 15);
   if (!valid.length) {
-    $('sport-playbook').innerHTML = '<p class="text-slate-400">Nessuna uscita analizzata.</p>';
+    $('sport-playbook').innerHTML = '<p class="text-slate-400">Nessuna uscita analizzata (ultimi 14gg).</p>';
     return;
   }
 
@@ -1165,19 +1240,19 @@ function buildSportPlaybook() {
     let tip = '';
     if (isWeights) {
       tip = hypos > 0
-        ? `Calo post-pesi rilevato: attiva <b>Ease-off</b> prima/dopo e riduci CHO/bolo nelle 3–5h successive.`
-        : `Sessioni pesi stabili: tieni <b>Ease-off</b> se hai mangiato poco prima.`;
+        ? `Calo post-pesi in ${hypos}/${list.length} sessioni (14gg): attiva <b>Ease-off</b> prima/dopo e riduci CHO/bolo nelle 3–5h successive.`
+        : `Sessioni pesi stabili (14gg): tieni <b>Ease-off</b> se hai mangiato poco prima.`;
     } else if (hypos > 0 && avgChoH === 0) {
-      tip = `Imposta <b>Ease-off 60m prima</b> e prevedi <b>25–35g CHO/h</b> senza bolo.`;
+      tip = `Calo in ${hypos}/${list.length} uscite (14gg): imposta <b>Ease-off 60m prima</b> e prevedi <b>25–35g CHO/h</b> senza bolo.`;
     } else if (avgChoH > 0) {
-      tip = `Base osservata: <b>~${avgChoH}g CHO/h</b> senza bolo (start medio ${avgStart}).`;
+      tip = `Media 14gg: <b>~${avgChoH}g CHO/h</b> senza bolo (start medio ${avgStart}).`;
     } else {
-      tip = `Uscite stabili senza zuccheri extra.`;
+      tip = `Uscite stabili senza zuccheri extra (14gg).`;
     }
 
     return `<div class="subcard p-2.5 space-y-1 border-sky-500/20">
       <div class="flex justify-between font-bold text-sky-300">
-        <span>${label} (${list.length})</span>
+        <span>${label} (${list.length} su 14gg)</span>
         <span>${isWeights ? 'Forza' : avgChoH + 'g CHO/h'}</span>
       </div>
       <div class="text-slate-300 text-[11px]">${tip}</div>
@@ -1186,14 +1261,27 @@ function buildSportPlaybook() {
 }
 
 function buildMealLab() {
-  const valid = state.mealEvents.filter(m => m.verdict && !isExcluded(m.id));
+  const valid = state.mealEvents.filter(m => m.verdict && !isExcluded(m.id, m.date));
   if (!valid.length) {
-    $('meal-lab').innerHTML = '<p class="text-slate-400">Nessun pasto analizzato ancora.</p>';
+    $('meal-lab').innerHTML = '<p class="text-slate-400">Nessun pasto analizzato ancora (ultimi 14gg).</p>';
     return;
   }
 
+  const highLoadMeals = valid.filter(m => m.carbs >= 85);
+  const highLoadHypos = highLoadMeals.filter(m => m.minBG < 75).length;
+  let highLoadBanner = '';
+  if (highLoadMeals.length > 0) {
+    highLoadBanner = `<div class="subcard p-2.5 space-y-1 border-rose-500/30 bg-rose-950/20">
+      <div class="flex justify-between font-bold text-rose-300">
+        <span>Pasti Abbondanti ≥85g CHO (${highLoadMeals.length} su 14gg)</span>
+        <span>Ipo: ${highLoadHypos}/${highLoadMeals.length}</span>
+      </div>
+      <div class="text-slate-300 text-[11px]">Oltre 100g CHO la risposta non è lineare: usa <b>Pasto a lento assorbimento</b> e non gonfiare i grammi per paura.</div>
+    </div>`;
+  }
+
   const slots = ['1° Pasto (Rottura Digiuno)', 'Pranzo', 'Pomeriggio', 'Cena'];
-  $('meal-lab').innerHTML = slots.map(slot => {
+  const slotsHtml = slots.map(slot => {
     const list = valid.filter(m => m.slot === slot);
     if (!list.length) return '';
 
@@ -1207,31 +1295,34 @@ function buildMealLab() {
 
     let statusBadge = '', advice = '';
     if (hypoCount >= Math.ceil(list.length / 2)) {
-      statusBadge = '<span class="text-rose-300">Rapporto aggressivo</span>';
-      advice = `Cali sotto 75 mg/dL in ${hypoCount}/${list.length} pasti: <b>allenta l'I:C</b> in questa fascia.`;
+      statusBadge = '<span class="text-rose-300">Rischio ipo</span>';
+      advice = `Cali &lt;75 in ${hypoCount}/${list.length} pasti (14gg): <b>allenta l'I:C</b> o attiva Ease-off dopo sport.`;
     } else if (avg4h > 185 && avg4h > avgPeak - 15) {
       statusBadge = '<span class="text-purple-300">Onda grassi tardiva</span>';
-      advice = `Salita tardiva a +4h (${avg4h} mg/dL): usa <b>Pasto a lento assorbimento</b> su CamAPS FX.`;
+      advice = `Salita tardiva a +4h (${avg4h} mg/dL, 14gg): usa <b>Pasto a lento assorbimento</b> su CamAPS FX.`;
     } else if (avgExtra >= 1.5 || avgPeak > 192) {
       statusBadge = '<span class="text-amber-300">Extra +' + avgExtra + 'U</span>';
       advice = avg3h > 175
-        ? `Resta alta fino a +3h (${avg3h} mg/dL): rapporto reale <b>1:${avgEff}</b>, stringi l'I:C.`
-        : `Picco rapido (${avgPeak}) ma rientra bene: non toccare l'I:C, <b>anticipa solo i CHO di 15 min</b>.`;
+        ? `Resta alta fino a +3h (${avg3h}, 14gg): rapporto reale <b>1:${avgEff}</b> (su ${withEff.length} pasti), stringi l'I:C.`
+        : `Picco rapido (${avgPeak}, 14gg) ma rientra bene: non toccare l'I:C, <b>anticipa solo i CHO di 15 min</b>.`;
     } else {
       statusBadge = '<span class="text-emerald-300">Centrato</span>';
-      advice = `Ottimo equilibrio (picco medio ${avgPeak} mg/dL): <b>mantieni 1:${avgEff}</b> così com'è.`;
+      advice = `Equilibrio stabile (picco medio ${avgPeak} su 14gg): <b>mantieni 1:${avgEff}</b> in questa fascia.`;
     }
 
     return `<div class="subcard p-2.5 space-y-1 border-amber-500/20">
       <div class="flex justify-between font-bold text-amber-200">
-        <span>${slot} (${list.length})</span>
+        <span>${slot} (${list.length} su 14gg)</span>
         ${statusBadge}
       </div>
       <div class="text-slate-300 text-[11px]">${advice}</div>
     </div>`;
   }).join('');
+
+  $('meal-lab').innerHTML = highLoadBanner + slotsHtml;
 }
 
+// --- SCHEDA 2: SALUTE & FORMA (100% LETTURA AUTOMATICA GARMIN / INTERVALS) ---
 function renderHealthBarsAndSheet() {
   const now = Date.now();
   const since7d = now - 7 * 86400000;
@@ -1242,18 +1333,20 @@ function renderHealthBarsAndSheet() {
   const avgSteps7 = well7.length ? Math.round(well7.reduce((s, w) => s + w.steps, 0) / well7.length) : null;
   const avgSteps30 = well30.length ? Math.round(well30.reduce((s, w) => s + w.steps, 0) / well30.length) : null;
 
-  const acts7d = state.activities.filter(a => !isExcluded(a.id) && a.date >= since7d);
+  const acts7d = state.activities.filter(a => !isExcluded(a.id, a.date) && a.date >= since7d);
   const rawMin7d = acts7d.reduce((s, a) => s + (a.durationMin || 0), 0);
   const omsWeightedMin7d = acts7d.reduce((s, a) => s + (a.durationMin || 0) * (a.sportCategory === 'Corsa' ? 2 : 1), 0);
 
   const lastSportTs = state.activities[0]?.date || 0;
   const hrsSinceSport = lastSportTs ? Math.round((now - lastSportTs) / 3600000) : 99;
 
+  // Yoga / respirazione / stretching letti solo da Garmin / Intervals
   const minsByDay = {};
   state.breathSessions.forEach(b => minsByDay[b.dateKey] = (minsByDay[b.dateKey] || 0) + (b.minutes || 0));
   const todayKey = toDayKey(now);
   const todayBreathMin = minsByDay[todayKey] || 0;
-  const totalYearBreathMin = Object.values(minsByDay).reduce((s, m) => s + m, 0);
+  const breath7dMin = state.breathSessions.filter(b => b.dateMs >= since7d).reduce((s, b) => s + b.minutes, 0);
+  const totalLoadedBreathMin = Object.values(minsByDay).reduce((s, m) => s + m, 0);
   const days10mCount = Object.values(minsByDay).filter(m => m >= 10).length;
 
   const stepsPct = avgSteps7 ? Math.min(100, Math.round((avgSteps7 / 8500) * 100)) : 0;
@@ -1263,7 +1356,7 @@ function renderHealthBarsAndSheet() {
   $('health-bars-container').innerHTML = `
     <div class="subcard p-3 space-y-1.5">
       <div class="flex justify-between font-bold">
-        <span class="text-emerald-300">Passi Medi Quotidiani (7gg)</span>
+        <span class="text-emerald-300">Passi Medi Quotidiani (Ultimi 7gg)</span>
         <span>${avgSteps7 ? avgSteps7.toLocaleString('it-IT') : 'N/D'} <span class="text-slate-400 font-normal">/ 8.500 passi</span></span>
       </div>
       <div class="w-full h-3 rounded-full bg-slate-900 overflow-hidden">
@@ -1273,7 +1366,7 @@ function renderHealthBarsAndSheet() {
 
     <div class="subcard p-3 space-y-1.5">
       <div class="flex justify-between font-bold">
-        <span class="text-sky-300">Minuti Attivi Settimanali (OMS)</span>
+        <span class="text-sky-300">Minuti Attivi Settimanali (OMS • Ultimi 7gg)</span>
         <span>${omsWeightedMin7d} min <span class="text-slate-400 font-normal">(reali ${rawMin7d}m • target 150–300m)</span></span>
       </div>
       <div class="w-full h-3 rounded-full bg-slate-900 overflow-hidden">
@@ -1283,8 +1376,8 @@ function renderHealthBarsAndSheet() {
 
     <div class="subcard p-3 space-y-1.5">
       <div class="flex justify-between font-bold">
-        <span class="text-teal-300">Respirazione / Yoga / Stretching (Fuori da Strava)</span>
-        <span>Oggi: ${todayBreathMin} / 10 min <span class="text-slate-400 font-normal">• Anno: ${totalYearBreathMin}m (${days10mCount} gg)</span></span>
+        <span class="text-teal-300">Yoga / Respirazione / Stretching (Auto da Garmin)</span>
+        <span>Oggi: ${todayBreathMin} / 10 min <span class="text-slate-400 font-normal">• 7gg: ${breath7dMin}m • 60gg: ${totalLoadedBreathMin}m (${days10mCount} gg)</span></span>
       </div>
       <div class="w-full h-3 rounded-full bg-slate-900 overflow-hidden">
         <div class="h-full bg-teal-400 rounded-full" style="width: ${breathPct}%"></div>
@@ -1292,10 +1385,10 @@ function renderHealthBarsAndSheet() {
     </div>
   `;
 
-  const runCount = state.activities.filter(a => !isExcluded(a.id) && a.sportCategory === 'Corsa').length;
-  const bikeCount = state.activities.filter(a => !isExcluded(a.id) && a.sportCategory === 'Ciclismo').length;
-  const weightsCount = state.activities.filter(a => !isExcluded(a.id) && a.sportCategory === 'Pesi').length;
-  const totalElev30 = state.activities.filter(a => !isExcluded(a.id) && a.date >= since30d).reduce((s, a) => s + (a.elevGain || 0), 0);
+  const runCount = state.activities.filter(a => !isExcluded(a.id, a.date) && a.sportCategory === 'Corsa').length;
+  const bikeCount = state.activities.filter(a => !isExcluded(a.id, a.date) && a.sportCategory === 'Ciclismo').length;
+  const weightsCount = state.activities.filter(a => !isExcluded(a.id, a.date) && a.sportCategory === 'Pesi').length;
+  const totalElev30 = state.activities.filter(a => !isExcluded(a.id, a.date) && a.date >= since30d).reduce((s, a) => s + (a.elevGain || 0), 0);
   const avgRhr = well7.filter(w => w.rhr).length
     ? Math.round(well7.filter(w => w.rhr).reduce((s, w) => s + w.rhr, 0) / well7.filter(w => w.rhr).length)
     : null;
@@ -1303,11 +1396,11 @@ function renderHealthBarsAndSheet() {
   const rows = [
     { name: 'Passi medi / giorno (7gg)', val: avgSteps7 ? avgSteps7.toLocaleString('it-IT') : 'N/D', bench: '7.500–8.500 (salute) • 10.000 (ottimale)', ok: avgSteps7 ? avgSteps7 >= 7500 : null },
     { name: 'Passi medi / giorno (30gg)', val: avgSteps30 ? avgSteps30.toLocaleString('it-IT') : 'N/D', bench: '7.500–8.500 passi/giorno', ok: avgSteps30 ? avgSteps30 >= 7500 : null },
-    { name: 'Minuti settimanali (OMS pesati)', val: `${omsWeightedMin7d} min`, bench: '150 min minimo • 300 min ottimale', ok: omsWeightedMin7d >= 150 },
+    { name: 'Minuti settimanali (OMS • 7gg)', val: `${omsWeightedMin7d} min`, bench: '150 min minimo • 300 min ottimale', ok: omsWeightedMin7d >= 150 },
     { name: 'Regola 2 giorni (ADA)', val: `${hrsSinceSport}h dall'ultima uscita`, bench: '≤ 48h senza attività', ok: hrsSinceSport <= 48 },
-    { name: 'Sessioni Corsa / Bici / Pesi', val: `${runCount} corsa • ${bikeCount} bici • ${weightsCount} pesi`, bench: 'Mix aerobico + forza (OMS ≥2 forza/sett)', ok: (runCount + bikeCount + weightsCount) >= 3 },
+    { name: 'Sessioni Corsa / Bici / Pesi (60gg)', val: `${runCount} corsa • ${bikeCount} bici • ${weightsCount} pesi`, bench: 'Mix aerobico + forza (OMS ≥2 forza/sett)', ok: (runCount + bikeCount + weightsCount) >= 3 },
     { name: 'Dislivello positivo (30gg)', val: `${totalElev30.toLocaleString('it-IT')} m D+`, bench: 'Carico salita / montagna', ok: true },
-    { name: 'Respirazione / Yoga / Stretching', val: `${todayBreathMin}m oggi • ${totalYearBreathMin}m anno`, bench: '10 min/giorno (fuori da Strava)', ok: todayBreathMin >= 10 },
+    { name: 'Yoga / Respirazione Garmin (oggi / 7gg)', val: `${todayBreathMin}m oggi • ${breath7dMin}m (7gg)`, bench: '10 min/giorno (letto da Garmin)', ok: todayBreathMin >= 10 },
     { name: 'FC a riposo media (7gg)', val: avgRhr ? `${avgRhr} bpm` : 'N/D', bench: 'Trend recupero cardiovascolare', ok: avgRhr ? avgRhr <= 65 : null }
   ];
 
@@ -1324,7 +1417,8 @@ function renderHealthBarsAndSheet() {
   }).join('');
 }
 
-function isExcluded(eventId) {
+function isExcluded(eventId, eventTs) {
+  if (eventTs && isTimestampQuarantined(eventTs)) return true;
   const ctx = state.contexts[eventId];
   return !!(ctx && ctx.tags && ctx.tags.some(tId => CONTEXT_TAGS.find(ct => ct.id === tId)?.excludeFromNormal));
 }
@@ -1334,6 +1428,7 @@ function toggleTag(eventId, tagId) {
   const arr = state.contexts[eventId].tags;
   const idx = arr.indexOf(tagId);
   if (idx >= 0) arr.splice(idx, 1); else arr.push(tagId);
+  runAutoAuditAndLearn();
   saveState();
   renderAllVisuals();
 }
@@ -1346,23 +1441,24 @@ function saveContextNote(eventId, val) {
   renderLearnedLessons();
 }
 
-function renderContextBox(eventId, isMeal) {
+function renderContextBox(eventId, isMeal, isQuarantined) {
   const ctx = state.contexts[eventId] || { tags: [], note: '' };
   const buttons = CONTEXT_TAGS.map(t => {
     const active = ctx.tags.includes(t.id) ? 'active' : '';
-    const warn = t.id === 'escludi' ? 'warn' : '';
+    const warn = (t.id === 'escludi' || t.id === 'set_perdita') ? 'warn' : '';
     return `<button onclick="toggleTag('${eventId}', '${t.id}')" class="tag-btn ${warn} ${active}">${t.label}</button>`;
   }).join('');
 
   return `
     <details class="mt-2 pt-2 border-t border-slate-800/80" ${ctx.tags.length || ctx.note ? 'open' : ''}>
       <summary class="text-[11px] text-slate-400 cursor-pointer select-none">
-        ${ctx.note ? `Nota: <b class="text-purple-300">${ctx.note}</b>` : (ctx.tags.length ? `Tag attivi (${ctx.tags.length})` : '+ Scrivi nome piatto o aggiungi tag')}
+        ${isQuarantined ? '<b class="text-rose-300">[Finestra set difettoso esclusa]</b> ' : ''}
+        ${ctx.note ? `Nota: <b class="text-purple-300">${ctx.note}</b>` : (ctx.tags.length ? `Tag attivi (${ctx.tags.length})` : '+ Scrivi nome piatto o segna perdita set/tag')}
       </summary>
       <div class="mt-2 space-y-2">
         <input type="text" value="${(ctx.note || '').replace(/"/g, '&quot;')}"
                onchange="saveContextNote('${eventId}', this.value)"
-               placeholder="${isMeal ? 'Es: Pizza, Dal Bhat, Brownie...' : 'Es: Salita ripida, Ease-off attivo'}">
+               placeholder="${isMeal ? 'Es: Dal Bhat + bis, Yomari, Brownie...' : 'Es: Salita ripida, Ease-off attivo'}">
         <div class="flex flex-wrap gap-1.5">${buttons}</div>
       </div>
     </details>
@@ -1372,41 +1468,46 @@ function renderContextBox(eventId, isMeal) {
 function renderTimeline() {
   const items = [];
   state.activities.forEach(a => {
-    const excluded = isExcluded(a.id);
+    const quarantined = isTimestampQuarantined(a.date);
+    const excluded = isExcluded(a.id, a.date);
     const fuelText = a.fuelCarbs > 0
       ? `<span class="text-emerald-300 font-bold">Fuel (no bolo): ${a.fuelCarbs}g (${a.fuelPerHour}g/h)</span>`
       : (a.preMealCarbs > 0 ? `<span class="text-amber-300">Pasto pre: ${a.preMealCarbs}g</span>` : `<span class="text-slate-400">Zero fuel extra</span>`);
     items.push({
       date: a.date,
-      html: `<div class="p-3 rounded-xl bg-sky-500/10 border ${excluded ? 'border-slate-800 opacity-70' : 'border-sky-500/30'}">
+      html: `<div class="p-3 rounded-xl bg-sky-500/10 border ${excluded ? 'border-slate-800 opacity-65' : 'border-sky-500/30'}">
         <div class="flex justify-between font-bold text-sky-300 gap-2">
           <span>${a.sportCategory} • ${a.name} (${a.durationMin}m${a.elevGain > 50 ? ' • D+ ' + a.elevGain + 'm' : ''})</span>
           <span class="shrink-0">${new Date(a.date).toLocaleString('it-IT', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</span>
         </div>
         <div class="text-slate-300 mt-1">BG: <b>${a.startBG ?? '--'}</b> → <b>${a.endBG ?? '--'}</b> (Min: <b>${a.minBG ?? '--'}</b>) • ${fuelText}</div>
-        ${renderContextBox(a.id, false)}
+        ${renderContextBox(a.id, false, quarantined)}
       </div>`
     });
   });
 
   state.mealEvents.forEach(m => {
-    const excluded = isExcluded(m.id);
+    const quarantined = isTimestampQuarantined(m.date);
+    const excluded = isExcluded(m.id, m.date);
     const badgeColor = m.verdict === 'target' ? 'text-emerald-300' : (m.verdict ? 'text-amber-300' : 'text-slate-400');
+    const revBadge = m.revisionNote
+      ? `<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-200 border border-purple-500/30">${m.revisionNote}</span>`
+      : '';
     const metrics = m.startBG
-      ? `BG: <b>${m.startBG}</b> → Picco <b>${m.peakBG ?? '--'}</b> (+${m.peakMin ?? '--'}m) • +2h: <b>${m.bg2h ?? '--'}</b> • +4h: <b>${m.bg4h ?? '--'}</b>${m.ins3h ? ` • Ins: <b>${m.ins3h}U</b> (1:${m.effectiveICR ?? '--'})` : ''}`
+      ? `BG: <b>${m.startBG}</b> → Picco <b>${m.peakBG ?? '--'}</b> (+${m.peakMin ?? '--'}m) • +2h: <b>${m.bg2h ?? '--'}</b> • +4h: <b>${m.bg4h ?? '--'}</b>${m.ins3h ? ` • Ins reg.: <b>${m.ins3h}U</b> (1:${m.effectiveICR ?? '--'})` : ''}`
       : 'Curva in osservazione...';
     items.push({
       date: m.date,
-      html: `<div class="p-3 rounded-xl bg-slate-900/90 border ${excluded ? 'border-slate-800 opacity-70' : 'border-emerald-500/25'}">
+      html: `<div class="p-3 rounded-xl bg-slate-900/90 border ${excluded ? 'border-slate-800 opacity-65' : 'border-emerald-500/25'}">
         <div class="flex justify-between items-start gap-2">
           <div>
-            <span class="font-bold text-emerald-300">${m.slot} • ${m.carbs}g CHO</span>
+            <span class="font-bold text-emerald-300">${m.slot} • ${m.carbs}g CHO</span>${revBadge}
             <span class="ml-2 text-[11px] font-semibold ${badgeColor}">${m.verdictLabel || ''}</span>
           </div>
           <span class="text-slate-400 shrink-0">${new Date(m.date).toLocaleString('it-IT', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</span>
         </div>
         <div class="text-slate-300 mt-1">${metrics}</div>
-        ${renderContextBox(m.id, true)}
+        ${renderContextBox(m.id, true, quarantined)}
       </div>`
     });
   });
@@ -1432,7 +1533,7 @@ function renderAllVisuals() {
 
 function clearHistory() {
   if (!confirm('Azzerare la cache locale e riscaricare tutto?')) return;
-  state.mealEvents = []; state.activities = []; state.sgvAll = []; state.learnedLessons = [];
+  state.mealEvents = []; state.activities = []; state.sgvAll = []; state.learnedLessons = []; state.quarantinedRanges = []; state.chatHistory = [];
   saveState();
   syncAll();
 }

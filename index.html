@@ -734,7 +734,7 @@ async function syncAll() {
     }
 
     processAllInMemory(actsBatch, state.treatments, state.sgvAll);
-    runAutoAuditAndLearn(); // <--- AUTO-APPRENDIMENTO DAGLI ERRORI REALI!
+    runAutoAuditAndLearn();
     updateHeaderStats();
     saveState();
     renderAllVisuals();
@@ -894,7 +894,6 @@ function runAutoAuditAndLearn() {
   const now = Date.now();
   const autoList = [];
 
-  // 1. Controlla uscite sportive concluse da almeno 2 ore che hanno avuto cali < 75 mg/dL
   state.activities.filter(a => a.analyzed && !isExcluded(a.id) && (now - a.endDate) >= 2 * 3600000).slice(0, 6).forEach(a => {
     const dt = new Date(a.date).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' });
     if (a.minBG < 75) {
@@ -906,7 +905,6 @@ function runAutoAuditAndLearn() {
     }
   });
 
-  // 2. Controlla pasti conclusi da almeno 3,5 ore con esito fuori target
   state.mealEvents.filter(m => m.verdict && !isExcluded(m.id) && (now - m.date) >= 3.5 * 3600000).slice(0, 8).forEach(m => {
     const dt = new Date(m.date).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' });
     const dish = state.contexts[m.id]?.note ? ` (${state.contexts[m.id].note})` : '';
@@ -1010,7 +1008,7 @@ function buildInstantLocalReply(q, lower) {
 }
 
 async function callGeminiDirect(apiKey, parts) {
-  const models = ['gemini-2.5-flash', 'gemini-2.5-pro'];
+  const models = ['gemini-3.1-pro-preview', 'gemini-3-flash-preview'];
   const payload = JSON.stringify({ contents: [{ parts }] });
   let lastErr = 'Rete non disponibile';
 

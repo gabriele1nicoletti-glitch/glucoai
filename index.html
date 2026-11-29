@@ -43,7 +43,7 @@
   <header class="flex flex-wrap justify-between items-center gap-3">
     <div>
       <h1 class="font-black text-xl tracking-tight">GlucoAI <span class="text-emerald-400">Coach 360°</span></h1>
-      <p class="text-xs text-slate-400">Contesto Continuo • CamAPS FX • Endurance & Salute</p>
+      <p class="text-xs text-slate-400">Memoria Persistente • CamAPS FX • Endurance & Salute</p>
     </div>
     <div class="flex items-center gap-3 bg-slate-900 border border-slate-700 px-4 py-2 rounded-2xl">
       <span id="live-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
@@ -79,12 +79,12 @@
   <!-- ========================================================= -->
   <div id="view-diabete" class="space-y-4">
 
-    <!-- COACH AI INTERNO CON MEMORIA DI SESSIONE E RISPOSTE CALIBRATE -->
+    <!-- COACH AI INTERNO CON MEMORIA PERSISTENTE E MULTI-TURNO -->
     <div class="card p-4 space-y-2.5 border-purple-500/40">
       <div class="flex justify-between items-center">
         <div>
-          <h2 class="font-black text-base text-purple-300">Coach AI 360° (Con Filo Continuo)</h2>
-          <p class="text-[11px] text-slate-400">Ricorda i messaggi precedenti, adatta la lunghezza e impara dagli esiti reali</p>
+          <h2 class="font-black text-base text-purple-300">Coach AI 360° (Gemini 3.1 Pro • Memoria)</h2>
+          <p class="text-[11px] text-slate-400">Ricorda il filo, le tue rettifiche e gli esiti reali • Risposte calibrate</p>
         </div>
         <div class="flex items-center gap-1.5">
           <button onclick="clearChatThread()" class="text-[10px] text-slate-400 underline px-1.5" title="Azzera il filo della conversazione corrente">Nuovo filo</button>
@@ -121,19 +121,19 @@
       <div id="ai-reply" class="hidden subcard p-3.5 text-xs text-slate-100 border-purple-500/35 leading-relaxed space-y-2"></div>
     </div>
 
-    <!-- MEMORIA AUTOMATICA DEGLI ERRORI & LEZIONI APPRESE -->
+    <!-- MEMORIA PERSISTENTE & AUTOMATICA -->
     <div class="card p-4 space-y-2.5 border-amber-500/35">
       <div class="flex justify-between items-center">
         <div>
-          <h2 class="font-black text-sm text-amber-300">Memoria Automatica Errori & Lezioni Apprese</h2>
-          <p class="text-[10px] text-slate-400">Generata dai dati reali puliti (eventi con set difettoso esclusi automaticamente)</p>
+          <h2 class="font-black text-sm text-amber-300">Memoria Persistente & Lezioni Apprese</h2>
+          <p class="text-[10px] text-slate-400">Combina note salvate dalla chat e audit automatico dei dati reali (14gg puliti)</p>
         </div>
-        <span id="learned-count-pill" class="pill bg-amber-500/15 text-amber-200 border border-amber-500/30">0 lezioni</span>
+        <span id="learned-count-pill" class="pill bg-amber-500/15 text-amber-200 border border-amber-500/30">0 voci</span>
       </div>
       <div id="learned-lessons-box" class="space-y-1.5 text-xs text-slate-200"></div>
     </div>
 
-    <!-- 1. BARRA TIME IN RANGE (7 GIORNI) + MEDIA + GMI + FREQUENZA IPO -->
+    <!-- 1. BARRA TIME IN RANGE (7 GIORNI) + MEDIA + GMI -->
     <div class="card p-4 space-y-3">
       <div class="flex flex-wrap justify-between items-center gap-2">
         <div>
@@ -287,7 +287,8 @@ const BASE_RULES = [
   'Se un ipo viene corretto con un dolce grasso (es. brownie/torta/cioccolato), sale piano all inizio e spinge forte dopo 90-150 min: MAI sommare boli manuali extra sopra la spinta automatica di CamAPS FX (rischio stacking e ipo severa come a 53 mg/dL dopo brownie + pesi); usare solo Boost se sale oltre 165-180 mg/dL.',
   'Dopo allenamento pesi (WeightTraining) o alto volume passi/dislivello, la sensibilita insulinica resta alta per ore: attivare Ease-off e ridurre leggermente CHO/bolo nel pasto successivo.',
   'Al 1° pasto della giornata (rottura del digiuno, qualunque sia l ora) c e maggiore resistenza insulinica: anticipare i CHO di 15 min o attivare Boost all inizio.',
-  'L effetto dei carboidrati oltre 100g per pasto NON e lineare: i pasti abbondanti (es. Dal Bhat + bis + dolce) hanno assorbimento prolungato e rischio di calo se sovrastimati. Ragionare SOLO in grammi di CHO e funzioni native CamAPS FX (Pasto a lento assorbimento, Boost, Ease-off).'
+  'L effetto dei carboidrati oltre 100g per pasto NON e lineare: i pasti abbondanti (es. Dal Bhat + bis + dolce) hanno assorbimento prolungato e rischio di calo se sovrastimati. Stime cibo realistiche: riso/pasta cotti ~25-30g CHO/100g, a crudo ~75-80g CHO/100g; non forzare CHO se la glicemia è già alta o in salita rapida salvo indicazione specifica.',
+  'Ragionare SOLO in grammi di CHO e funzioni native CamAPS FX (Pasto a lento assorbimento, Boost, Ease-off).'
 ];
 
 const CONTEXT_TAGS = [
@@ -338,7 +339,7 @@ $('cfg-gemini').value = getCfg('gemini_key');
 
 function updateAiBadge() {
   const hasKey = !!getCfg('gemini_key');
-  $('ai-mode-badge').textContent = hasKey ? 'AI + Memoria Filo Attiva' : 'Smart Locale';
+  $('ai-mode-badge').textContent = hasKey ? 'Gemini 3.1 + Memoria' : 'Smart Locale';
   $('ai-mode-badge').className = hasKey
     ? 'pill bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
     : 'pill bg-purple-500/15 text-purple-200 border border-purple-500/30';
@@ -365,17 +366,18 @@ let state = {
   contexts: {},
   quarantinedRanges: [],
   learnedLessons: [],
-  chatHistory: [],
+  episodicMemory: [], // Fatti e correzioni estratti dai messaggi di Gabriele
+  chatHistory: [],    // Turni reali { role: 'user'|'model', text: '...' }
   setChangedAt: Date.now() - 24 * 3600 * 1000,
   setSource: 'manuale',
   alertCooldowns: {},
   silencedUntil: 0
 };
 try {
-  const saved = JSON.parse(localStorage.getItem('gluco_auto_v11') || 'null');
+  const saved = JSON.parse(localStorage.getItem('gluco_auto_v12') || localStorage.getItem('gluco_auto_v11') || 'null');
   if (saved) state = { ...state, ...saved };
 } catch(e) {}
-function saveState() { try { localStorage.setItem('gluco_auto_v11', JSON.stringify(state)); } catch(e) {} }
+function saveState() { try { localStorage.setItem('gluco_auto_v12', JSON.stringify(state)); } catch(e) {} }
 
 function clearChatThread() {
   state.chatHistory = [];
@@ -384,12 +386,22 @@ function clearChatThread() {
   $('ai-reply').innerHTML = '';
 }
 
+// Estrae e salva in memoria persistente correzioni, aggiunte CHO, piatti o note sul set/stato
+function captureEpisodicMemory(userText) {
+  if (!userText) return;
+  const clean = userText.trim();
+  const hasSignal = /(\d+\s*g|\d+\s*gram|rettific|invece|aggiunt|bis|yomari|dal\s*bhat|nepal\s*ice|set|cannula|perd|ipo|camaps|ease-?off|boost)/i.test(clean);
+  if (!hasSignal || clean.length < 4) return;
+  const stamp = new Date().toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const entry = `[${stamp}] ${clean}`;
+  state.episodicMemory = [entry, ...(state.episodicMemory || []).filter(x => x !== entry)].slice(0, 12);
+}
+
 function toDayKey(ms) {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// --- CALCOLO IOB ONESTO PER CAMAPS FX (SEGNALA QUANDO MANCANO MICROBOLI INTERNI) ---
 function getIobDetails() {
   const now = Date.now();
   let bolusIob = 0;
@@ -984,22 +996,25 @@ function runAutoAuditAndLearn() {
 
 function renderLearnedLessons() {
   const list = state.learnedLessons || [];
-  $('learned-count-pill').textContent = `${list.length} rilevate (14gg)`;
+  const ep = state.episodicMemory || [];
+  $('learned-count-pill').textContent = `${list.length + ep.length} voci`;
+
   const baseHtml = `<div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] text-slate-300">
     <b class="text-emerald-300">Regole fisse:</b> mai boli extra sulle code dei dolci grassi post-ipo (solo <i>Boost</i>); <i>Ease-off</i> pre/post sport; sopra 100g CHO la risposta non è lineare.
   </div>`;
 
-  if (!list.length) {
-    $('learned-lessons-box').innerHTML = baseHtml + `<p class="text-[11px] text-slate-400">Nessun errore recente negli eventi puliti degli ultimi 14 giorni.</p>`;
-    return;
-  }
+  const epHtml = ep.slice(0, 3).map(item =>
+    `<div class="p-2 rounded-xl bg-purple-500/10 border border-purple-500/25 text-[11px] text-purple-100">🧠 ${item}</div>`
+  ).join('');
 
-  $('learned-lessons-box').innerHTML = baseHtml + list.slice(0, 4).map(l =>
+  const errHtml = list.slice(0, 3).map(l =>
     `<div class="p-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-100">• ${l.text}</div>`
   ).join('');
+
+  $('learned-lessons-box').innerHTML = baseHtml + epHtml + (errHtml || '');
 }
 
-function buildFullCoachDossier() {
+function buildSystemInstruction() {
   const now = Date.now();
   const since7d = now - 7 * 86400000;
   const well7 = state.wellnessDays.filter(w => w.steps > 0).slice(-7);
@@ -1014,22 +1029,29 @@ function buildFullCoachDossier() {
   const low7 = sgv7d.length ? Math.round((sgv7d.filter(p => p.sgv < 70).length / sgv7d.length) * 100) : '--';
 
   const iob = getIobDetails();
-  const autoErrors = (state.learnedLessons || []).map(l => l.text).join('\n   - ');
+  const autoErrors = (state.learnedLessons || []).map(l => l.text).join('\n- ');
+  const epMem = (state.episodicMemory || []).join('\n- ');
+  const nowStr = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 
-  return `DATI REALI LIVE DI GABRIELE:
-1. LIVE: Glicemia ${lastLiveSgv ?? 'N/D'} mg/dL (${lastLiveDir}) | Set da ${Math.floor((now - state.setChangedAt)/3600000)}h.
-2. INSULINA ATTIVA (IOB): Su 10be risultano ${iob.total}U, MA i microboli interni di CamAPS FX spesso non vengono esportati su 10be (l'IOB reale sull'app CamAPS può essere molto più alto, es. 8-9U): NON trattare mai un IOB basso su 10be come assenza di insulina se CamAPS sta lavorando.
-3. GLICEMIA (FINESTRA: ULTIMI 7 GIORNI, ESCLUSE FINESTRE SET DIFETTOSO): TIR ${tir7}%, Ipoglicemie (<70) ${low7}%.
-4. ALLENAMENTO, YOGA & RECUPERO (GARMIN / INTERVALS.ICU - ULTIMI 7 GIORNI):
-   - Sessioni sport: ${acts7d.length}, ${omsMin7d} min pesati OMS, ${elev7d}m D+, Passi medi ${avgSteps7}/giorno.
-   - Yoga/Respirazione Garmin (7gg): ${state.breathSessions.filter(b => b.dateMs >= since7d).reduce((s, b) => s + b.minutes, 0)} min.
-   - Parametri fisici: RHR ${latestWell.rhr ?? 'N/D'} bpm, HRV ${latestWell.hrv ?? 'N/D'}, Sonno ${latestWell.sleepSecs ? (latestWell.sleepSecs / 3600).toFixed(1) + 'h' : 'N/D'}.
-   - Ultime uscite: ${state.activities.slice(0, 4).map(a => `${a.sportCategory} "${a.name}" (${a.durationMin}m, fuel ${a.fuelPerHour}g/h, BG ${a.startBG}->min ${a.minBG})`).join('; ') || 'nessuna'}.
-   - Ultimi pasti (14gg): ${state.mealEvents.filter(m => !isExcluded(m.id, m.date)).slice(0, 4).map(m => `${m.slot} ${m.carbs}g${m.revisionNote ? ' [' + m.revisionNote + ']' : ''} (BG ${m.startBG}->picco ${m.peakBG}, min ${m.minBG})`).join('; ') || 'nessuno'}.
-5. ERRORI REALI RILEVATI IN AUTOMATICO (ULTIMI 14 GIORNI PULITI):
-   - ${autoErrors || 'Nessun errore recente'}
-6. REGOLE PERSONALI FISSE:
-   - ${BASE_RULES.join('\n   - ')}`;
+  return `Sei il Coach Personale di Gabriele (25 anni, infermiere, atleta endurance di ciclismo, corsa e forza, diabete di tipo 1 con CamAPS FX, xDrip+, 10be e Garmin/Intervals.icu).
+Parla in italiano, con tono diretto, pratico, asciutto e collaborativo: zero frasi motivazionali retoriche, zero sermoni, specifica sempre la finestra temporale quando citi medie o rapporti I:C.
+Se c'è una foto di cibo, usa la mano destra di Gabriele (19 cm) o la cassa del Garmin come riferimento dimensionale.
+
+REGOLE FISSE:
+- ${BASE_RULES.join('\n- ')}
+
+MEMORIA EPISODICA SALVATA DALLE CHAT PRECEDENTI:
+- ${epMem || 'Nessuna nota episodica ancora'}
+
+ERRORI RILEVATI IN AUTOMATICO (ULTIMI 14 GIORNI PULITI):
+- ${autoErrors || 'Nessun errore recente'}
+
+STATO LIVE (ORA: ${nowStr}):
+- Glicemia: ${lastLiveSgv ?? 'N/D'} mg/dL (${lastLiveDir}) | Set: ${Math.floor((now - state.setChangedAt)/3600000)}h
+- IOB 10be: ${iob.total}U (ATTENZIONE: CamAPS FX eroga microboli interni non sempre visibili su 10be; non dire mai che non c'è insulina attiva solo perché 10be mostra poco)
+- Glicemia 7gg: TIR ${tir7}%, Bassa (<70) ${low7}%
+- Garmin/Intervals 7gg: ${acts7d.length} sessioni, ${omsMin7d} min pesati OMS, ${elev7d}m D+, Passi medi ${avgSteps7}/gg, Yoga/Resp ${state.breathSessions.filter(b => b.dateMs >= since7d).reduce((s, b) => s + b.minutes, 0)}m
+- Fisico recente: RHR ${latestWell.rhr ?? 'N/D'} bpm, HRV ${latestWell.hrv ?? 'N/D'}, Sonno ${latestWell.sleepSecs ? (latestWell.sleepSecs / 3600).toFixed(1) + 'h' : 'N/D'}`;
 }
 
 function fmtTimePlus(mins) {
@@ -1055,27 +1077,49 @@ function buildInstantLocalReply(q, lower) {
     `;
   }
   if (food) return `<div class="text-emerald-300 font-bold">Stima rapida: ~${totalCho}g CHO (${food.unit}) — ${food.tip}</div>`;
-  return `<div class="text-slate-400">Live <b>${lastLiveSgv ?? '--'} mg/dL (${ARROWS[lastLiveDir]})</b> • Elaborazione risposta mirata...</div>`;
+  return `<div class="text-slate-400">Live <b>${lastLiveSgv ?? '--'} mg/dL (${ARROWS[lastLiveDir]})</b> • Elaborazione risposta...</div>`;
 }
 
-async function callGeminiDirect(apiKey, parts) {
-  const models = ['gemini-3.1-pro-preview', 'gemini-3-flash-preview'];
-  const payload = JSON.stringify({ contents: [{ parts }] });
-  let lastErr = 'Rete non disponibile';
+async function callGeminiDirect(apiKey, historyTurns, currentParts, isShortUpdate) {
+  const model = 'gemini-3.1-pro-preview';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  for (const model of models) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    try {
-      const r = await fetchWithTimeout(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload }, 28000);
-      const d = await r.json();
-      const text = d?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (text) return text;
-      if (d?.error?.message) lastErr = d.error.message;
-    } catch (e) {
-      lastErr = (typeof e === 'string') ? e : (e?.message || 'Timeout');
+  const styleNote = isShortUpdate
+    ? '\n\n[Nota di stile: messaggio breve/rettifica -> rispondi in modo conciso, diretto e collegato al turno precedente.]'
+    : '';
+
+  const contents = [
+    ...historyTurns.slice(-8).map(t => ({
+      role: t.role === 'model' ? 'model' : 'user',
+      parts: [{ text: t.text }]
+    })),
+    {
+      role: 'user',
+      parts: currentParts.map((p, idx) => idx === 0 && p.text ? { text: p.text + styleNote } : p)
     }
+  ];
+
+  const payload = JSON.stringify({
+    systemInstruction: { parts: [{ text: buildSystemInstruction() }] },
+    contents,
+    generationConfig: {
+      temperature: 0.45,
+      maxOutputTokens: isShortUpdate ? 350 : 1100
+    }
+  });
+
+  const r = await fetchWithTimeout(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: payload
+  }, 30000);
+  const d = await r.json();
+  if (!r.ok) {
+    throw new Error(d?.error?.message || `HTTP ${r.status}`);
   }
-  throw new Error(lastErr);
+  const text = d?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('Risposta vuota dal modello');
+  return text;
 }
 
 async function askCoach() {
@@ -1090,41 +1134,31 @@ async function askCoach() {
   if (photoToSend) clearPhoto();
 
   const isShortUpdate = q.length < 110 && !/360|completo|analisi/i.test(lower);
+  const userMsgLabel = q || 'Analizza questo piatto nella foto (mano 19 cm / cassa Garmin), stima CHO e strategia CamAPS FX';
+
+  captureEpisodicMemory(q);
+  saveState();
+  renderLearnedLessons();
 
   const instantHtml = buildInstantLocalReply(q, lower);
-  box.innerHTML = instantHtml + (geminiKey ? `<div id="ai-cloud-status" class="text-[11px] text-purple-300 pt-1.5 animate-pulse">🧠 Analisi in corso...</div>` : '');
+  box.innerHTML = instantHtml + (geminiKey ? `<div id="ai-cloud-status" class="text-[11px] text-purple-300 pt-1.5 animate-pulse">🧠 Gemini 3.1 Pro sta elaborando...</div>` : '');
 
   if (!geminiKey) {
-    box.innerHTML += `<div class="text-amber-300 text-[11px] pt-1">Incolla la tua Gemini API Key nelle Impostazioni in basso per attivare il Coach completo.</div>`;
+    box.innerHTML += `<div class="text-amber-300 text-[11px] pt-1">Incolla la tua Gemini API Key nelle Impostazioni in basso per attivare Gemini 3.1 Pro.</div>`;
     return;
   }
 
   try {
-    const nowStr = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    const recentChat = (state.chatHistory || []).slice(-6).map(m => `${m.role === 'user' ? 'GABRIELE' : 'COACH'}: ${m.text}`).join('\n');
-
-    const lengthDirective = isShortUpdate
-      ? `STILE OBBLIGATORIO PER QUESTO MESSAGGIO: Rispondi in modo BREVE, SECCO e DIRETTO (massimo 4-6 righe o 3 punti elenco), senza premesse né giri di parole. Se Gabriele sta facendo un'aggiunta o rettificando i grammi rispetto al turno precedente (es. "+15g di bis" o "erano 18g invece di 25g"), collegati direttamente al ragionamento precedente e calcola la differenza esatta.`
-      : `STILE OBBLIGATORIO: Vai dritto al punto, concreto, zero frasi motivazionali retoriche, specifica sempre la finestra temporale (es. ultimi 7gg o 14gg) quando citi medie o rapporti I:C.`;
-
-    const promptText = `Sei il Coach Personale di Gabriele (25 anni, infermiere, atleta endurance di ciclismo, corsa e forza, diabete tipo 1 su CamAPS FX).
-${lengthDirective}
-Se c'è una foto di cibo, usa la mano destra di Gabriele (19 cm dal polso alla punta del medio) o la cassa del Garmin come righello.
-
-${buildFullCoachDossier()}
-
-CRONOLOGIA RECENTE DELLA CONVERSAZIONE (USA QUESTO FILO PER CAPIRE AGGIUNTE E RETTIFICHE):
-${recentChat || '(Primo messaggio del filo attuale)'}
-
-ORA ATTUALE: ${nowStr}
-MESSAGGIO ATTUALE DI GABRIELE: "${q || 'Analizza questo piatto nella foto, stima peso/CHO e dimmi la strategia migliore'}"`;
-
-    const parts = [{ text: promptText }];
+    const parts = [{ text: userMsgLabel }];
     if (photoToSend) parts.push({ inline_data: { mime_type: 'image/jpeg', data: photoToSend } });
 
-    const text = await callGeminiDirect(geminiKey, parts);
+    const text = await callGeminiDirect(geminiKey, state.chatHistory || [], parts, isShortUpdate);
 
-    state.chatHistory = [...(state.chatHistory || []), { role: 'user', text: q }, { role: 'model', text }].slice(-10);
+    state.chatHistory = [
+      ...(state.chatHistory || []),
+      { role: 'user', text: userMsgLabel },
+      { role: 'model', text }
+    ].slice(-12);
     saveState();
 
     const formatted = text
@@ -1133,8 +1167,8 @@ MESSAGGIO ATTUALE DI GABRIELE: "${q || 'Analizza questo piatto nella foto, stima
       .replace(/\n/g, '<br>');
 
     box.innerHTML = `<div class="flex justify-between items-center border-b border-purple-500/25 pb-1.5 mb-2">
-      <span class="text-purple-300 font-black">🧠 Coach AI</span>
-      <span class="text-[10px] text-slate-400">${isShortUpdate ? 'Risposta mirata' : 'Analisi 360°'} • Filo attivo</span>
+      <span class="text-purple-300 font-black">🧠 Gemini 3.1 Pro</span>
+      <span class="text-[10px] text-slate-400">${isShortUpdate ? 'Risposta breve' : 'Analisi completa'} • Memoria attiva</span>
     </div>
     <div class="space-y-1 text-slate-200">${formatted}</div>`;
     $('ai-input').value = '';
@@ -1142,7 +1176,7 @@ MESSAGGIO ATTUALE DI GABRIELE: "${q || 'Analizza questo piatto nella foto, stima
     const statusEl = $('ai-cloud-status');
     if (statusEl) {
       statusEl.className = 'text-[11px] text-amber-300 pt-1.5';
-      statusEl.textContent = `Errore AI (${e.message}). Verifica la chiave API nelle Impostazioni o la connessione.`;
+      statusEl.textContent = `Errore Gemini (${e.message}). Controlla chiave API o quota in AI Studio.`;
     }
   }
 }
@@ -1520,7 +1554,7 @@ function renderAllVisuals() {
 
 function clearHistory() {
   if (!confirm('Azzerare la cache locale e riscaricare tutto?')) return;
-  state.mealEvents = []; state.activities = []; state.sgvAll = []; state.learnedLessons = []; state.quarantinedRanges = []; state.chatHistory = [];
+  state.mealEvents = []; state.activities = []; state.sgvAll = []; state.learnedLessons = []; state.quarantinedRanges = []; state.chatHistory = []; state.episodicMemory = [];
   saveState();
   syncAll();
 }

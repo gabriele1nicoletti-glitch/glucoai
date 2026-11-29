@@ -236,6 +236,17 @@
         </table>
       </div>
     </div>
+
+    <div class="card p-4 space-y-3 border-sky-500/30">
+      <div class="flex justify-between items-center">
+        <div>
+          <h3 class="font-black text-sm text-sky-300">Analisi FC a Riposo & Mix Recupero</h3>
+          <p class="text-[10px] text-slate-400">Letture Garmin / Intervals.icu • Trend vs baseline (nessuna soglia fissa universale)</p>
+        </div>
+        <span class="pill bg-sky-500/15 text-sky-200 border border-sky-500/30">RHR + Mix</span>
+      </div>
+      <div id="rhr-mix-box" class="space-y-2.5 text-xs"></div>
+    </div>
   </div>
 
   <!-- CONFIGURAZIONE, GEMINI AI KEY, NOTIFICHE & BACKUP -->
@@ -367,10 +378,10 @@ let state = {
   silencedUntil: 0
 };
 try {
-  const saved = JSON.parse(localStorage.getItem('gluco_auto_v15') || localStorage.getItem('gluco_auto_v14') || 'null');
+  const saved = JSON.parse(localStorage.getItem('gluco_auto_v16') || localStorage.getItem('gluco_auto_v15') || 'null');
   if (saved) state = { ...state, ...saved };
 } catch(e) {}
-function saveState() { try { localStorage.setItem('gluco_auto_v15', JSON.stringify(state)); } catch(e) {} }
+function saveState() { try { localStorage.setItem('gluco_auto_v16', JSON.stringify(state)); } catch(e) {} }
 
 function clearChatThread() {
   state.chatHistory = [];
@@ -705,29 +716,48 @@ async function pollXdrip() {
   setBadge('badge-xdrip', 'xDrip+: 10be sync', null);
 }
 
+// --- FETCH 10BE RESILIENTE CON FALLBACK MULTIPLI ---
 async function fetch10be(path) {
-  const base = getCfg('ns_base').replace(/\/$/, '');
-  const tok = getCfg('ns_token');
-  const url = tok ? `${base}${path}${path.includes('?') ? '&' : '?'}token=${encodeURIComponent(tok)}` : `${base}${path}`;
+  const base = getCfg('ns_base').replace(/\/+$/, '');
+  const tok = (getCfg('ns_token') || '').trim();
+  const sep = path.includes('?') ? '&' : '?';
+  const url = tok ? `${base}${path}${sep}token=${encodeURIComponent(tok)}` : `${base}${path}`;
+
+  const parsePayload = rawText => {
+    const data = JSON.parse(rawText);
+    if (Array.isArray(data)) return data;
+    if (data && typeof data.contents === 'string') {
+      const inner = JSON.parse(data.contents);
+      if (Array.isArray(inner)) return inner;
+    }
+    if (data && Array.isArray(data.data)) return data.data;
+    return null;
+  };
 
   try {
-    const r = await fetchWithTimeout(url, {}, 9000);
-    if (r.ok) return await r.json();
+    const r = await fetchWithTimeout(url, { cache: 'no-store' }, 10000);
+    if (r.ok) {
+      const parsed = parsePayload(await r.text());
+      if (parsed) return parsed;
+    }
   } catch (e) {}
 
-  for (const p of [
-    `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
-    `https://corsproxy.io/?${encodeURIComponent(url)}`
-  ]) {
+  const proxies = [
+    `https://corsproxy.io/?url=${encodeURIComponent(url)}`,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+    `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`
+  ];
+
+  for (const p of proxies) {
     try {
-      const r = await fetchWithTimeout(p, {}, 12000);
+      const r = await fetchWithTimeout(p, { cache: 'no-store' }, 15000);
       if (!r.ok) continue;
-      const parsed = JSON.parse(await r.text());
-      if (parsed && typeof parsed.contents === 'string') return JSON.parse(parsed.contents);
-      if (parsed && Array.isArray(parsed)) return parsed;
+      const parsed = parsePayload(await r.text());
+      if (parsed) return parsed;
     } catch (e) {}
   }
-  throw new Error('10be unreachable');
+
+  throw new Error('10be non raggiungibile o timeout');
 }
 
 function getDayPeriod(ts) {
@@ -983,7 +1013,6 @@ function processAllInMemory(acts, treats, sgvArr) {
   state.mealEvents = analyzedMeals.sort((a, b) => b.date - a.date);
 }
 
-// --- LETTURA CONTESTUALE DEGLI SCOSTAMENTI (PIÙ MIRATA E MENO SCOLASTICA) ---
 function runAutoAuditAndLearn() {
   const now = Date.now();
   const autoList = [];
@@ -1419,6 +1448,83 @@ function buildMealLab() {
   $('meal-lab').innerHTML = highLoadBanner + slotsHtml;
 }
 
+function renderFcRecoveryMix() {
+  const box = $('rhr-mix-box');
+  if (!box) return;
+
+  const rhrSeries = state.wellnessDays.filter(w => typeof w.rhr === 'number' && w.rhr > 25);
+  if (!rhrSeries.length) {
+    box.innerHTML = `<p class="text-slate-400">Nessun dato di FC a riposo disponibile al momento da Intervals.icu/Garmin. Verifica la sincronizzazione wellness per visualizzare il trend.</p>`;
+    return;
+  }
+
+  const recent7 = rhrSeries.slice(-7);
+  const baseline28 = rhrSeries.slice(-28);
+  const latestRhr = recent7[recent7.length - 1].rhr;
+  const avg7 = Math.round(recent7.reduce((s, x) => s + x.rhr, 0) / recent7.length);
+  const baseAvg = Math.round(baseline28.reduce((s, x) => s + x.rhr, 0) / baseline28.length);
+  const deltaBase = latestRhr - baseAvg;
+
+  const now = Date.now();
+  const since7d = now - 7 * 86400000;
+  const acts7d = state.activities.filter(a => !isExcluded(a.id, a.date) && a.date >= since7d);
+  const min7d = acts7d.reduce((s, a) => s + (a.durationMin || 0), 0);
+  const latestWell = state.wellnessDays[state.wellnessDays.length - 1] || {};
+  const sleepHrs = latestWell.sleepSecs ? Number((latestWell.sleepSecs / 3600).toFixed(1)) : null;
+
+  const sgv7d = state.sgvAll.filter(p => p.date >= since7d && !isTimestampQuarantined(p.date));
+  const tir7 = sgv7d.length ? Math.round((sgv7d.filter(p => p.sgv >= 70 && p.sgv <= 180).length / sgv7d.length) * 100) : null;
+
+  let score = 75;
+  if (deltaBase >= 7) score -= 20;
+  else if (deltaBase >= 4) score -= 10;
+  else if (deltaBase <= -2) score += 5;
+
+  if (sleepHrs !== null) {
+    if (sleepHrs < 6.5) score -= 15;
+    else if (sleepHrs >= 7.5) score += 8;
+  }
+  if (min7d > 480) score -= 8;
+  if (tir7 !== null && tir7 < 65) score -= 8;
+  score = Math.max(15, Math.min(100, score));
+
+  const maxRhrBar = Math.max(80, ...recent7.map(x => x.rhr));
+  const barsHtml = recent7.map(d => {
+    const wPct = Math.min(100, Math.round((d.rhr / maxRhrBar) * 100));
+    const diff = d.rhr - baseAvg;
+    const col = diff >= 5 ? 'bg-amber-400' : (diff <= -3 ? 'bg-emerald-400' : 'bg-sky-400');
+    const dayLabel = (d.id || '').slice(5) || '--';
+    return `<div class="flex items-center gap-2 text-[11px]">
+      <span class="w-12 text-slate-400 shrink-0">${dayLabel}</span>
+      <div class="flex-1 h-2 rounded-full bg-slate-900 overflow-hidden">
+        <div class="h-full ${col} rounded-full" style="width:${wPct}%"></div>
+      </div>
+      <span class="w-14 text-right font-bold text-slate-200">${d.rhr} bpm</span>
+    </div>`;
+  }).join('');
+
+  const noteMix = deltaBase >= 5
+    ? `FC a riposo sopra la baseline di <b>+${deltaBase} bpm</b> (${latestRhr} vs ${baseAvg} bpm): in letteratura sportiva un rialzo simile suggerisce possibile fatica residua, sonno/viaggio o stress autonomico. Incrocia con sonno (${sleepHrs ?? 'N/D'}h) e TIR (${tir7 ?? '--'}%) prima di spingere.`
+    : `FC a riposo allineata alla baseline (${latestRhr} bpm vs ${baseAvg} bpm, Δ ${deltaBase >= 0 ? '+' : ''}${deltaBase} bpm; media 7gg ${avg7} bpm).`;
+
+  box.innerHTML = `
+    <div class="subcard p-3 space-y-2">
+      <div class="flex justify-between items-center font-bold">
+        <span class="text-slate-200">Indice Mix Recupero & Carico (7gg)</span>
+        <span class="text-emerald-300">${score} / 100</span>
+      </div>
+      <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden">
+        <div class="h-full bg-emerald-400 rounded-full" style="width:${score}%"></div>
+      </div>
+      <div class="text-[11px] text-slate-300 leading-relaxed">${noteMix}</div>
+    </div>
+    <div class="subcard p-3 space-y-1.5">
+      <div class="text-[11px] font-bold text-slate-300">FC a Riposo • Ultimi ${recent7.length} giorni (baseline ~${baseAvg} bpm)</div>
+      <div class="space-y-1.5 pt-1">${barsHtml}</div>
+    </div>
+  `;
+}
+
 function renderHealthBarsAndSheet() {
   const now = Date.now();
   const since7d = now - 7 * 86400000;
@@ -1510,6 +1616,8 @@ function renderHealthBarsAndSheet() {
       <td>${statusHtml}</td>
     </tr>`;
   }).join('');
+
+  renderFcRecoveryMix();
 }
 
 function isExcluded(eventId, eventTs) {

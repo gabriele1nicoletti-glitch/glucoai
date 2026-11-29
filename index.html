@@ -79,12 +79,12 @@
   <!-- ========================================================= -->
   <div id="view-diabete" class="space-y-4">
 
-    <!-- COACH AI INTERNO CON MEMORIA PERSISTENTE E MULTI-TURNO -->
+    <!-- COACH AI INTERNO CON MEMORIA PERSISTENTE, LOG DECISIONI & MULTI-TURNO -->
     <div class="card p-4 space-y-2.5 border-purple-500/40">
       <div class="flex justify-between items-center">
         <div>
           <h2 class="font-black text-base text-purple-300">Coach AI 360° (Gemini 3.1 Pro • Memoria)</h2>
-          <p class="text-[11px] text-slate-400">Ricorda il filo, le tue rettifiche e gli esiti reali • Risposte calibrate</p>
+          <p class="text-[11px] text-slate-400">Legge CHO/unità recenti, ricorda il filo e traccia consiglio vs esito reale</p>
         </div>
         <div class="flex items-center gap-1.5">
           <button onclick="clearChatThread()" class="text-[10px] text-slate-400 underline px-1.5" title="Azzera il filo della conversazione corrente">Nuovo filo</button>
@@ -97,6 +97,15 @@
         <button onclick="quickPrompt('Sto per uscire in corsa o ciclismo: valuta glicemia live, fatica recente e dammi strategia breve passo + CHO/ora.')" class="tag-btn border-sky-500/40 text-sky-200">🚴 Pre-Corsa/Bici</button>
         <button onclick="quickPrompt('Devo fare o ho appena finito pesi: come gestisco recupero e glicemia nelle prossime ore?')" class="tag-btn border-indigo-500/40 text-indigo-200">🏋️ Pesi</button>
         <button onclick="quickPrompt('Sto gestendo un ipo o un cibo lento/grasso: cosa attivare ora in breve?')" class="tag-btn border-rose-500/40 text-rose-200">🍬 Ipo / Cibi Grassi</button>
+      </div>
+
+      <!-- LOG RAPIDO CONSIGLIO / AZIONE PRESA -> ESITO REALE -->
+      <div class="flex flex-wrap gap-1.5 items-center pt-0.5">
+        <span class="text-[10px] text-slate-400 font-semibold">Log rapido:</span>
+        <button onclick="logActionOutcome('Ease-off attivato', 'seguito')" class="tag-btn text-[10px] py-1 px-2">✅ Ease-off ON</button>
+        <button onclick="logActionOutcome('Boost attivato', 'seguito')" class="tag-btn text-[10px] py-1 px-2">⚡ Boost ON</button>
+        <button onclick="logActionOutcome('Pasto lento ON / no bolo extra', 'seguito')" class="tag-btn text-[10px] py-1 px-2">🍽️ Pasto lento (no extra)</button>
+        <button onclick="logActionOutcome('Deviato dal piano', 'deviato')" class="tag-btn warn text-[10px] py-1 px-2">🔀 Fatto diverso</button>
       </div>
 
       <div class="flex gap-1.5 items-center">
@@ -121,12 +130,12 @@
       <div id="ai-reply" class="hidden subcard p-3.5 text-xs text-slate-100 border-purple-500/35 leading-relaxed space-y-2"></div>
     </div>
 
-    <!-- MEMORIA PERSISTENTE & AUTOMATICA -->
+    <!-- MEMORIA PERSISTENTE, CONSIGLI/ESITI & AUTOMATICA -->
     <div class="card p-4 space-y-2.5 border-amber-500/35">
       <div class="flex justify-between items-center">
         <div>
-          <h2 class="font-black text-sm text-amber-300">Memoria Persistente & Lezioni Apprese</h2>
-          <p class="text-[10px] text-slate-400">Combina note salvate dalla chat e audit automatico dei dati reali (14gg puliti)</p>
+          <h2 class="font-black text-sm text-amber-300">Memoria Persistente, Decisioni & Lezioni Apprese</h2>
+          <p class="text-[10px] text-slate-400">Combina log decisioni/esiti, note chat e audit automatico (14gg puliti)</p>
         </div>
         <span id="learned-count-pill" class="pill bg-amber-500/15 text-amber-200 border border-amber-500/30">0 voci</span>
       </div>
@@ -366,18 +375,19 @@ let state = {
   contexts: {},
   quarantinedRanges: [],
   learnedLessons: [],
-  episodicMemory: [], // Fatti e correzioni estratti dai messaggi di Gabriele
-  chatHistory: [],    // Turni reali { role: 'user'|'model', text: '...' }
+  episodicMemory: [],
+  decisionLog: [], // Log decisioni/azioni prese + esito glicemico successivo
+  chatHistory: [],
   setChangedAt: Date.now() - 24 * 3600 * 1000,
   setSource: 'manuale',
   alertCooldowns: {},
   silencedUntil: 0
 };
 try {
-  const saved = JSON.parse(localStorage.getItem('gluco_auto_v12') || localStorage.getItem('gluco_auto_v11') || 'null');
+  const saved = JSON.parse(localStorage.getItem('gluco_auto_v13') || localStorage.getItem('gluco_auto_v12') || 'null');
   if (saved) state = { ...state, ...saved };
 } catch(e) {}
-function saveState() { try { localStorage.setItem('gluco_auto_v12', JSON.stringify(state)); } catch(e) {} }
+function saveState() { try { localStorage.setItem('gluco_auto_v13', JSON.stringify(state)); } catch(e) {} }
 
 function clearChatThread() {
   state.chatHistory = [];
@@ -386,11 +396,45 @@ function clearChatThread() {
   $('ai-reply').innerHTML = '';
 }
 
-// Estrae e salva in memoria persistente correzioni, aggiunte CHO, piatti o note sul set/stato
+function logActionOutcome(label, status) {
+  const now = Date.now();
+  const timeStr = new Date(now).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  const entry = {
+    ts: now,
+    timeStr,
+    label,
+    status, // 'seguito' | 'deviato'
+    startBg: lastLiveSgv,
+    outcomeBg: null
+  };
+  state.decisionLog = [entry, ...(state.decisionLog || [])].slice(0, 10);
+  saveState();
+  renderLearnedLessons();
+}
+
+// Aggiorna l'esito reale dopo almeno 90 min dalle decisioni registrate
+function evaluateDecisionOutcomes() {
+  const now = Date.now();
+  if (!state.decisionLog || !state.sgvAll.length) return;
+  for (const item of state.decisionLog) {
+    if (item.outcomeBg !== null) continue;
+    if ((now - item.ts) >= 90 * 60000) {
+      const targetTs = item.ts + 2 * 3600000;
+      const near = state.sgvAll.reduce((best, p) => {
+        if (!best) return p;
+        return Math.abs(p.date - targetTs) < Math.abs(best.date - targetTs) ? p : best;
+      }, null);
+      if (near && Math.abs(near.date - targetTs) <= 45 * 60000) {
+        item.outcomeBg = near.sgv;
+      }
+    }
+  }
+}
+
 function captureEpisodicMemory(userText) {
   if (!userText) return;
   const clean = userText.trim();
-  const hasSignal = /(\d+\s*g|\d+\s*gram|rettific|invece|aggiunt|bis|yomari|dal\s*bhat|nepal\s*ice|set|cannula|perd|ipo|camaps|ease-?off|boost)/i.test(clean);
+  const hasSignal = /(\d+\s*g|\d+\s*gram|rettific|invece|aggiunt|bis|yomari|dal\s*bhat|nepal\s*ice|set|cannula|perd|ipo|camaps|ease-?off|boost|seguit|fatto)/i.test(clean);
   if (!hasSignal || clean.length < 4) return;
   const stamp = new Date().toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const entry = `[${stamp}] ${clean}`;
@@ -612,27 +656,42 @@ function isTimestampQuarantined(ts) {
   return (state.quarantinedRanges || []).some(r => ts >= r.from && ts <= r.to);
 }
 
+// --- RADAR PERDITA SET / CANNULA CONSAPEVOLE DI CHO E DINAMICA REALE ---
 function checkAnomalies() {
   if (!lastLiveSgv) return;
   const anomalies = [];
   const now = Date.now();
   const hrsSet = Math.floor((now - state.setChangedAt) / 3600000);
 
+  const isDroppingOrSettled =
+    ['SingleDown', 'DoubleDown', 'FortyFiveDown'].includes(lastLiveDir) ||
+    (lastLiveSgv < 165 && lastLiveDir === 'Flat');
+
+  const recentCarbs2_5h = state.treatments
+    .map(t => ({ ts: t.mills || new Date(t.created_at).getTime(), carbs: parseFloat(t.carbs) || 0 }))
+    .filter(t => t.ts && (now - t.ts) <= 2.5 * 3600000 && t.carbs > 0)
+    .reduce((s, t) => s + t.carbs, 0);
+
   const recentIns2h = state.treatments
     .map(t => ({ ts: t.mills || new Date(t.created_at).getTime(), ins: parseFloat(t.insulin) || 0 }))
     .filter(t => t.ts && (now - t.ts) <= 2.5 * 3600000 && t.ins > 0);
   const sumIns2h = Number(recentIns2h.reduce((s, t) => s + t.ins, 0).toFixed(1));
+
   const last90m = state.sgvAll.filter(p => (now - p.date) <= 90 * 60000);
-  const stuckHigh = last90m.length >= 6 && last90m.every(p => p.sgv >= 195);
-  const risingFastDespiteIns = sumIns2h >= 2.5 && lastLiveSgv >= 200 && ['SingleUp', 'DoubleUp', 'FortyFiveUp'].includes(lastLiveDir);
+  const stuckHigh = last90m.length >= 6 && last90m.every(p => p.sgv >= 200);
+  const risingFastWithoutMeal =
+    sumIns2h >= 3.0 &&
+    recentCarbs2_5h < 35 &&
+    lastLiveSgv >= 210 &&
+    ['SingleUp', 'DoubleUp', 'FortyFiveUp'].includes(lastLiveDir);
 
   let hasSetIssue = false;
-  if ((stuckHigh && sumIns2h >= 2.0) || risingFastDespiteIns || (hrsSet >= 64 && lastLiveSgv > 215)) {
+  if (!isDroppingOrSettled && ((stuckHigh && sumIns2h >= 2.5 && recentCarbs2_5h < 45) || risingFastWithoutMeal || (hrsSet >= 68 && lastLiveSgv > 220 && recentCarbs2_5h < 40))) {
     hasSetIssue = true;
     anomalies.push({
       key: 'cannula_leak_check',
-      title: 'Ehi, non sta reagendo come al solito: valuta sostituzione set',
-      msg: `Glicemia ${lastLiveSgv} mg/dL (${ARROWS[lastLiveDir]}) nonostante ${sumIns2h}U registrate nelle ultime 2,5h (set da ${hrsSet}h). Controlla se il cerotto perde o la cannula è piegata.`
+      title: 'Possibile perdita dal set o cannula: valuta sostituzione',
+      msg: `Glicemia ${lastLiveSgv} mg/dL (${ARROWS[lastLiveDir]}) con ${sumIns2h}U registrate in 2,5h e solo ${Math.round(recentCarbs2_5h)}g CHO recenti (set ${hrsSet}h). Controlla cerotto e cannula.`
     });
   }
 
@@ -779,6 +838,7 @@ async function syncAll() {
     }
 
     processAllInMemory(actsBatch, state.treatments, state.sgvAll);
+    evaluateDecisionOutcomes();
     runAutoAuditAndLearn();
     updateHeaderStats();
     saveState();
@@ -997,11 +1057,17 @@ function runAutoAuditAndLearn() {
 function renderLearnedLessons() {
   const list = state.learnedLessons || [];
   const ep = state.episodicMemory || [];
-  $('learned-count-pill').textContent = `${list.length + ep.length} voci`;
+  const dec = state.decisionLog || [];
+  $('learned-count-pill').textContent = `${list.length + ep.length + dec.length} voci`;
 
   const baseHtml = `<div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] text-slate-300">
     <b class="text-emerald-300">Regole fisse:</b> mai boli extra sulle code dei dolci grassi post-ipo (solo <i>Boost</i>); <i>Ease-off</i> pre/post sport; sopra 100g CHO la risposta non è lineare.
   </div>`;
+
+  const decHtml = dec.slice(0, 3).map(d => {
+    const esitoTxt = d.outcomeBg !== null ? ` -> esito +2h: <b>${d.outcomeBg} mg/dL</b>` : ' (esito in attesa)';
+    return `<div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-100">📌 ${d.timeStr} • ${d.label} [start ${d.startBg ?? '--'}]${esitoTxt}</div>`;
+  }).join('');
 
   const epHtml = ep.slice(0, 3).map(item =>
     `<div class="p-2 rounded-xl bg-purple-500/10 border border-purple-500/25 text-[11px] text-purple-100">🧠 ${item}</div>`
@@ -1011,7 +1077,29 @@ function renderLearnedLessons() {
     `<div class="p-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-100">• ${l.text}</div>`
   ).join('');
 
-  $('learned-lessons-box').innerHTML = baseHtml + epHtml + (errHtml || '');
+  $('learned-lessons-box').innerHTML = baseHtml + decHtml + epHtml + (errHtml || '');
+}
+
+function getRecentTreatmentsSummary() {
+  const now = Date.now();
+  const recent = state.treatments
+    .map(t => ({
+      ts: t.mills || new Date(t.created_at).getTime(),
+      carbs: parseFloat(t.carbs) || 0,
+      ins: parseFloat(t.insulin) || 0
+    }))
+    .filter(t => t.ts && (now - t.ts) <= 6 * 3600000 && (t.carbs > 0 || t.ins > 0))
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, 8);
+
+  if (!recent.length) return 'Nessun bolo/CHO registrato su 10be nelle ultime 6h';
+  return recent.map(r => {
+    const hhmm = new Date(r.ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    const parts = [];
+    if (r.carbs > 0) parts.push(`${Math.round(r.carbs)}g CHO`);
+    if (r.ins > 0) parts.push(`${r.ins.toFixed(1)}U ins`);
+    return `${hhmm} (${parts.join(' + ')})`;
+  }).join(' | ');
 }
 
 function buildSystemInstruction() {
@@ -1031,6 +1119,9 @@ function buildSystemInstruction() {
   const iob = getIobDetails();
   const autoErrors = (state.learnedLessons || []).map(l => l.text).join('\n- ');
   const epMem = (state.episodicMemory || []).join('\n- ');
+  const decSummary = (state.decisionLog || []).slice(0, 5).map(d =>
+    `${d.timeStr} ${d.label} (${d.status}, start ${d.startBg ?? '--'} -> esito ${d.outcomeBg ?? 'in attesa'})`
+  ).join(' | ');
   const nowStr = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 
   return `Sei il Coach Personale di Gabriele (25 anni, infermiere, atleta endurance di ciclismo, corsa e forza, diabete di tipo 1 con CamAPS FX, xDrip+, 10be e Garmin/Intervals.icu).
@@ -1039,6 +1130,12 @@ Se c'è una foto di cibo, usa la mano destra di Gabriele (19 cm) o la cassa del 
 
 REGOLE FISSE:
 - ${BASE_RULES.join('\n- ')}
+
+INSERIMENTI CHO / INSULINA SU 10BE (ULTIME 6H):
+- ${getRecentTreatmentsSummary()}
+
+CONSIGLI / AZIONI REGISTRATE & ESITI:
+- ${decSummary || 'Nessuna azione rapida registrata'}
 
 MEMORIA EPISODICA SALVATA DALLE CHAT PRECEDENTI:
 - ${epMem || 'Nessuna nota episodica ancora'}
@@ -1554,7 +1651,7 @@ function renderAllVisuals() {
 
 function clearHistory() {
   if (!confirm('Azzerare la cache locale e riscaricare tutto?')) return;
-  state.mealEvents = []; state.activities = []; state.sgvAll = []; state.learnedLessons = []; state.quarantinedRanges = []; state.chatHistory = []; state.episodicMemory = [];
+  state.mealEvents = []; state.activities = []; state.sgvAll = []; state.learnedLessons = []; state.quarantinedRanges = []; state.chatHistory = []; state.episodicMemory = []; state.decisionLog = [];
   saveState();
   syncAll();
 }

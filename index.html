@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GlucoAI • Coach 360° & Auto-Memoria</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     body { background: #04070d; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
     .card { background: #0f1726; border: 1px solid #1e293b; border-radius: 20px; }
@@ -43,7 +44,7 @@
   <header class="flex flex-wrap justify-between items-center gap-3">
     <div>
       <h1 class="font-black text-xl tracking-tight">GlucoAI <span class="text-emerald-400">Coach 360°</span></h1>
-      <p class="text-xs text-slate-400">Memoria Persistente • CamAPS FX • Endurance & Salute</p>
+      <p class="text-xs text-slate-400">CamAPS FX Live (Glooko VM) • Memoria • Endurance & Salute</p>
     </div>
     <div class="flex items-center gap-3 bg-slate-900 border border-slate-700 px-4 py-2 rounded-2xl">
       <span id="live-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
@@ -56,17 +57,20 @@
     </div>
   </header>
 
-  <!-- STATO SINCRONIZZAZIONE, IOB ONESTO, FASE INFERITA & SET -->
+  <!-- STATO SINCRONIZZAZIONE, IOB CAMAPS, FASE INFERITA & EXPORT -->
   <div class="card p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
     <div class="flex items-center gap-1.5 flex-wrap">
       <span id="badge-xdrip" class="pill bg-slate-800 text-slate-400">xDrip+</span>
       <span id="badge-10be" class="pill bg-slate-800 text-slate-400">Nightscout</span>
       <span id="badge-int" class="pill bg-slate-800 text-slate-400">Intervals</span>
-      <span class="pill bg-slate-900 border border-slate-700 text-slate-300" title="Su Nightscout spesso mancano i microboli interni di CamAPS FX: verifica sempre l'IOB reale sull'app CamAPS">IOB NS: <b id="live-iob" class="text-amber-300">--</b></span>
-      <span class="pill bg-slate-900 border border-slate-700 text-slate-300" title="Stima inferita dai dati Nightscout/SGV, non lettura diretta da CamAPS FX">Fase: <b id="inferred-mode" class="text-purple-300">--</b></span>
+      <span class="pill bg-slate-900 border border-slate-700 text-slate-300" title="Include boli e basale modulata Temp Basal sincronizzata da Glooko VM">IOB: <b id="live-iob" class="text-sky-300">--</b></span>
+      <span class="pill bg-slate-900 border border-slate-700 text-slate-300" title="Stima inferita dai dati Nightscout/SGV">Fase: <b id="inferred-mode" class="text-purple-300">--</b></span>
       <span class="pill bg-slate-900 border border-slate-700 text-slate-300">Set: <b id="set-age" class="text-emerald-400">--</b> <button onclick="resetSet()" class="underline text-slate-400 ml-1">reset</button></span>
     </div>
-    <button onclick="syncAll()" class="text-emerald-400 font-bold underline">Aggiorna ora</button>
+    <div class="flex items-center gap-3">
+      <button id="copy-report-btn" onclick="copyClinicalReport()" class="text-sky-300 font-bold underline">Copia Report 14gg AI</button>
+      <button onclick="syncAll()" class="text-emerald-400 font-bold underline">Aggiorna</button>
+    </div>
   </div>
 
   <!-- SELETTORE DOPPIA DASHBOARD -->
@@ -85,7 +89,7 @@
       <div class="flex justify-between items-center">
         <div>
           <h2 class="font-black text-base text-purple-300">Coach AI 360° (Memoria & Stima Fasi)</h2>
-          <p class="text-[11px] text-slate-400">Scrivi liberamente: ricorda il filo, le rettifiche CHO e stima spinte/alleggerimenti dai dati</p>
+          <p class="text-[11px] text-slate-400">Scrivi liberamente: ricorda il filo, le rettifiche CHO e legge basale + boli CamAPS FX</p>
         </div>
         <div class="flex items-center gap-1.5">
           <button onclick="clearChatThread()" class="text-[10px] text-slate-400 underline px-1.5" title="Azzera il filo della conversazione corrente">Nuovo filo</button>
@@ -114,6 +118,70 @@
       <div id="ai-reply" class="hidden subcard p-3.5 text-xs text-slate-100 border-purple-500/35 leading-relaxed space-y-2"></div>
     </div>
 
+    <!-- GRAFICO INTEGRATO 24H (CGM + BOLI + BASALE MODULATA CAMAPS FX) -->
+    <div class="card p-4 space-y-2.5 border-sky-500/30">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h2 class="font-black text-sm text-sky-300">Curva Glicemica & Erogazione CamAPS FX (24h)</h2>
+          <p class="text-[10px] text-slate-400">Linea bianca: CGM • Barre verdi: Boli (U) • Area azzurra: Basale modulata (U/h)</p>
+        </div>
+        <div class="flex gap-1.5 text-[11px]">
+          <button onclick="setChartHours(6)" id="btn-ch-6" class="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 font-bold">6h</button>
+          <button onclick="setChartHours(12)" id="btn-ch-12" class="px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 font-bold">12h</button>
+          <button onclick="setChartHours(24)" id="btn-ch-24" class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">24h</button>
+        </div>
+      </div>
+      <div class="h-52 w-full">
+        <canvas id="camapsChart"></canvas>
+      </div>
+    </div>
+
+    <!-- 1. BARRA TIME IN RANGE (7 GIORNI) + MEDIA + GMI + CV + TDD REALE -->
+    <div class="card p-4 space-y-3">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h2 class="font-black text-sm text-emerald-300">Bilancio Glicemico & Terapia (Ultimi 7 Giorni)</h2>
+          <p class="text-[10px] text-slate-400">Target (70–180), TITR (70–140), variabilità e insulina reale CamAPS FX</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-xs">
+          <span class="pill bg-slate-900 border border-slate-700 text-slate-200">Media: <b id="tir-avg-bg" class="text-white">--</b></span>
+          <span class="pill bg-slate-900 border border-slate-700 text-slate-200">GMI: <b id="tir-gmi" class="text-emerald-300">--%</b></span>
+          <span class="pill bg-slate-900 border border-slate-700 text-slate-200">CV: <b id="tir-cv" class="text-sky-300">--%</b></span>
+        </div>
+      </div>
+
+      <div class="w-full h-7 rounded-xl overflow-hidden flex bg-slate-950 border border-slate-800 text-[11px] font-black">
+        <div id="bar-low" style="width: 5%" class="bg-rose-500 text-slate-950 flex items-center justify-center transition-all"></div>
+        <div id="bar-in" style="width: 70%" class="bg-emerald-400 text-slate-950 flex items-center justify-center transition-all"></div>
+        <div id="bar-high" style="width: 25%" class="bg-amber-400 text-slate-950 flex items-center justify-center transition-all"></div>
+      </div>
+
+      <div class="flex flex-wrap justify-between gap-2 text-[11px] text-slate-300">
+        <span><b class="text-rose-400">■</b> Bassa (&lt;70): <b id="lbl-low">--%</b></span>
+        <span><b class="text-emerald-400">■</b> Target (70–180): <b id="lbl-in">--%</b> <span class="text-slate-400">(Stretto 70–140: <b id="lbl-titr" class="text-emerald-200">--%</b>)</span></span>
+        <span><b class="text-amber-400">■</b> Alta (&gt;180): <b id="lbl-high">--%</b></span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-xs">
+        <div class="subcard p-2.5">
+          <div class="text-[10px] text-slate-400">TDD Media (7gg)</div>
+          <div id="stat-tdd" class="font-black text-sm text-white mt-0.5">-- U/die</div>
+        </div>
+        <div class="subcard p-2.5">
+          <div class="text-[10px] text-slate-400">Basale Modulata</div>
+          <div id="stat-basal" class="font-black text-sm text-sky-300 mt-0.5">-- U/die</div>
+        </div>
+        <div class="subcard p-2.5">
+          <div class="text-[10px] text-slate-400">Boli (Pasto + Auto)</div>
+          <div id="stat-bolus" class="font-black text-sm text-emerald-300 mt-0.5">-- U/die</div>
+        </div>
+        <div class="subcard p-2.5">
+          <div class="text-[10px] text-slate-400">CHO & I:C Reale</div>
+          <div id="stat-cho-ic" class="font-black text-sm text-amber-300 mt-0.5">--g • 1:--</div>
+        </div>
+      </div>
+    </div>
+
     <!-- MEMORIA PERSISTENTE & LETTURE CONTESTUALI -->
     <div class="card p-4 space-y-2.5 border-amber-500/35">
       <div class="flex justify-between items-center">
@@ -124,32 +192,6 @@
         <span id="learned-count-pill" class="pill bg-amber-500/15 text-amber-200 border border-amber-500/30">0 voci</span>
       </div>
       <div id="learned-lessons-box" class="space-y-1.5 text-xs text-slate-200"></div>
-    </div>
-
-    <!-- 1. BARRA TIME IN RANGE (7 GIORNI) + MEDIA + GMI -->
-    <div class="card p-4 space-y-3">
-      <div class="flex flex-wrap justify-between items-center gap-2">
-        <div>
-          <h2 class="font-black text-sm text-emerald-300">Bilancio Glicemico (Ultimi 7 Giorni)</h2>
-          <p class="text-[10px] text-slate-400">Distribuzione reale tra ipoglicemie, target (70–180) e rialzi</p>
-        </div>
-        <div class="flex gap-2 text-xs">
-          <span class="pill bg-slate-900 border border-slate-700 text-slate-200">Media: <b id="tir-avg-bg" class="text-white">--</b></span>
-          <span class="pill bg-slate-900 border border-slate-700 text-slate-200">GMI: <b id="tir-gmi" class="text-emerald-300">--%</b></span>
-        </div>
-      </div>
-
-      <div class="w-full h-7 rounded-xl overflow-hidden flex bg-slate-950 border border-slate-800 text-[11px] font-black">
-        <div id="bar-low" style="width: 5%" class="bg-rose-500 text-slate-950 flex items-center justify-center transition-all"></div>
-        <div id="bar-in" style="width: 70%" class="bg-emerald-400 text-slate-950 flex items-center justify-center transition-all"></div>
-        <div id="bar-high" style="width: 25%" class="bg-amber-400 text-slate-950 flex items-center justify-center transition-all"></div>
-      </div>
-
-      <div class="flex justify-between text-[11px] text-slate-300">
-        <span><b class="text-rose-400">■</b> Bassa (&lt;70): <b id="lbl-low">--%</b></span>
-        <span><b class="text-emerald-400">■</b> Target (70–180): <b id="lbl-in">--%</b></span>
-        <span><b class="text-amber-400">■</b> Alta (&gt;180): <b id="lbl-high">--%</b></span>
-      </div>
     </div>
 
     <!-- 2. BARRE SEMPLICI CARBURANTE & GLICEMIA MINIMA PER USCITA -->
@@ -355,6 +397,9 @@ function updateAiBadge() {
 updateAiBadge();
 
 let activeTab = 'diabete';
+let chartHours = 24;
+let camapsChartInstance = null;
+
 function switchTab(tab) {
   activeTab = tab;
   $('view-diabete').classList.toggle('hidden', tab !== 'diabete');
@@ -362,6 +407,18 @@ function switchTab(tab) {
   $('tab-diabete').className = 'tab-btn ' + (tab === 'diabete' ? 'tab-active' : 'tab-idle');
   $('tab-salute').className = 'tab-btn ' + (tab === 'salute' ? 'tab-active' : 'tab-idle');
   renderAllVisuals();
+}
+
+function setChartHours(hrs) {
+  chartHours = hrs;
+  [6, 12, 24].forEach(h => {
+    const btn = $('btn-ch-' + h);
+    if (!btn) return;
+    btn.className = h === hrs
+      ? 'px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold'
+      : 'px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 font-bold';
+  });
+  renderCamapsChart();
 }
 
 let state = {
@@ -382,10 +439,10 @@ let state = {
   silencedUntil: 0
 };
 try {
-  const saved = JSON.parse(localStorage.getItem('gluco_auto_v16') || localStorage.getItem('gluco_auto_v15') || 'null');
+  const saved = JSON.parse(localStorage.getItem('gluco_auto_v17') || localStorage.getItem('gluco_auto_v16') || 'null');
   if (saved) state = { ...state, ...saved };
 } catch(e) {}
-function saveState() { try { localStorage.setItem('gluco_auto_v16', JSON.stringify(state)); } catch(e) {} }
+function saveState() { try { localStorage.setItem('gluco_auto_v17', JSON.stringify(state)); } catch(e) {} }
 
 function clearChatThread() {
   state.chatHistory = [];
@@ -413,7 +470,7 @@ function getIobDetails() {
   const now = Date.now();
   let bolusIob = 0;
   let tempBasalIob = 0;
-  let hasCamApsMicro = false;
+  let hasCamApsData = false;
 
   for (const t of state.treatments) {
     const ts = t.mills || new Date(t.created_at).getTime();
@@ -421,29 +478,63 @@ function getIobDetails() {
     const ageMin = (now - ts) / 60000;
     if (ageMin < 0 || ageMin > 240) continue;
 
+    if (t.enteredBy === 'glooko-vm' || t.enteredBy === 'glooko-termux') hasCamApsData = true;
     const decay = Math.max(0, 1 - ageMin / 240);
     const ins = parseFloat(t.insulin ?? t.bolus ?? t.amount ?? 0) || 0;
+    const rate = parseFloat(t.absolute ?? t.rate ?? 0) || 0;
     const evType = (t.eventType || '').toLowerCase();
 
     if (ins > 0) {
       bolusIob += ins * decay;
-      if (evType.includes('smb') || evType.includes('temp') || evType.includes('auto')) hasCamApsMicro = true;
-    } else if ((evType.includes('temp basal') || evType.includes('basal')) && typeof t.rate === 'number' && t.rate > 0) {
-      const durMin = Math.min(ageMin, parseFloat(t.duration) || 30);
+    } else if (evType.includes('temp basal') && rate > 0) {
+      const durMin = Math.min(ageMin, parseFloat(t.duration) || 5);
       if (durMin > 0) {
-        const extraU = (t.rate * durMin) / 60;
-        tempBasalIob += extraU * decay;
-        hasCamApsMicro = true;
+        tempBasalIob += ((rate * durMin) / 60) * decay;
       }
     }
   }
 
-  const total = Number((bolusIob + tempBasalIob).toFixed(1));
+  const total = Number((bolusIob + tempBasalIob).toFixed(2));
   return {
     total,
-    bolusOnly: Number(bolusIob.toFixed(1)),
-    tempBasal: Number(tempBasalIob.toFixed(1)),
-    hasCamApsMicro
+    bolusOnly: Number(bolusIob.toFixed(2)),
+    tempBasal: Number(tempBasalIob.toFixed(2)),
+    hasCamApsMicro: hasCamApsData
+  };
+}
+
+function getCamApsDailyStats(days = 7) {
+  const cutoff = Date.now() - days * 86400000;
+  let bolusU = 0, basalU = 0, carbsG = 0;
+  let mealBolusU = 0, mealCarbsG = 0;
+
+  for (const t of state.treatments) {
+    const ts = t.mills || new Date(t.created_at).getTime();
+    if (!ts || ts < cutoff || isTimestampQuarantined(ts)) continue;
+    const ins = parseFloat(t.insulin) || 0;
+    const carbs = parseFloat(t.carbs) || 0;
+    const rate = parseFloat(t.absolute ?? t.rate ?? 0) || 0;
+    const dur = parseFloat(t.duration) || 0;
+    const evType = (t.eventType || '').toLowerCase();
+
+    if (ins > 0) bolusU += ins;
+    if (carbs > 0) carbsG += carbs;
+    if (evType === 'meal bolus' && ins > 0 && carbs > 0) {
+      mealBolusU += ins;
+      mealCarbsG += carbs;
+    }
+    if (evType.includes('temp basal') && rate > 0 && dur > 0) {
+      basalU += rate * (dur / 60);
+    }
+  }
+
+  const tdd = (bolusU + basalU) / days;
+  return {
+    tdd: Number(tdd.toFixed(1)),
+    dailyBolus: Number((bolusU / days).toFixed(1)),
+    dailyBasal: Number((basalU / days).toFixed(1)),
+    dailyCarbs: Math.round(carbsG / days),
+    observedIC: mealBolusU > 0 ? Number((mealCarbsG / mealBolusU).toFixed(1)) : null
   };
 }
 
@@ -454,6 +545,12 @@ function inferOperationalPhase() {
     .filter(t => t.ts && (now - t.ts) <= 90 * 60000 && t.ins > 0);
   const sumIns90m = recentIns90m.reduce((s, t) => s + t.ins, 0);
 
+  const recentBasals = state.treatments
+    .map(t => ({ ts: t.mills || new Date(t.created_at).getTime(), rate: parseFloat(t.absolute ?? t.rate ?? -1), ev: (t.eventType || '').toLowerCase() }))
+    .filter(t => t.ts && (now - t.ts) <= 60 * 60000 && t.ev.includes('temp basal') && t.rate >= 0)
+    .sort((a, b) => b.ts - a.ts);
+  const latestRate = recentBasals[0]?.rate ?? null;
+
   const recentCarbs90m = state.treatments
     .map(t => ({ ts: t.mills || new Date(t.created_at).getTime(), carbs: parseFloat(t.carbs) || 0 }))
     .filter(t => t.ts && (now - t.ts) <= 90 * 60000 && t.carbs > 0)
@@ -463,13 +560,13 @@ function inferOperationalPhase() {
   const isDown = ['SingleDown', 'DoubleDown', 'FortyFiveDown'].includes(lastLiveDir);
   const isUp = ['SingleUp', 'DoubleUp', 'FortyFiveUp'].includes(lastLiveDir);
 
-  if (sumIns90m >= 2.2 && (isUp || (lastLiveSgv && lastLiveSgv >= 175 && recentCarbs90m < 35))) {
-    return { label: 'Stima: spinta/Boost', detail: `Spinta insulina/correzioni (${sumIns90m.toFixed(1)}U in 90m) su glicemia elevata/in salita [stima dai dati]` };
+  if (latestRate === 0 || (sumIns90m === 0 && (isDown || nearSport || (lastLiveSgv && lastLiveSgv < 105)))) {
+    return { label: 'Sospensione / Ease-off', detail: `Basale a ${latestRate !== null ? latestRate + ' U/h' : 'minimo'} e spinta ridotta (${sumIns90m.toFixed(1)}U boli in 90m)` };
   }
-  if ((sumIns90m === 0 && (isDown || nearSport || (lastLiveSgv && lastLiveSgv < 110))) || (nearSport && sumIns90m < 0.6)) {
-    return { label: 'Stima: Ease-off/ridotta', detail: `Bassa spinta insulina registrata (${sumIns90m.toFixed(1)}U in 90m) con sport vicino o trend calante/basso [stima dai dati]` };
+  if ((latestRate !== null && latestRate >= 1.4) || (sumIns90m >= 2.2 && (isUp || (lastLiveSgv && lastLiveSgv >= 175 && recentCarbs90m < 35)))) {
+    return { label: 'Spinta / Boost attivo', detail: `Basale modulata a ${latestRate ?? '--'} U/h e ${sumIns90m.toFixed(1)}U boli in 90m` };
   }
-  return { label: 'Stima: Auto normale', detail: `Erogazione/andamento compatibile con modalità automatica standard [stima dai dati]` };
+  return { label: 'Loop Auto standard', detail: `Basale modulata ${latestRate !== null ? latestRate + ' U/h' : 'regolare'}, erogazione fisiologica` };
 }
 
 function updateHeaderStats() {
@@ -478,13 +575,8 @@ function updateHeaderStats() {
   $('set-age').className = hrs >= 68 ? 'text-rose-400 font-black' : (hrs >= 48 ? 'text-amber-400 font-bold' : 'text-emerald-400 font-bold');
 
   const iob = getIobDetails();
-  if (iob.total < 1.0) {
-    $('live-iob').textContent = `${iob.total}U (parziale • guarda CamAPS!)`;
-    $('live-iob').className = 'text-amber-300 font-bold';
-  } else {
-    $('live-iob').textContent = `${iob.total}U${iob.hasCamApsMicro ? ' (NS)' : ' (solo boli)'}`;
-    $('live-iob').className = 'text-sky-300 font-bold';
-  }
+  $('live-iob').textContent = `${iob.total}U (${iob.bolusOnly}B + ${iob.tempBasal}Bas)`;
+  $('live-iob').className = iob.hasCamApsMicro ? 'text-emerald-300 font-bold' : 'text-amber-300 font-bold';
 
   const inf = inferOperationalPhase();
   $('inferred-mode').textContent = inf.label;
@@ -720,7 +812,6 @@ async function pollXdrip() {
   setBadge('badge-xdrip', 'xDrip+: NS sync', null);
 }
 
-// --- FETCH NIGHTSCOUT RESILIENTE CON FALLBACK MULTIPLI ---
 async function fetch10be(path) {
   const base = getCfg('ns_base').replace(/\/+$/, '');
   const tok = (getCfg('ns_token') || '').trim();
@@ -748,8 +839,7 @@ async function fetch10be(path) {
 
   const proxies = [
     `https://corsproxy.io/?url=${encodeURIComponent(url)}`,
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
-    `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`
   ];
 
   for (const p of proxies) {
@@ -792,8 +882,8 @@ async function syncAll() {
     const todayStr = new Date().toISOString().slice(0, 10);
 
     const [sgvBatch, treatsBatch, actsBatch, wellBatch] = await Promise.all([
-      fetch10be(`/api/v1/entries/sgv.json?find[date][$gte]=${since14d}&count=4200`),
-      fetch10be(`/api/v1/treatments.json?find[created_at][$gte]=${new Date(since14d).toISOString()}&count=900`).catch(() => []),
+      fetch10be(`/api/v1/entries/sgv.json?find[date][$gte]=${since14d}&count=4500`),
+      fetch10be(`/api/v1/treatments.json?find[created_at][$gte]=${new Date(since14d).toISOString()}&count=5000`).catch(() => []),
       (id && key)
         ? fetchWithTimeout(`https://intervals.icu/api/v1/athlete/${id}/activities?oldest=${oldestActsStr}`, {
             headers: { 'Authorization': 'Basic ' + btoa('API_KEY:' + key) }
@@ -806,7 +896,8 @@ async function syncAll() {
         : Promise.resolve([])
     ]);
 
-    setBadge('badge-10be', 'Nightscout: OK', true);
+    const hasVmData = Array.isArray(treatsBatch) && treatsBatch.some(t => t.enteredBy === 'glooko-vm');
+    setBadge('badge-10be', hasVmData ? 'NS + Glooko VM: OK' : 'Nightscout: OK', true);
     setBadge('badge-int', `Intervals: ${actsBatch.length} att.`, actsBatch.length > 0);
     $('sheet-sync-time').textContent = 'Agg. ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 
@@ -1071,7 +1162,7 @@ function renderLearnedLessons() {
   $('learned-count-pill').textContent = `${list.length + ep.length} voci`;
 
   const baseHtml = `<div class="p-2 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] text-slate-300">
-    <b class="text-emerald-300">Criteri di riferimento:</b> mai sommare boli extra sulle code dei dolci grassi post-ipo (valutare <i>Boost</i>); <i>Ease-off</i> su sensibilità/sport; oltre 100g CHO la risposta non è lineare.
+    <b class="text-emerald-300">Criteri di riferimento:</b> mai sommare boli extra sulle code dei dolci grassi post-ipo (valuta <i>Boost</i>); <i>Ease-off</i> su sensibilità/sport; oltre 100g CHO la risposta non è lineare.
   </div>`;
 
   const epHtml = ep.slice(0, 3).map(item =>
@@ -1091,13 +1182,15 @@ function getRecentTreatmentsSummary() {
     .map(t => ({
       ts: t.mills || new Date(t.created_at).getTime(),
       carbs: parseFloat(t.carbs) || 0,
-      ins: parseFloat(t.insulin) || 0
+      ins: parseFloat(t.insulin) || 0,
+      rate: parseFloat(t.absolute ?? t.rate ?? -1),
+      ev: (t.eventType || '').toLowerCase()
     }))
     .filter(t => t.ts && (now - t.ts) <= 6 * 3600000 && (t.carbs > 0 || t.ins > 0))
     .sort((a, b) => b.ts - a.ts)
-    .slice(0, 8);
+    .slice(0, 10);
 
-  if (!recent.length) return 'Nessun bolo/CHO registrato su Nightscout nelle ultime 6h';
+  if (!recent.length) return 'Nessun bolo/CHO registrato nelle ultime 6h';
   return recent.map(r => {
     const hhmm = new Date(r.ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     const parts = [];
@@ -1122,20 +1215,20 @@ function buildSystemInstruction() {
   const low7 = sgv7d.length ? Math.round((sgv7d.filter(p => p.sgv < 70).length / sgv7d.length) * 100) : '--';
 
   const iob = getIobDetails();
+  const stats7 = getCamApsDailyStats(7);
   const inf = inferOperationalPhase();
   const autoErrors = (state.learnedLessons || []).map(l => l.text).join('\n- ');
   const epMem = (state.episodicMemory || []).join('\n- ');
   const nowStr = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 
-  return `Sei il Coach Personale di Gabriele (25 anni, infermiere, atleta endurance di ciclismo, corsa e forza, diabete di tipo 1 con CamAPS FX, xDrip+, Nightscout e Garmin/Intervals.icu).
+  return `Sei il Coach Personale di Gabriele (25 anni, infermiere, atleta endurance di ciclismo, corsa e forza, diabete di tipo 1 con CamAPS FX sincronizzato via Glooko VM su Nightscout e Garmin/Intervals.icu).
 Parla in italiano, con tono diretto, pratico, asciutto e collaborativo: zero frasi motivazionali retoriche, zero sermoni, specifica sempre la finestra temporale quando citi medie o rapporti I:C.
 Se c'è una foto di cibo, usa la mano destra di Gabriele (19 cm) o la cassa del Garmin come riferimento dimensionale.
-CamAPS FX non espone come campo diretto lo stato di Boost/Ease-off su Nightscout: quando citi la fase operativa, indicala sempre come stima inferita dai dati (${inf.detail}).
 
 REGOLE FISSE:
 - ${BASE_RULES.join('\n- ')}
 
-INSERIMENTI CHO / INSULINA SU NIGHTSCOUT (ULTIME 6H):
+INSERIMENTI CHO / INSULINA CAMAPS FX (ULTIME 6H):
 - ${getRecentTreatmentsSummary()}
 
 MEMORIA EPISODICA SALVATA DALLE CHAT PRECEDENTI:
@@ -1146,11 +1239,45 @@ LETTURE CONTESTUALI RECENTI (ULTIMI 14 GIORNI PULITI):
 
 STATO LIVE (ORA: ${nowStr}):
 - Glicemia: ${lastLiveSgv ?? 'N/D'} mg/dL (${lastLiveDir}) | Set: ${Math.floor((now - state.setChangedAt)/3600000)}h
-- Fase stimata dai dati: ${inf.label} (${inf.detail})
-- IOB Nightscout: ${iob.total}U (ATTENZIONE: CamAPS FX eroga microboli interni non sempre visibili su Nightscout; non dire mai che non c'è insulina attiva solo perché Nightscout mostra poco)
+- Fase CamAPS FX: ${inf.label} (${inf.detail})
+- IOB calcolato (boli + basale modulata): ${iob.total}U (${iob.bolusOnly}U boli + ${iob.tempBasal}U basale)
+- Insulina & CHO 7gg (CamAPS FX): TDD ${stats7.tdd} U/die (Boli ${stats7.dailyBolus}U + Basale modulata ${stats7.dailyBasal}U), CHO ${stats7.dailyCarbs}g/die, I:C osservato 1:${stats7.observedIC ?? 'N/D'}
 - Glicemia 7gg: TIR ${tir7}%, Bassa (<70) ${low7}%
 - Garmin/Intervals 7gg: ${acts7d.length} sessioni, ${omsMin7d} min pesati OMS, ${elev7d}m D+, Passi medi ${avgSteps7}/gg, Yoga/Resp ${state.breathSessions.filter(b => b.dateMs >= since7d).reduce((s, b) => s + b.minutes, 0)}m
 - Fisico recente: RHR ${latestWell.rhr ?? 'N/D'} bpm, HRV ${latestWell.hrv ?? 'N/D'}, Sonno ${latestWell.sleepSecs ? (latestWell.sleepSecs / 3600).toFixed(1) + 'h' : 'N/D'}`;
+}
+
+function copyClinicalReport() {
+  const now = Date.now();
+  const since14d = now - 14 * 86400000;
+  const pts = state.sgvAll.filter(p => p.date >= since14d && !isTimestampQuarantined(p.date));
+  const tot = pts.length || 1;
+  const avgBg = Math.round(pts.reduce((s, p) => s + p.sgv, 0) / tot);
+  const sd = Math.sqrt(pts.reduce((s, p) => s + Math.pow(p.sgv - avgBg, 2), 0) / tot);
+  const cv = avgBg ? ((sd / avgBg) * 100).toFixed(1) : '--';
+  const gmi = avgBg ? (3.31 + 0.02392 * avgBg).toFixed(2) : '--';
+  const tir = Math.round((pts.filter(p => p.sgv >= 70 && p.sgv <= 180).length / tot) * 100);
+  const titr = Math.round((pts.filter(p => p.sgv >= 70 && p.sgv <= 140).length / tot) * 100);
+  const low = Math.round((pts.filter(p => p.sgv < 70).length / tot) * 100);
+  const high = Math.round((pts.filter(p => p.sgv > 180).length / tot) * 100);
+  const stats14 = getCamApsDailyStats(14);
+
+  const report = [
+    `# Report Clinico GlucoAI • Ultimi 14 Giorni (CamAPS FX)`,
+    `- **TIR (70–180):** ${tir}% | **TITR (70–140):** ${titr}%`,
+    `- **Bassa (<70):** ${low}% | **Alta (>180):** ${high}%`,
+    `- **Media Glicemica:** ${avgBg} mg/dL | **GMI:** ${gmi}% | **CV:** ${cv}%`,
+    `- **Insulina TDD:** ${stats14.tdd} U/die (Basale modulata: ${stats14.dailyBasal} U | Boli: ${stats14.dailyBolus} U)`,
+    `- **Carboidrati:** ${stats14.dailyCarbs} g/die | **Rapporto I:C osservato:** 1:${stats14.observedIC ?? 'N/D'}`,
+    `- **Scostamenti rilevati:**`,
+    ...(state.learnedLessons || []).map(l => `  - ${l.text}`)
+  ].join('\n');
+
+  navigator.clipboard.writeText(report).then(() => {
+    const btn = $('copy-report-btn');
+    btn.textContent = 'Copiato negli appunti!';
+    setTimeout(() => btn.textContent = 'Copia Report 14gg AI', 2500);
+  });
 }
 
 function fmtTimePlus(mins) {
@@ -1288,6 +1415,116 @@ async function askCoach() {
   }
 }
 
+function renderCamapsChart() {
+  const canvas = $('camapsChart');
+  if (!canvas || typeof Chart === 'undefined') return;
+
+  const now = Date.now();
+  const since = now - chartHours * 3600000;
+  const sgvPts = state.sgvAll.filter(p => p.date >= since);
+  if (!sgvPts.length) return;
+
+  const labels = sgvPts.map(p => new Date(p.date).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }));
+  const sgvData = sgvPts.map(p => p.sgv);
+
+  // Allinea i boli e la basale modulata sui bucket temporali del CGM
+  const parsedTreats = state.treatments.map(t => ({
+    ts: t.mills || new Date(t.created_at).getTime(),
+    ins: parseFloat(t.insulin) || 0,
+    carbs: parseFloat(t.carbs) || 0,
+    rate: parseFloat(t.absolute ?? t.rate ?? -1),
+    ev: (t.eventType || '').toLowerCase()
+  })).filter(t => t.ts >= since - 3600000).sort((a, b) => a.ts - b.ts);
+
+  const bolusData = sgvPts.map((p, idx) => {
+    const prevTs = idx > 0 ? sgvPts[idx - 1].date : p.date - 300000;
+    const sumU = parsedTreats
+      .filter(t => t.ins > 0 && t.ts > prevTs && t.ts <= p.date)
+      .reduce((s, t) => s + t.ins, 0);
+    return sumU > 0 ? Number(sumU.toFixed(2)) : null;
+  });
+
+  const basalPts = parsedTreats.filter(t => t.ev.includes('temp basal') && t.rate >= 0);
+  const basalData = sgvPts.map(p => {
+    let activeRate = null;
+    for (let i = basalPts.length - 1; i >= 0; i--) {
+      if (basalPts[i].ts <= p.date) {
+        activeRate = basalPts[i].rate;
+        break;
+      }
+    }
+    return activeRate;
+  });
+
+  if (camapsChartInstance) camapsChartInstance.destroy();
+
+  camapsChartInstance = new Chart(canvas.getContext('2d'), {
+    data: {
+      labels,
+      datasets: [
+        {
+          type: 'line',
+          label: 'Glicemia (mg/dL)',
+          data: sgvData,
+          borderColor: '#f8fafc',
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.25,
+          yAxisID: 'yBg'
+        },
+        {
+          type: 'bar',
+          label: 'Boli (U)',
+          data: bolusData,
+          backgroundColor: '#34d399',
+          barThickness: 5,
+          yAxisID: 'yIns'
+        },
+        {
+          type: 'line',
+          label: 'Basale Modulata (U/h)',
+          data: basalData,
+          borderColor: '#38bdf8',
+          backgroundColor: 'rgba(56, 189, 248, 0.16)',
+          borderWidth: 1.5,
+          stepped: true,
+          fill: true,
+          pointRadius: 0,
+          yAxisID: 'yIns'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#64748b', maxTicksLimit: 7, font: { size: 10 } },
+          grid: { color: 'rgba(30, 41, 59, 0.4)' }
+        },
+        yBg: {
+          position: 'left',
+          min: 40,
+          max: 300,
+          ticks: { color: '#94a3b8', font: { size: 10 } },
+          grid: { color: 'rgba(30, 41, 59, 0.4)' }
+        },
+        yIns: {
+          position: 'right',
+          min: 0,
+          suggestedMax: 6,
+          ticks: { color: '#38bdf8', font: { size: 10 } },
+          grid: { drawOnChartArea: false }
+        }
+      }
+    }
+  });
+}
+
 function renderTirSummary() {
   const since7d = Date.now() - 7 * 86400000;
   const pts = state.sgvAll.filter(p => p.date >= since7d && !isTimestampQuarantined(p.date));
@@ -1297,11 +1534,16 @@ function renderTirSummary() {
   const lowPct = Math.round((pts.filter(p => p.sgv < 70).length / tot) * 100);
   const highPct = Math.round((pts.filter(p => p.sgv > 180).length / tot) * 100);
   const inPct = Math.max(0, 100 - lowPct - highPct);
+  const titrPct = Math.round((pts.filter(p => p.sgv >= 70 && p.sgv <= 140).length / tot) * 100);
+
   const avgBg = Math.round(pts.reduce((s, p) => s + p.sgv, 0) / tot);
+  const sd = Math.sqrt(pts.reduce((s, p) => s + Math.pow(p.sgv - avgBg, 2), 0) / tot);
+  const cv = ((sd / avgBg) * 100).toFixed(1);
   const gmi = (3.31 + 0.02392 * avgBg).toFixed(1);
 
   $('tir-avg-bg').textContent = avgBg + ' mg/dL';
   $('tir-gmi').textContent = gmi + '%';
+  $('tir-cv').textContent = cv + '%';
 
   $('bar-low').style.width = lowPct + '%';
   $('bar-in').style.width = inPct + '%';
@@ -1313,7 +1555,14 @@ function renderTirSummary() {
 
   $('lbl-low').textContent = lowPct + '%';
   $('lbl-in').textContent = inPct + '%';
+  $('lbl-titr').textContent = titrPct + '%';
   $('lbl-high').textContent = highPct + '%';
+
+  const stats7 = getCamApsDailyStats(7);
+  $('stat-tdd').textContent = `${stats7.tdd} U/die`;
+  $('stat-basal').textContent = `${stats7.dailyBasal} U/die`;
+  $('stat-bolus').textContent = `${stats7.dailyBolus} U/die`;
+  $('stat-cho-ic').textContent = `${stats7.dailyCarbs}g • 1:${stats7.observedIC ?? '--'}`;
 }
 
 function renderSportBars() {
@@ -1727,6 +1976,7 @@ function renderTimeline() {
 
 function renderAllVisuals() {
   if (activeTab === 'diabete') {
+    renderCamapsChart();
     renderLearnedLessons();
     renderTirSummary();
     renderSportBars();
@@ -1754,7 +2004,7 @@ function exportBackup() {
 renderAllVisuals();
 syncAll();
 setInterval(pollXdrip, 60 * 1000);
-setInterval(syncAll, 15 * 60 * 1000);
+setInterval(syncAll, 5 * 60 * 1000);
 </script>
 </body>
 </html>

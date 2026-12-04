@@ -60,10 +60,10 @@
   <div class="card p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
     <div class="flex items-center gap-1.5 flex-wrap">
       <span id="badge-xdrip" class="pill bg-slate-800 text-slate-400">xDrip+</span>
-      <span id="badge-10be" class="pill bg-slate-800 text-slate-400">10be</span>
+      <span id="badge-10be" class="pill bg-slate-800 text-slate-400">Nightscout</span>
       <span id="badge-int" class="pill bg-slate-800 text-slate-400">Intervals</span>
-      <span class="pill bg-slate-900 border border-slate-700 text-slate-300" title="Su 10be spesso mancano i microboli interni di CamAPS FX: verifica sempre l'IOB reale sull'app CamAPS">IOB 10be: <b id="live-iob" class="text-amber-300">--</b></span>
-      <span class="pill bg-slate-900 border border-slate-700 text-slate-300" title="Stima inferita dai dati 10be/SGV, non lettura diretta da CamAPS FX">Fase: <b id="inferred-mode" class="text-purple-300">--</b></span>
+      <span class="pill bg-slate-900 border border-slate-700 text-slate-300" title="Su Nightscout spesso mancano i microboli interni di CamAPS FX: verifica sempre l'IOB reale sull'app CamAPS">IOB NS: <b id="live-iob" class="text-amber-300">--</b></span>
+      <span class="pill bg-slate-900 border border-slate-700 text-slate-300" title="Stima inferita dai dati Nightscout/SGV, non lettura diretta da CamAPS FX">Fase: <b id="inferred-mode" class="text-purple-300">--</b></span>
       <span class="pill bg-slate-900 border border-slate-700 text-slate-300">Set: <b id="set-age" class="text-emerald-400">--</b> <button onclick="resetSet()" class="underline text-slate-400 ml-1">reset</button></span>
     </div>
     <button onclick="syncAll()" class="text-emerald-400 font-bold underline">Aggiorna ora</button>
@@ -190,7 +190,7 @@
     <div class="card p-4 space-y-3">
       <div class="flex justify-between items-center">
         <div>
-          <h2 class="font-black text-sm">Storico Eventi (10be + Garmin)</h2>
+          <h2 class="font-black text-sm">Storico Eventi (Nightscout + Garmin)</h2>
           <p class="text-[11px] text-slate-400">Rileva automaticamente rettifiche CHO e permette di escludere finestre con set difettoso</p>
         </div>
         <button onclick="clearHistory()" class="text-[11px] text-slate-500 underline">Reset cache</button>
@@ -264,8 +264,8 @@
         </div>
         <input id="cfg-ntfy">
       </div>
-      <div><label class="text-slate-400">Nightscout / 10be URL</label><input id="cfg-ns"></div>
-      <div><label class="text-slate-400">10be Token</label><input id="cfg-token" type="password"></div>
+      <div><label class="text-slate-400">Nightscout URL</label><input id="cfg-ns"></div>
+      <div><label class="text-slate-400">Nightscout Token (opz.)</label><input id="cfg-token" type="password"></div>
       <div><label class="text-slate-400">Intervals.icu Athlete ID</label><input id="cfg-intervals-id"></div>
       <div><label class="text-slate-400">Intervals.icu API Key</label><input id="cfg-intervals-key" type="password"></div>
       <div class="md:col-span-2 flex gap-2 flex-wrap pt-1">
@@ -279,8 +279,8 @@
 const $ = id => document.getElementById(id);
 
 const DEFAULTS = {
-  ns_base: 'https://gabrielenicolets.10be.de',
-  ns_token: 'Glucoai-ebf0673663791656',
+  ns_base: 'https://34.30.169.26.sslip.io',
+  ns_token: '',
   intervals_id: 'i663992',
   intervals_key: '46rvkexcljnyyd2x1rvuh74zf',
   ntfy_topic: 'glucoai-gabriele-84729',
@@ -317,6 +317,10 @@ const FOOD_DB = [
 
 function getCfg(k) {
   try {
+    if (k === 'ns_base' && localStorage.getItem(k)?.includes('10be.de')) {
+      localStorage.removeItem('ns_base');
+      localStorage.removeItem('ns_token');
+    }
     const v = localStorage.getItem(k);
     return (v !== null && v !== '') ? v : DEFAULTS[k];
   } catch(e) { return DEFAULTS[k]; }
@@ -478,7 +482,7 @@ function updateHeaderStats() {
     $('live-iob').textContent = `${iob.total}U (parziale • guarda CamAPS!)`;
     $('live-iob').className = 'text-amber-300 font-bold';
   } else {
-    $('live-iob').textContent = `${iob.total}U${iob.hasCamApsMicro ? ' (10be)' : ' (solo boli)'}`;
+    $('live-iob').textContent = `${iob.total}U${iob.hasCamApsMicro ? ' (NS)' : ' (solo boli)'}`;
     $('live-iob').className = 'text-sky-300 font-bold';
   }
 
@@ -713,10 +717,10 @@ async function pollXdrip() {
       }
     } catch (e) {}
   }
-  setBadge('badge-xdrip', 'xDrip+: 10be sync', null);
+  setBadge('badge-xdrip', 'xDrip+: NS sync', null);
 }
 
-// --- FETCH 10BE RESILIENTE CON FALLBACK MULTIPLI ---
+// --- FETCH NIGHTSCOUT RESILIENTE CON FALLBACK MULTIPLI ---
 async function fetch10be(path) {
   const base = getCfg('ns_base').replace(/\/+$/, '');
   const tok = (getCfg('ns_token') || '').trim();
@@ -757,7 +761,7 @@ async function fetch10be(path) {
     } catch (e) {}
   }
 
-  throw new Error('10be non raggiungibile o timeout');
+  throw new Error('Nightscout non raggiungibile o timeout');
 }
 
 function getDayPeriod(ts) {
@@ -776,7 +780,7 @@ function classifyActivity(a) {
 
 async function syncAll() {
   pollXdrip();
-  setBadge('badge-10be', '10be: sync...', null);
+  setBadge('badge-10be', 'Nightscout: sync...', null);
   setBadge('badge-int', 'Intervals: sync...', null);
 
   try {
@@ -802,7 +806,7 @@ async function syncAll() {
         : Promise.resolve([])
     ]);
 
-    setBadge('badge-10be', '10be: OK', true);
+    setBadge('badge-10be', 'Nightscout: OK', true);
     setBadge('badge-int', `Intervals: ${actsBatch.length} att.`, actsBatch.length > 0);
     $('sheet-sync-time').textContent = 'Agg. ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 
@@ -810,7 +814,7 @@ async function syncAll() {
       state.sgvAll = [...sgvBatch].sort((a, b) => a.date - b.date);
       const latest = state.sgvAll[state.sgvAll.length - 1];
       if (Date.now() - lastXdripTs > 4 * 60000) {
-        updateLive(latest.sgv, latest.direction, '10be (Glooko)', latest.date);
+        updateLive(latest.sgv, latest.direction, 'Nightscout', latest.date);
       }
     }
 
@@ -823,7 +827,7 @@ async function syncAll() {
         .sort((a, b) => b - a)[0];
       if (setEv && setEv > state.setChangedAt) {
         state.setChangedAt = setEv;
-        state.setSource = '10be';
+        state.setSource = 'Nightscout';
       }
     }
 
@@ -843,7 +847,7 @@ async function syncAll() {
     saveState();
     renderAllVisuals();
   } catch (e) {
-    setBadge('badge-10be', '10be: errore', false);
+    setBadge('badge-10be', 'Nightscout: errore', false);
   }
 }
 
@@ -1093,7 +1097,7 @@ function getRecentTreatmentsSummary() {
     .sort((a, b) => b.ts - a.ts)
     .slice(0, 8);
 
-  if (!recent.length) return 'Nessun bolo/CHO registrato su 10be nelle ultime 6h';
+  if (!recent.length) return 'Nessun bolo/CHO registrato su Nightscout nelle ultime 6h';
   return recent.map(r => {
     const hhmm = new Date(r.ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     const parts = [];
@@ -1123,15 +1127,15 @@ function buildSystemInstruction() {
   const epMem = (state.episodicMemory || []).join('\n- ');
   const nowStr = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 
-  return `Sei il Coach Personale di Gabriele (25 anni, infermiere, atleta endurance di ciclismo, corsa e forza, diabete di tipo 1 con CamAPS FX, xDrip+, 10be e Garmin/Intervals.icu).
+  return `Sei il Coach Personale di Gabriele (25 anni, infermiere, atleta endurance di ciclismo, corsa e forza, diabete di tipo 1 con CamAPS FX, xDrip+, Nightscout e Garmin/Intervals.icu).
 Parla in italiano, con tono diretto, pratico, asciutto e collaborativo: zero frasi motivazionali retoriche, zero sermoni, specifica sempre la finestra temporale quando citi medie o rapporti I:C.
 Se c'è una foto di cibo, usa la mano destra di Gabriele (19 cm) o la cassa del Garmin come riferimento dimensionale.
-CamAPS FX non espone come campo diretto lo stato di Boost/Ease-off su 10be: quando citi la fase operativa, indicala sempre come stima inferita dai dati (${inf.detail}).
+CamAPS FX non espone come campo diretto lo stato di Boost/Ease-off su Nightscout: quando citi la fase operativa, indicala sempre come stima inferita dai dati (${inf.detail}).
 
 REGOLE FISSE:
 - ${BASE_RULES.join('\n- ')}
 
-INSERIMENTI CHO / INSULINA SU 10BE (ULTIME 6H):
+INSERIMENTI CHO / INSULINA SU NIGHTSCOUT (ULTIME 6H):
 - ${getRecentTreatmentsSummary()}
 
 MEMORIA EPISODICA SALVATA DALLE CHAT PRECEDENTI:
@@ -1143,7 +1147,7 @@ LETTURE CONTESTUALI RECENTI (ULTIMI 14 GIORNI PULITI):
 STATO LIVE (ORA: ${nowStr}):
 - Glicemia: ${lastLiveSgv ?? 'N/D'} mg/dL (${lastLiveDir}) | Set: ${Math.floor((now - state.setChangedAt)/3600000)}h
 - Fase stimata dai dati: ${inf.label} (${inf.detail})
-- IOB 10be: ${iob.total}U (ATTENZIONE: CamAPS FX eroga microboli interni non sempre visibili su 10be; non dire mai che non c'è insulina attiva solo perché 10be mostra poco)
+- IOB Nightscout: ${iob.total}U (ATTENZIONE: CamAPS FX eroga microboli interni non sempre visibili su Nightscout; non dire mai che non c'è insulina attiva solo perché Nightscout mostra poco)
 - Glicemia 7gg: TIR ${tir7}%, Bassa (<70) ${low7}%
 - Garmin/Intervals 7gg: ${acts7d.length} sessioni, ${omsMin7d} min pesati OMS, ${elev7d}m D+, Passi medi ${avgSteps7}/gg, Yoga/Resp ${state.breathSessions.filter(b => b.dateMs >= since7d).reduce((s, b) => s + b.minutes, 0)}m
 - Fisico recente: RHR ${latestWell.rhr ?? 'N/D'} bpm, HRV ${latestWell.hrv ?? 'N/D'}, Sonno ${latestWell.sleepSecs ? (latestWell.sleepSecs / 3600).toFixed(1) + 'h' : 'N/D'}`;

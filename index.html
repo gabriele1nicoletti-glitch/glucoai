@@ -11,7 +11,7 @@
     .card { background: #111827; border: 1px solid #1f2937; border-radius: 1rem; padding: 1rem; margin-bottom: 1rem; }
     .pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.65rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
     .chat-user { background: #1e293b; border: 1px solid #334155; border-radius: 1rem 1rem 0.25rem 1rem; padding: 0.75rem 1rem; margin-left: 12%; }
-    .chat-ai { background: #0f172a; border: 1px solid #1d4ed8; border-radius: 1rem 1rem 1rem 0.25rem; padding: 0.85rem 1rem; margin-right: 6%; }
+    .chat-ai { background: #0f172a; border: 1px solid #1d4ed8; border-radius: 1rem 1rem 1rem 0.25rem; padding: 0.85rem 1rem; margin-right: 4%; line-height: 1.45; }
     .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; font-weight: 600; border-radius: 0.75rem; padding: 0.6rem 1rem; }
     .btn-secondary { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; font-weight: 600; border-radius: 0.75rem; padding: 0.55rem 0.9rem; }
     input, textarea, select { background: #090d16; border: 1px solid #334155; color: #f8fafc; border-radius: 0.65rem; padding: 0.55rem 0.75rem; width: 100%; }
@@ -42,7 +42,7 @@
       <span id="st-xdrip" class="pill bg-slate-900 border border-slate-700 text-slate-300">xDrip+</span>
       <span id="st-ns" class="pill bg-slate-900 border border-slate-700 text-slate-300">Nightscout</span>
       <span id="st-int" class="pill bg-slate-900 border border-slate-700 text-slate-300">Intervals</span>
-      <span class="pill bg-slate-900 border border-slate-700 text-slate-300">IOB: <b id="live-iob" class="text-amber-300">0U (0B + 0Bas)</b></span>
+      <span class="pill bg-slate-900 border border-slate-700 text-slate-300">IOB Exp: <b id="live-iob" class="text-amber-300">0U (0B + 0Bas)</b></span>
       <span class="pill bg-slate-900 border border-slate-700 text-slate-300">Fase: <b id="inferred-mode" class="text-sky-300">--</b></span>
     </div>
 
@@ -58,8 +58,8 @@
   <section class="card">
     <div class="flex items-center justify-between gap-2 mb-2">
       <div>
-        <h2 class="text-base font-bold text-white">Coach AI 360° (Memoria &amp; Stima Fasi)</h2>
-        <p class="text-xs text-slate-400">Scrivi liberamente: ricorda il filo, le rettifiche CHO e legge basale + boli CamAPS FX</p>
+        <h2 class="text-base font-bold text-white">Coach AI 360° (Ragionamento &amp; Memoria)</h2>
+        <p class="text-xs text-slate-400">Legge curva 90m, IOB esponenziale, basale CamAPS, Garmin &amp; wellness</p>
       </div>
       <button onclick="clearChat()" class="btn-secondary text-xs shrink-0">Nuovo filo</button>
     </div>
@@ -67,7 +67,7 @@
     <div id="chat-box" class="space-y-3 max-h-96 overflow-y-auto my-3 pr-1"></div>
 
     <div class="flex items-center gap-2 mb-2">
-      <span class="text-xs text-emerald-400 font-semibold">Gemini + Memoria</span>
+      <span id="ai-model-badge" class="text-xs text-emerald-400 font-semibold">Gemini Pro + Memoria</span>
       <label class="btn-secondary text-xs cursor-pointer py-1 px-2.5">
         📷 Foto
         <input type="file" id="img-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
@@ -77,8 +77,8 @@
     </div>
 
     <div class="flex gap-2">
-      <textarea id="chat-input" rows="2" placeholder="Scrivi qui: cosa hai mangiato/rettificato, come ti senti o che dubbio hai..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendChat();}"></textarea>
-      <button onclick="sendChat()" class="btn-primary shrink-0 px-4">Chiedi</button>
+      <textarea id="chat-input" rows="2" placeholder="Es: ho mangiato 95g CHO a pranzo ma ho sottostimato i grassi, come gestisco la coda?..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendChat();}"></textarea>
+      <button onclick="sendChat()" id="send-btn" class="btn-primary shrink-0 px-4">Chiedi</button>
     </div>
   </section>
 
@@ -87,7 +87,7 @@
     <div class="flex items-center justify-between gap-2 mb-2">
       <div>
         <h2 class="text-base font-bold text-white">Curva Glicemica &amp; Erogazione CamAPS FX</h2>
-        <p class="text-xs text-slate-400">Linea bianca: CGM • Barre verdi: Boli (U) • Area azzurra: Basale modulata (U/h)</p>
+        <p class="text-xs text-slate-400">Bianco: CGM • Verde: Boli • Azzurro: Basale • Arancio: Pasti CHO</p>
       </div>
       <div class="flex gap-1">
         <button onclick="setChartHours(6)" id="ch-6" class="btn-secondary text-xs px-2 py-1">6h</button>
@@ -157,31 +157,34 @@
   <section class="card">
     <div class="flex items-center justify-between mb-2">
       <div>
-        <h2 class="text-base font-bold text-white">Memoria Persistente &amp; Letture Contestuali</h2>
-        <p class="text-xs text-slate-400">Combina note salvate dalla chat e lettura contestuale degli scostamenti</p>
+        <h2 class="text-base font-bold text-white">Memoria Persistente &amp; Contesto Attivo</h2>
+        <p class="text-xs text-slate-400">Note salvate dalla chat o estratte automaticamente dall'AI</p>
       </div>
-      <span id="mem-count" class="pill bg-slate-900 border border-slate-700 text-sky-300">0 voci</span>
+      <div class="flex items-center gap-2">
+        <button onclick="promptAddMemory()" class="btn-secondary text-xs py-1 px-2">+ Nota</button>
+        <span id="mem-count" class="pill bg-slate-900 border border-slate-700 text-sky-300">0 voci</span>
+      </div>
     </div>
     <div id="mem-list" class="space-y-2 text-xs text-slate-300"></div>
   </section>
 
   <!-- SPORTS FUELING & PLAYBOOK -->
   <section class="card">
-    <h2 class="text-base font-bold text-white">Ultime Uscite Sportive • Carburante (g CHO/ora)</h2>
-    <p class="text-xs text-slate-400 mb-3">Ogni uscita Garmin: mostra g CHO/ora senza bolo e la glicemia minima</p>
+    <h2 class="text-base font-bold text-white">Ultime Uscite Sportive • Carburante &amp; Recupero</h2>
+    <p class="text-xs text-slate-400 mb-3">Uscite Garmin da Intervals.icu: CHO/ora senza bolo, carico e CGM minima</p>
     <div id="sport-bars" class="space-y-2 text-xs text-slate-300">Caricamento uscite da Intervals.icu...</div>
   </section>
 
   <section class="card">
-    <h2 class="text-base font-bold text-white">Playbook Corsa, Ciclismo &amp; Pesi</h2>
-    <p class="text-xs text-slate-400 mb-2">Finestra: ultimi 30 giorni (dati puliti)</p>
+    <h2 class="text-base font-bold text-white">Playbook Corsa, Ciclismo &amp; Forza</h2>
+    <p class="text-xs text-slate-400 mb-2">Finestra: ultimi 30 giorni • Correlazione carico / sensibilità insulinica</p>
     <div id="sport-playbook" class="space-y-2 text-xs text-slate-300">Elaborazione uscite...</div>
   </section>
 
   <!-- MEAL DIAGNOSIS -->
   <section class="card">
-    <h2 class="text-base font-bold text-white">Diagnosi Pasti &amp; Rapporto I:C</h2>
-    <p class="text-xs text-slate-400 mb-2">Finestra: ultimi 7 giorni • Include analisi non-linearità &gt;85g CHO</p>
+    <h2 class="text-base font-bold text-white">Diagnosi Pasti &amp; Coda Tardiva (0–4.5h)</h2>
+    <p class="text-xs text-slate-400 mb-2">Analizza picco iniziale (0–2.5h), coda (2.5–4.5h) e non-linearità &gt;85g CHO</p>
     <div id="meal-diagnosis" class="space-y-2 text-xs text-slate-300">Elaborazione pasti...</div>
   </section>
 
@@ -190,7 +193,7 @@
     <div class="flex items-center justify-between mb-2">
       <div>
         <h2 class="text-base font-bold text-white">Storico Eventi (Nightscout + Garmin)</h2>
-        <p class="text-xs text-slate-400">Rileva automaticamente rettifiche CHO e permette di escludere finestre anomale</p>
+        <p class="text-xs text-slate-400">Escludi finestre anomale dal calcolo statistico</p>
       </div>
       <button onclick="resetExcluded()" class="btn-secondary text-xs">Reset cache</button>
     </div>
@@ -204,6 +207,13 @@
       <div>
         <label class="block text-slate-400 mb-1">Google Gemini API Key (aistudio.google.com)</label>
         <input type="password" id="cfg-gemini" placeholder="AIzaSy..." />
+      </div>
+      <div>
+        <label class="block text-slate-400 mb-1">Modello AI preferito</label>
+        <select id="cfg-model">
+          <option value="gemini-2.5-pro">Gemini 2.5 Pro (Ragionamento clinico massimo)</option>
+          <option value="gemini-2.5-flash">Gemini 2.5 Flash (Ultra veloce)</option>
+        </select>
       </div>
       <div>
         <label class="block text-slate-400 mb-1">Canale Notifiche Push su Cellulare (ntfy.sh)</label>
@@ -240,6 +250,7 @@
 <script>
 const DEFAULTS = {
   gemini_key: '',
+  gemini_model: 'gemini-2.5-pro',
   ntfy_topic: 'glucoai-gabriele-84729',
   ns_base: 'https://34.30.169.26.sslip.io',
   ns_token: '',
@@ -252,6 +263,7 @@ let state = {
   treatments: [],
   activities: [],
   wellness: [],
+  chatHistory: [],
   chartHours: 24,
   mode: 'diabetes',
   pendingImage: null,
@@ -267,20 +279,24 @@ function getCfg(key) {
 
 function loadConfigUI() {
   $('cfg-gemini').value = getCfg('gemini_key');
+  $('cfg-model').value = getCfg('gemini_model');
   $('cfg-ntfy').value = getCfg('ntfy_topic');
   $('cfg-ns-base').value = getCfg('ns_base');
   $('cfg-ns-token').value = getCfg('ns_token');
   $('cfg-int-id').value = getCfg('intervals_id');
   $('cfg-int-key').value = getCfg('intervals_key');
+  $('ai-model-badge').textContent = getCfg('gemini_model').includes('pro') ? 'Gemini 2.5 Pro + Memoria' : 'Gemini 2.5 Flash + Memoria';
 }
 
 function saveConfig() {
   localStorage.setItem('gai_gemini_key', $('cfg-gemini').value.trim());
+  localStorage.setItem('gai_gemini_model', $('cfg-model').value);
   localStorage.setItem('gai_ntfy_topic', $('cfg-ntfy').value.trim());
   localStorage.setItem('gai_ns_base', $('cfg-ns-base').value.trim());
   localStorage.setItem('gai_ns_token', $('cfg-ns-token').value.trim());
   localStorage.setItem('gai_intervals_id', $('cfg-int-id').value.trim());
   localStorage.setItem('gai_intervals_key', $('cfg-int-key').value.trim());
+  loadConfigUI();
   alert('Configurazione salvata!');
   syncAll();
 }
@@ -289,10 +305,17 @@ function getMemories() {
   try { return JSON.parse(localStorage.getItem('gai_memories') || '[]'); } catch { return []; }
 }
 function addMemory(text) {
+  const clean = text.trim();
+  if (!clean) return;
   const arr = getMemories();
-  arr.unshift({ date: new Date().toLocaleDateString('it-IT'), text });
+  if (arr.some(m => m.text.toLowerCase() === clean.toLowerCase())) return;
+  arr.unshift({ date: new Date().toLocaleDateString('it-IT'), text: clean });
   localStorage.setItem('gai_memories', JSON.stringify(arr.slice(0, 30)));
   renderMemories();
+}
+function promptAddMemory() {
+  const txt = prompt('Inserisci una nota contestuale per l\'AI (es. "Set nuovo alle 14:00", "In viaggio / fuso orario", "Carico gambe pesante"):');
+  if (txt) addMemory(txt);
 }
 function removeMemory(idx) {
   const arr = getMemories();
@@ -304,7 +327,7 @@ function renderMemories() {
   const arr = getMemories();
   $('mem-count').textContent = `${arr.length} voci`;
   if (!arr.length) {
-    $('mem-list').innerHTML = '<div class="text-slate-500">Nessuna nota salvata ancora. Quando segnali in chat un cambiamento (es. "set nuovo", "giornata di stress", "corsa digiuno"), l\'AI lo salva qui automaticamente.</div>';
+    $('mem-list').innerHTML = '<div class="text-slate-500">Nessuna nota salvata ancora. Quando segnali in chat un cambiamento (es. "set nuovo", "stress", "viaggio"), l\'AI lo salva qui automaticamente.</div>';
     return;
   }
   $('mem-list').innerHTML = arr.map((m, i) => `
@@ -380,18 +403,34 @@ function getBasalRate(t) {
   return parseFloat(v || 0);
 }
 
+// Modello esponenziale OpenAPS/Loop calibrato su insulina ultrarapida (Fiasp/Lyumjev: peak 45m, DIA 210m)
+function exponentialIobFraction(tMin, diaMin = 210, tpMin = 45) {
+  if (tMin <= 0) return 1;
+  if (tMin >= diaMin) return 0;
+  const tau = tpMin * (1 - tpMin / diaMin) / (1 - 2 * tpMin / diaMin);
+  const a = 2 * tau / diaMin;
+  const S = 1 / (1 - a + (1 + a) * Math.exp(-diaMin / tau));
+  const iob = 1 - S * (1 - a) * ((Math.pow(tMin, 2) / (tau * diaMin * (1 - a)) - tMin / tau - 1) * Math.exp(-tMin / tau) + 1);
+  return Math.max(0, Math.min(1, iob));
+}
+
 function getIobDetails() {
   const now = Date.now();
-  const diaMs = 4 * 3600000;
+  const diaMin = 210;
   let bolusOnly = 0;
   let tempBasal = 0;
   let hasCamApsMicro = false;
 
+  // Stima basale di riferimento mediana delle ultime 24h
+  const recentRates = state.treatments.filter(isBasalEvent).slice(0, 60).map(getBasalRate).sort((a, b) => a - b);
+  const refBasal = recentRates.length ? recentRates[Math.floor(recentRates.length / 2)] : 0.55;
+
   for (const t of state.treatments) {
     const ts = new Date(t.created_at || t.timestamp || t.date).getTime();
-    if (!ts || ts > now || (now - ts) > diaMs) continue;
-    const elapsed = (now - ts) / diaMs;
-    const weight = Math.max(0, 1 - elapsed);
+    if (!ts || ts > now) continue;
+    const elapsedMin = (now - ts) / 60000;
+    if (elapsedMin > diaMin) continue;
+    const weight = exponentialIobFraction(elapsedMin, diaMin, 45);
 
     const ins = parseFloat(t.insulin || 0);
     if (ins > 0) {
@@ -400,7 +439,7 @@ function getIobDetails() {
     if (isBasalEvent(t)) {
       hasCamApsMicro = true;
       const durMin = Math.min(parseFloat(t.duration || 5), 30);
-      const netRate = getBasalRate(t) - 0.55;
+      const netRate = getBasalRate(t) - refBasal;
       const netU = (netRate * durMin) / 60;
       tempBasal += netU * weight;
     }
@@ -410,6 +449,7 @@ function getIobDetails() {
     total: total.toFixed(2),
     bolusOnly: bolusOnly.toFixed(2),
     tempBasal: tempBasal.toFixed(2),
+    refBasal: refBasal.toFixed(2),
     hasCamApsMicro
   };
 }
@@ -425,7 +465,7 @@ function inferOperationalPhase() {
 
   const lastMeal = state.treatments.find(t => {
     const ts = new Date(t.created_at || t.date).getTime();
-    return parseFloat(t.carbs || 0) >= 15 && (now - ts) < 3 * 3600000 && (now - ts) >= 0;
+    return parseFloat(t.carbs || 0) >= 15 && (now - ts) < 3.5 * 3600000 && (now - ts) >= 0;
   });
   if (lastMeal) return { label: `Post-Pasto (${lastMeal.carbs}g)` };
 
@@ -535,11 +575,18 @@ function renderChart() {
 
   const bolusPts = [];
   const basalPts = [];
+  const carbPts = [];
+
   for (const t of state.treatments) {
     const ts = new Date(t.created_at || t.date).getTime();
     if (!ts || ts < cutoff - 3600000) continue;
     if (ts >= cutoff && parseFloat(t.insulin || 0) > 0) {
       bolusPts.push({ x: ts, y: parseFloat(t.insulin) });
+    }
+    if (ts >= cutoff && parseFloat(t.carbs || 0) > 0) {
+      // Posiziona il marker CHO vicino alla glicemia di quel momento
+      const nearest = state.sgv.reduce((best, cur) => Math.abs(cur.date - ts) < Math.abs(best.date - ts) ? cur : best, { date: ts, sgv: 110 });
+      carbPts.push({ x: ts, y: nearest.sgv, carbs: parseFloat(t.carbs) });
     }
     if (isBasalEvent(t)) {
       basalPts.push({ x: Math.max(ts, cutoff), y: getBasalRate(t) });
@@ -564,6 +611,16 @@ function renderChart() {
           yAxisID: 'y'
         },
         {
+          type: 'scatter',
+          label: 'CHO (g)',
+          data: carbPts,
+          backgroundColor: '#f59e0b',
+          borderColor: '#fff',
+          borderWidth: 1,
+          pointRadius: 5,
+          yAxisID: 'y'
+        },
+        {
           type: 'bar',
           label: 'Boli (U)',
           data: bolusPts,
@@ -576,12 +633,32 @@ function renderChart() {
           label: 'Basale (U/h)',
           data: basalPts,
           borderColor: 'rgba(56, 189, 248, 0.85)',
-          backgroundColor: 'rgba(56, 189, 248, 0.22)',
+          backgroundColor: 'rgba(56, 189, 248, 0.20)',
           borderWidth: 1.5,
           fill: true,
           stepped: true,
           pointRadius: 0,
           yAxisID: 'y2'
+        },
+        {
+          type: 'line',
+          label: 'Target Min',
+          data: [{ x: cutoff, y: 70 }, { x: now, y: 70 }],
+          borderColor: 'rgba(244, 63, 94, 0.35)',
+          borderDash: [4, 4],
+          borderWidth: 1,
+          pointRadius: 0,
+          yAxisID: 'y'
+        },
+        {
+          type: 'line',
+          label: 'Target Max',
+          data: [{ x: cutoff, y: 180 }, { x: now, y: 180 }],
+          borderColor: 'rgba(245, 158, 11, 0.35)',
+          borderDash: [4, 4],
+          borderWidth: 1,
+          pointRadius: 0,
+          yAxisID: 'y'
         }
       ]
     },
@@ -589,12 +666,16 @@ function renderChart() {
       responsive: true,
       maintainAspectRatio: false,
       animation: false,
-      interaction: { mode: 'index', intersect: false },
+      interaction: { mode: 'nearest', intersect: false },
       plugins: {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            title: (items) => items.length ? new Date(items[0].parsed.x).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : ''
+            title: (items) => items.length ? new Date(items[0].parsed.x).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '',
+            label: (ctx) => {
+              if (ctx.dataset.label === 'CHO (g)') return `Pasto/Rettifica: ${ctx.raw.carbs}g CHO`;
+              return `${ctx.dataset.label}: ${ctx.parsed.y}`;
+            }
           }
         }
       },
@@ -709,12 +790,13 @@ function renderSports() {
     const actSgv = state.sgv.filter(e => e.date >= start && e.date <= end).map(e => e.sgv);
     const minBg = actSgv.length ? Math.min(...actSgv) : '--';
     const gPerH = Math.round(actCarbs / durH);
+    const load = a.icu_training_load ? ` • Load: ${Math.round(a.icu_training_load)}` : '';
 
     return `
       <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2.5 flex items-center justify-between">
         <div>
           <div class="font-bold text-white">${a.name || a.type} <span class="text-slate-400 font-normal">(${new Date(start).toLocaleDateString('it-IT')})</span></div>
-          <div class="text-slate-400">Durata: ${durH.toFixed(1)}h • CHO senza bolo: <b class="text-sky-300">${actCarbs}g (${gPerH} g/h)</b></div>
+          <div class="text-slate-400">Durata: ${durH.toFixed(1)}h${load} • CHO: <b class="text-sky-300">${actCarbs}g (${gPerH} g/h)</b></div>
         </div>
         <div class="text-right">
           <div class="text-slate-400">Min CGM</div>
@@ -724,10 +806,13 @@ function renderSports() {
     `;
   }).join('');
 
+  const lastW = state.wellness[state.wellness.length - 1];
+  const wellLine = lastW ? `<br/>• <b>Recupero odierno (Intervals):</b> RHR ${lastW.restingHR || '--'} bpm • HRV ${lastW.hrv || '--'} ms • Sonno ${lastW.sleepSecs ? (lastW.sleepSecs/3600).toFixed(1)+'h' : '--'}.` : '';
+
   $('sport-playbook').innerHTML = `
     <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2.5">
-      • <b>Endurance (Corsa / Bici &gt;60m):</b> attiva Ease-off 60–90 min prima; target fueling 30–60g CHO/ora senza bolo se CGM &lt;140 mg/dL.<br/>
-      • <b>Pesi / HIIT:</b> possibile picco adrenergico post-allenamento; evita correzioni aggressive nella prima ora.
+      • <b>Endurance (&gt;60m):</b> attiva Ease-off 60–90 min prima; target fueling 30–60g CHO/ora senza bolo se CGM &lt;140 mg/dL.<br/>
+      • <b>Forza / HIIT:</b> possibile picco adrenergico post-allenamento; attenzione all'aumento di sensibilità insulinica nelle 6–12h successive.${wellLine}
     </div>
   `;
 }
@@ -743,19 +828,24 @@ function renderMeals() {
     const ts = new Date(m.created_at || m.date).getTime();
     const carbs = parseFloat(m.carbs || 0);
     const bolus = parseFloat(m.insulin || 0);
-    const postSgv = state.sgv.filter(e => e.date >= ts && e.date <= ts + 3 * 3600000).map(e => e.sgv);
-    const peak = postSgv.length ? Math.max(...postSgv) : '--';
-    const minPost = postSgv.length ? Math.min(...postSgv) : '--';
+    const earlySgv = state.sgv.filter(e => e.date >= ts && e.date <= ts + 2.5 * 3600000).map(e => e.sgv);
+    const lateSgv = state.sgv.filter(e => e.date > ts + 2.5 * 3600000 && e.date <= ts + 4.5 * 3600000).map(e => e.sgv);
+    const peakEarly = earlySgv.length ? Math.max(...earlySgv) : '--';
+    const peakLate = lateSgv.length ? Math.max(...lateSgv) : '--';
     const isHeavy = carbs > 85;
+    const hasLateTail = peakLate !== '--' && peakEarly !== '--' && peakLate > 165 && peakLate >= peakEarly - 10;
 
     return `
       <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2.5 flex items-center justify-between">
         <div>
           <div class="font-bold text-white">${carbs}g CHO • ${bolus.toFixed(1)}U <span class="text-slate-400 font-normal">(${new Date(ts).toLocaleString('it-IT', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })})</span></div>
-          <div class="text-slate-400">${isHeavy ? '<span class="text-amber-400 font-semibold">Pasto &gt;85g (coda lenta)</span> • ' : ''}Picco 3h: <b>${peak}</b> • Min 3h: <b>${minPost}</b></div>
+          <div class="text-slate-400">
+            ${isHeavy ? '<span class="text-amber-400 font-semibold">&gt;85g CHO</span> • ' : ''}
+            Picco 0-2.5h: <b>${peakEarly}</b> • Coda 2.5-4.5h: <b class="${hasLateTail ? 'text-amber-300' : ''}">${peakLate}</b>
+          </div>
         </div>
-        <div class="text-xs font-bold ${peak !== '--' && peak > 180 ? 'text-amber-400' : 'text-emerald-400'}">
-          ${peak !== '--' ? (peak <= 180 ? 'OK' : '+Picco') : '--'}
+        <div class="text-xs font-bold ${hasLateTail ? 'text-amber-400' : (peakEarly !== '--' && peakEarly > 180 ? 'text-rose-400' : 'text-emerald-400')}">
+          ${hasLateTail ? 'Coda lenta' : (peakEarly !== '--' ? (peakEarly <= 180 ? 'OK' : '+Picco') : '--')}
         </div>
       </div>
     `;
@@ -796,23 +886,52 @@ function buildContextSummary() {
   const last = state.sgv[state.sgv.length - 1];
   const iob = getIobDetails();
   const mems = getMemories().map(m => `- [${m.date}] ${m.text}`).join('\n');
+
+  // Campionamento CGM ultimi 90 minuti (ogni ~15 min)
+  const cutoff90 = Date.now() - 90 * 60000;
+  const recentSgv = state.sgv
+    .filter(e => e.date >= cutoff90)
+    .filter((_, idx, arr) => idx % 3 === 0 || idx === arr.length - 1)
+    .map(e => `${new Date(e.date).toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'})}:${e.sgv}`)
+    .join(' -> ');
+
+  // Ultime basali modulate
+  const recentBasals = state.treatments
+    .filter(isBasalEvent)
+    .slice(0, 6)
+    .map(t => `${new Date(t.created_at || t.date).toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'})}:${getBasalRate(t)}U/h`)
+    .join(', ');
+
   const recentTreats = state.treatments
-    .filter(t => parseFloat(t.carbs || 0) > 0 || parseFloat(t.insulin || 0) >= 0.2)
+    .filter(t => parseFloat(t.carbs || 0) > 0 || parseFloat(t.insulin || 0) >= 0.15)
     .slice(0, 15)
     .map(t => `${new Date(t.created_at || t.date).toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'})}: ${t.carbs || 0}g CHO, ${t.insulin || 0}U (${t.eventType})`)
     .join('\n');
 
-  return `DATI LIVE PAZIENTE (CamAPS FX + xDrip+ + Garmin):
+  const recentActs = state.activities
+    .slice(0, 4)
+    .map(a => `${(a.start_date_local || '').slice(0, 10)}: ${a.name || a.type} (${Math.round((a.moving_time||0)/60)}min, load ${Math.round(a.icu_training_load||0)})`)
+    .join('\n');
+
+  const lastW = state.wellness[state.wellness.length - 1];
+  const wellStr = lastW ? `RHR ${lastW.restingHR||'--'}bpm, HRV ${lastW.hrv||'--'}ms, Sonno ${lastW.sleepSecs ? (lastW.sleepSecs/3600).toFixed(1)+'h' : '--'}` : 'N/D';
+
+  return `CONTESTO FISIOLOGICO LIVE (CamAPS FX + xDrip+ + Garmin/Intervals):
+- Ora attuale: ${new Date().toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'})} | Fase stimata: ${inferOperationalPhase().label}
 - Glicemia attuale: ${last ? last.sgv + ' mg/dL ' + directionArrow(last.direction) : 'N/D'}
-- IOB stimata: ${iob.total}U (${iob.bolusOnly}U boli + ${iob.tempBasal}U basale netta)
-- Statistiche 7gg: Media ${$('stat-mean').textContent}, GMI ${$('stat-gmi').textContent}, CV ${$('stat-cv').textContent}, TIR ${$('stat-tir').textContent}, TITR ${$('stat-titr').textContent}, TDD ${$('stat-tdd').textContent}
+- Curva CGM ultimi 90 min: ${recentSgv || 'N/D'}
+- IOB esponenziale (Fiasp/Lyumjev): ${iob.total}U (${iob.bolusOnly}U boli + ${iob.tempBasal}U basale netta su ref ${iob.refBasal}U/h)
+- Ultime velocità basali CamAPS: ${recentBasals || 'N/D'}
+- Statistiche 7gg: Media ${$('stat-mean').textContent}, GMI ${$('stat-gmi').textContent}, CV ${$('stat-cv').textContent}, TIR ${$('stat-tir').textContent}, TITR ${$('stat-titr').textContent}, TDD ${$('stat-tdd').textContent} (Basale ${$('stat-basal').textContent}, Boli ${$('stat-bolus').textContent}, I:C ${$('stat-cho').textContent})
+- Ultimi allenamenti Garmin:\n${recentActs || 'Nessuno'}
+- Wellness odierno: ${wellStr}
 - Ultime azioni insulina/CHO:\n${recentTreats || 'Nessuna'}
-- Memoria utente:\n${mems || 'Nessuna'}`;
+- Memoria contestuale utente:\n${mems || 'Nessuna'}`;
 }
 
 function copyAiReport() {
   navigator.clipboard.writeText(buildContextSummary());
-  alert('Report copiato negli appunti!');
+  alert('Report fisiologico completo copiato negli appunti!');
 }
 
 function setMode(m) {
@@ -841,17 +960,53 @@ function startVoiceInput() {
   rec.start();
 }
 
+function loadChatHistory() {
+  try {
+    state.chatHistory = JSON.parse(localStorage.getItem('gai_chat_history') || '[]');
+  } catch {
+    state.chatHistory = [];
+  }
+  $('chat-box').innerHTML = '';
+  for (const turn of state.chatHistory) {
+    appendChatBubble(turn.role === 'user' ? 'user' : 'ai', turn.text, false);
+  }
+}
+
+function saveChatHistory() {
+  localStorage.setItem('gai_chat_history', JSON.stringify(state.chatHistory.slice(-16)));
+}
+
 function clearChat() {
-  localStorage.removeItem('gai_chat');
+  state.chatHistory = [];
+  localStorage.removeItem('gai_chat_history');
   $('chat-box').innerHTML = '';
 }
 
-function appendChatBubble(role, text) {
+function appendChatBubble(role, text, persist = true) {
   const div = document.createElement('div');
   div.className = role === 'user' ? 'chat-user text-sm text-white' : 'chat-ai text-sm text-slate-200 whitespace-pre-line';
   div.textContent = text;
   $('chat-box').appendChild(div);
   $('chat-box').scrollTop = $('chat-box').scrollHeight;
+  if (persist) {
+    state.chatHistory.push({ role: role === 'user' ? 'user' : 'model', text });
+    saveChatHistory();
+  }
+}
+
+async function callGeminiAPI(model, key, systemInstruction, contents) {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents,
+      generationConfig: { temperature: 0.4, maxOutputTokens: 1200 }
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.error?.message || ('HTTP ' + res.status));
+  return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
 }
 
 async function sendChat() {
@@ -864,33 +1019,64 @@ async function sendChat() {
 
   appendChatBubble('user', msg || '[Immagine inviata]');
   input.value = '';
+  const btn = $('send-btn');
+  btn.disabled = true;
+  btn.textContent = '...';
 
   const lower = msg.toLowerCase();
-  if (lower.includes('set') || lower.includes('cannula') || lower.includes('stress') || lower.includes('ricorda')) {
+  if (lower.includes('set') || lower.includes('cannula') || lower.includes('stress') || lower.includes('ricorda') || lower.includes('viaggio')) {
     addMemory(msg);
   }
 
-  const parts = [{
-    text: `Sei un coach clinico e sportivo esperto di diabete tipo 1 con sistema CamAPS FX, fisiologia endurance e salute. Rispondi in italiano in modo diretto, pratico e conciso.\n\n${buildContextSummary()}\n\nDomanda utente: ${msg}`
-  }];
+  const systemInstruction = `Sei un collaboratore clinico e preparatore atletico esperto in diabete tipo 1 con sistema ibrido ad ansa chiusa CamAPS FX, fisiologia dell'esercizio (endurance e forza) e nutrizione applicata.
+Parli con Gabriele (infermiere, pratico, vuole risposte dirette, basate sui meccanismi fisiologici, zero preamboli inutili e critiche schiette se un'idea è debole).
+Regole operative:
+1. Analizza sempre prima cosa sta già facendo l'algoritmo CamAPS FX (basale modulata alta/sospesa e micro-boli recenti) prima di suggerire correzioni manuali: ricorda che in Auto-Mode un bolo manuale o CHO non dichiarati ingannano l'algoritmo.
+2. Usa i dati numerici reali del contesto (curva 90m, IOB esponenziale, basali recenti, allenamenti Garmin) per giustificare ogni indicazione.
+3. Se l'utente segnala un evento rilevante (cambio set, malattia, carico sportivo intenso, cambio fuso/dieta) che va ricordato nei giorni successivi, aggiungi a fine risposta una riga esatta: [MEMORIA: breve nota sintetica].
 
+${buildContextSummary()}`;
+
+  // Costruisce la cronologia multi-turno (ultimi 10 scambi) + messaggio attuale
+  const contents = state.chatHistory.slice(-10, -1).map(t => ({
+    role: t.role,
+    parts: [{ text: t.text }]
+  }));
+
+  const currentParts = [{ text: msg || 'Analizza questa immagine nel contesto dei miei dati glicemici e terapeutici attuali.' }];
   if (state.pendingImage) {
-    parts.push({ inline_data: { mime_type: 'image/jpeg', data: state.pendingImage } });
+    currentParts.push({ inline_data: { mime_type: 'image/jpeg', data: state.pendingImage } });
     state.pendingImage = null;
     $('img-badge').classList.add('hidden');
   }
+  contents.push({ role: 'user', parts: currentParts });
 
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts }] })
-    });
-    const data = await res.json();
-    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Nessuna risposta da Gemini.';
-    appendChatBubble('ai', reply);
+    let reply = '';
+    const preferredModel = getCfg('gemini_model');
+    try {
+      reply = await callGeminiAPI(preferredModel, key, systemInstruction, contents);
+    } catch (firstErr) {
+      if (preferredModel !== 'gemini-2.5-flash') {
+        reply = await callGeminiAPI('gemini-2.5-flash', key, systemInstruction, contents);
+      } else {
+        throw firstErr;
+      }
+    }
+
+    // Estrae eventuale tag [MEMORIA: ...] generato dall'AI
+    const memMatch = reply.match(/\[MEMORIA:\s*(.+?)\]/i);
+    if (memMatch) {
+      addMemory(memMatch[1]);
+      reply = reply.replace(/\[MEMORIA:\s*.+?\]/i, '').trim();
+    }
+
+    appendChatBubble('ai', reply || 'Nessuna risposta ricevuta.');
   } catch (err) {
     appendChatBubble('ai', 'Errore chiamata Gemini: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Chiedi';
   }
 }
 
@@ -914,6 +1100,7 @@ function exportBackup() {
 
 window.addEventListener('DOMContentLoaded', () => {
   loadConfigUI();
+  loadChatHistory();
   renderMemories();
   syncAll();
   setInterval(syncAll, 120000);

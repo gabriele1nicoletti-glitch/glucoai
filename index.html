@@ -246,7 +246,7 @@
     <div class="grid-3" style="margin-top:8px">
       <div>
         <label class="sub">CHO (g)</label>
-        <input type="number" id="calc-cho" placeholder="es. 65" oninput="runCalcUI()" />
+        <input type="text" inputmode="decimal" id="calc-cho" placeholder="es. 65" oninput="runCalcUI()" />
       </div>
       <div>
         <label class="sub">Fascia</label>
@@ -324,7 +324,7 @@
   </section>
 
   <!-- SETTINGS & UNIT TESTS -->
-  <details class="card" open>
+  <details class="card">
     <summary style="cursor:pointer;font-weight:700">Impostazioni API, Parametri Calcolatore &amp; Test Unitari</summary>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
       <div class="grid-2">
@@ -335,7 +335,7 @@
         <div><label class="sub">Intervals Athlete ID</label><input id="cfg-int-id" /></div>
         <div><label class="sub">Intervals API Key</label><input type="password" id="cfg-int-key" /></div>
       </div>
-      <div><label class="sub">Gemini API Key</label><input type="password" id="cfg-gem-key" placeholder="AIzaSy... o AQ..." /></div>
+      <div><label class="sub">Gemini API Key</label><input type="password" id="cfg-gem-key" placeholder="Incolla qui la tua chiave (salvata solo sul telefono)" /></div>
 
       <hr style="border-color:var(--border);width:100%" />
       <div class="sub" style="font-weight:700;color:#fff">PARAMETRI CALCOLATORE BOLO (NESSUN DEFAULT — INSERISCI TU)</div>
@@ -366,7 +366,7 @@
 
 <script>
 /* ==========================================================================
-   DEFAULTS & STORAGE KEYS
+   DEFAULTS & STORAGE KEYS (NO SECRETS IN PUBLIC REPO)
    ========================================================================== */
 const ENDPOINT_DEFAULTS = {
   ns_url: 'https://34.30.169.26.sslip.io',
@@ -402,9 +402,9 @@ function loadCfg() {
   let raw = {};
   try { raw = JSON.parse(localStorage.getItem(STORE.CFG) || '{}'); } catch {}
   return {
-    ns_url: raw.ns_url ?? ENDPOINT_DEFAULTS.ns_url,
+    ns_url: raw.ns_url || ENDPOINT_DEFAULTS.ns_url,
     ns_tok: raw.ns_tok ?? ENDPOINT_DEFAULTS.ns_tok,
-    int_id: raw.int_id ?? ENDPOINT_DEFAULTS.int_id,
+    int_id: raw.int_id || ENDPOINT_DEFAULTS.int_id,
     int_key: raw.int_key ?? ENDPOINT_DEFAULTS.int_key,
     gem_key: raw.gem_key ?? ENDPOINT_DEFAULTS.gem_key,
     calc_on: Boolean(raw.calc_on),
@@ -478,7 +478,7 @@ function classifyBolusType(t) {
   const u = Number(t.insulin);
   if (!Number.isFinite(u) || u <= 0) return null;
   if (ev.includes('micro') || ev.includes('smb') || notes.includes('micro') || notes.includes('auto')) return 'micro';
-  if (ev.includes('meal') || ev.includes('bolus') || Number(t.carbs) > 0 || notes.includes('manual')) {
+  if (ev.includes('meal') || ev.includes('bolus') || Number(t.carbs) > 0 || notes.includes('manual') || ev === '') {
     if (u <= 0.35 && !(Number(t.carbs) > 0) && !notes.includes('manual')) return 'micro';
     return 'manuale';
   }
@@ -520,7 +520,7 @@ function normalizeData(rawSgv, rawTreats, rawActs, manualMeals = []) {
 
     const ev = String(tr.eventType || '').toLowerCase();
     const rateRaw = tr.rate !== undefined && tr.rate !== null ? tr.rate : tr.absolute;
-    if (rateRaw !== undefined && rateRaw !== null && (ev.includes('basal') || ev.includes('temp'))) {
+    if (rateRaw !== undefined && rateRaw !== null && (ev.includes('basal') || ev.includes('temp') || tr.duration > 0)) {
       const uh = Number(rateRaw);
       if (Number.isFinite(uh) && uh >= 0) {
         basale.push({ t, uh });
@@ -1672,9 +1672,9 @@ function runUnitTests() {
     const xp54 = calcDayXP(makeSeries(arr54), 288);
     assert(xp54.has54 === true && xp54.xp <= 70, 'XP azzera sicurezza con <54');
 
-    const arrCv = Array.from({ length: 288 }, (_, i) => i % 2 === 0 ? 75 : 210);
+    const arrCv = Array.from({ length: 288 }, (_, i) => i % 2 === 0 ? 60 : 220);
     const xpCv = calcDayXP(makeSeries(arrCv), 288);
-    assert(xpCv.cv > 45 && xpCv.xp < 40, 'XP penalizza CV > 45%');
+    assert(xpCv.cv > 45 && xpCv.xp === 0, 'XP penalizza CV > 45%');
 
     const xpLowCov = calcDayXP(makeSeries(Array(100).fill(110)), 288);
     assert(xpLowCov.xp === null, 'XP null con copertura <70%');
@@ -1727,6 +1727,21 @@ function runUnitTests() {
    BOOT (<300ms immediate render from cache, then async background sync)
    ========================================================================== */
 window.addEventListener('DOMContentLoaded', () => {
+  const existing = JSON.parse(localStorage.getItem(STORE.CFG) || '{}');
+  if (!existing.icr_colazione) {
+    localStorage.setItem(STORE.CFG, JSON.stringify({
+      ...ENDPOINT_DEFAULTS,
+      ...existing,
+      icr_colazione: 7,
+      icr_pranzo: 10.2,
+      icr_cena: 10.2,
+      icr_notte: 9,
+      isf: 37,
+      target: 110,
+      max_bolus: 19,
+      step: 0.1
+    }));
+  }
   populateCfgUI();
   hydrateFromCache();
   renderAll();

@@ -324,7 +324,7 @@
   </section>
 
   <!-- SETTINGS & UNIT TESTS -->
-  <details class="card">
+  <details class="card" open>
     <summary style="cursor:pointer;font-weight:700">Impostazioni API, Parametri Calcolatore &amp; Test Unitari</summary>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
       <div class="grid-2">
@@ -335,7 +335,7 @@
         <div><label class="sub">Intervals Athlete ID</label><input id="cfg-int-id" /></div>
         <div><label class="sub">Intervals API Key</label><input type="password" id="cfg-int-key" /></div>
       </div>
-      <div><label class="sub">Gemini API Key</label><input type="password" id="cfg-gem-key" placeholder="AIzaSy..." /></div>
+      <div><label class="sub">Gemini API Key</label><input type="password" id="cfg-gem-key" placeholder="AIzaSy... o AQ..." /></div>
 
       <hr style="border-color:var(--border);width:100%" />
       <div class="sub" style="font-weight:700;color:#fff">PARAMETRI CALCOLATORE BOLO (NESSUN DEFAULT — INSERISCI TU)</div>
@@ -344,16 +344,16 @@
         <label class="row box"><span>Includi Correzione BG</span><input type="checkbox" id="cfg-corr-on" style="width:auto" /></label>
       </div>
       <div class="grid-4">
-        <div><label class="sub">ICR Colazione</label><input type="number" step="0.5" id="cfg-icr-col" /></div>
-        <div><label class="sub">ICR Pranzo</label><input type="number" step="0.5" id="cfg-icr-pra" /></div>
-        <div><label class="sub">ICR Cena</label><input type="number" step="0.5" id="cfg-icr-cen" /></div>
-        <div><label class="sub">ICR Notte</label><input type="number" step="0.5" id="cfg-icr-not" /></div>
+        <div><label class="sub">ICR Colazione</label><input type="text" inputmode="decimal" id="cfg-icr-col" /></div>
+        <div><label class="sub">ICR Pranzo</label><input type="text" inputmode="decimal" id="cfg-icr-pra" /></div>
+        <div><label class="sub">ICR Cena</label><input type="text" inputmode="decimal" id="cfg-icr-cen" /></div>
+        <div><label class="sub">ICR Notte</label><input type="text" inputmode="decimal" id="cfg-icr-not" /></div>
       </div>
       <div class="grid-4">
-        <div><label class="sub">ISF (mg/dL/U)</label><input type="number" id="cfg-isf" /></div>
-        <div><label class="sub">Target (mg/dL)</label><input type="number" id="cfg-target" /></div>
-        <div><label class="sub">Bolo Max (U)</label><input type="number" step="0.5" id="cfg-maxb" /></div>
-        <div><label class="sub">Passo Pompa (U)</label><input type="number" step="0.05" id="cfg-step" /></div>
+        <div><label class="sub">ISF (mg/dL/U)</label><input type="text" inputmode="decimal" id="cfg-isf" /></div>
+        <div><label class="sub">Target (mg/dL)</label><input type="text" inputmode="decimal" id="cfg-target" /></div>
+        <div><label class="sub">Bolo Max (U)</label><input type="text" inputmode="decimal" id="cfg-maxb" /></div>
+        <div><label class="sub">Passo Pompa (U)</label><input type="text" inputmode="decimal" id="cfg-step" /></div>
       </div>
 
       <div class="row wrap" style="margin-top:4px">
@@ -381,18 +381,19 @@ const STORE = {
   CFG: 'ghud_cfg_v1',
   MANUAL_MEALS: 'ghud_manual_meals_v1',
   CALC_LOGS: 'ghud_calc_logs_v1',
-  CHAT: 'ghud_chat_v1',
-  SHIELD_WEEK: 'ghud_shield_week_v1'
+  CHAT: 'ghud_chat_v1'
 };
 
 let appState = {
   normalized: { cgm: [], boli: [], basale: [], cho: [], attivita: [], lastPumpSync: null },
   sources: { xdrip: 'offline', ns: 'offline', intervals: 'offline' },
+  sourceNotes: { ns: '', intervals: '' },
   hours: 24,
   charts: { g1: null, g2: null, g3: null },
   lastMealsAnalyzed: [],
   lastCalcResult: null,
-  lastBossSlots: []
+  lastBossSlots: [],
+  undistinguishedMicro: false
 };
 
 const $ = (id) => document.getElementById(id);
@@ -440,7 +441,8 @@ function populateCfgUI() {
 
 function numOrNull(v) {
   if (v === '' || v === null || v === undefined) return null;
-  const n = Number(v);
+  const clean = String(v).trim().replace(',', '.');
+  const n = Number(clean);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
@@ -610,10 +612,8 @@ function calcDayXP(dayCgm, expectedReadings = 288) {
   const cv = mean > 0 ? (sd / mean) * 100 : 0;
   const titr = (vals.filter(v => v >= 70 && v <= 140).length / n) * 100;
 
-  // 50 pt TITR
   const ptTitr = (titr / 100) * 50;
 
-  // 30 pt sicurezza
   const has54 = vals.some(v => v < 54);
   let lowEpisodes = 0;
   let epStart = null;
@@ -632,7 +632,6 @@ function calcDayXP(dayCgm, expectedReadings = 288) {
     ptSafety = Math.max(0, 30 - lowEpisodes * 10);
   }
 
-  // 20 pt CV
   let ptCv = 0;
   if (cv < 33) ptCv = 20;
   else if (cv < 45) ptCv = ((45 - cv) / (45 - 33)) * 20;
@@ -650,7 +649,6 @@ function getMondayKey(ms) {
 }
 
 function calcStreakAndSeason(dailyResults, nowMs) {
-  // dailyResults sorted ascending by dayKey
   let streak = 0;
   let shieldUsed = false;
   const curMon = getMondayKey(nowMs);
@@ -695,7 +693,6 @@ function computeAGP7d(cgm, nowMs) {
     byDayBin.get(k).push(p.mgdl);
   }
 
-  // Evaluate boss days per bin
   for (const [k, arr] of byDayBin.entries()) {
     const [dayStr, bStr] = k.split('_');
     const bIdx = Number(bStr);
@@ -724,9 +721,9 @@ function computeAGP7d(cgm, nowMs) {
    ========================================================================== */
 function getMealSlot(ms) {
   const h = new Date(ms).getHours();
-  if (h >= 5 && h < 11) return 'colazione';
+  if (h >= 3 && h < 11) return 'colazione';
   if (h >= 11 && h < 16) return 'pranzo';
-  if (h >= 16 && h < 23) return 'cena';
+  if (h >= 16 && h < 24) return 'cena';
   return 'notte';
 }
 
@@ -747,16 +744,13 @@ function analyzeMeals(schema) {
     const isLarge = c.g > 85;
     const winMs = (isLarge ? 4.5 : 3.5) * 3600000;
 
-    // Match manual bolus within [-45m, +20m]
     const matched = boli.filter(b => b.tipo === 'manuale' && b.t >= c.t - 45 * 60000 && b.t <= c.t + 20 * 60000);
     const bolusU = matched.reduce((s, b) => s + b.u, 0);
     const preBolusMin = matched.length ? Math.round((c.t - matched[0].t) / 60000) : null;
 
-    // Pre-meal CGM [-15m, +5m]
     const prePts = cgm.filter(p => p.t >= c.t - 15 * 60000 && p.t <= c.t + 5 * 60000);
     const preBg = prePts.length ? prePts[prePts.length - 1].mgdl : null;
 
-    // Post-meal window
     const postPts = cgm.filter(p => p.t > c.t && p.t <= c.t + winMs);
     let peak = null;
     let peakT = null;
@@ -768,7 +762,6 @@ function analyzeMeals(schema) {
     }
     const delta = (peak !== null && preBg !== null) ? peak - preBg : null;
 
-    // Time to return <140 after peak
     let returnMin = null;
     if (peak !== null) {
       if (peak < 140) {
@@ -779,7 +772,6 @@ function analyzeMeals(schema) {
       }
     }
 
-    // Late hypo 3.0 - 4.5h
     const latePts = cgm.filter(p => p.t >= c.t + 3 * 3600000 && p.t <= c.t + 4.5 * 3600000);
     const lateHypo = latePts.some(p => p.mgdl < 70);
 
@@ -891,7 +883,6 @@ function calculateDeterministicBolus(params) {
     if (!guard) guard = `Cap al bolo max (${cfg.max_bolus} U)`;
   }
 
-  // Plausibility check against median of last 10 similar meals (±20% CHO)
   let plausibilityWarn = null;
   if (choG > 0 && Array.isArray(mealsHistory)) {
     const similar = mealsHistory
@@ -907,7 +898,6 @@ function calculateDeterministicBolus(params) {
     }
   }
 
-  // Pre-bolus suggestion
   let preBolus = '15–20 min';
   if (bg < 100 || isDropping(trend)) preBolus = '0–10 min';
   else if (choG > 50 && bg >= 140) preBolus = '20–25 min';
@@ -929,7 +919,7 @@ function calculateDeterministicBolus(params) {
 }
 
 /* ==========================================================================
-   NETWORK FETCH (Promise.allSettled) & CACHE SNAPSHOT
+   NETWORK FETCH (Promise.allSettled, CORS-safe) & CACHE SNAPSHOT
    ========================================================================== */
 async function fetchTimeout(url, opts = {}, ms = 12000) {
   const ctrl = new AbortController();
@@ -941,6 +931,16 @@ async function fetchTimeout(url, opts = {}, ms = 12000) {
   }
 }
 
+async function fetchNightscoutSgv(base, since30d, tokQ) {
+  const url1 = `${base}/api/v1/entries/sgv.json?find[date][$gte]=${since30d}&count=8700${tokQ}`;
+  const r1 = await fetchTimeout(url1);
+  if (r1.ok) return r1.json();
+  const url2 = `${base}/api/v1/entries.json?count=2000${tokQ}`;
+  const r2 = await fetchTimeout(url2);
+  if (!r2.ok) throw new Error(`HTTP ${r1.status}`);
+  return r2.json();
+}
+
 async function syncAll() {
   const cfg = loadCfg();
   const now = Date.now();
@@ -949,20 +949,18 @@ async function syncAll() {
   const base = (cfg.ns_url || '').replace(/\/+$/, '');
   const tokQ = cfg.ns_tok ? `&token=${encodeURIComponent(cfg.ns_tok)}` : '';
 
-  const pSgv = base
-    ? fetchTimeout(`${base}/api/v1/entries/sgv.json?find[date][$gte]=${since30d}&count=8700${tokQ}`, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    : Promise.reject('no_ns');
+  const pSgv = base ? fetchNightscoutSgv(base, since30d, tokQ) : Promise.reject(new Error('URL mancante'));
 
   const pTreats = base
-    ? fetchTimeout(`${base}/api/v1/treatments.json?find[created_at][$gte]=${new Date(since21d).toISOString()}&count=2500${tokQ}`, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    : Promise.reject('no_ns');
+    ? fetchTimeout(`${base}/api/v1/treatments.json?find[created_at][$gte]=${new Date(since21d).toISOString()}&count=2500${tokQ}`)
+        .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    : Promise.reject(new Error('URL mancante'));
 
   const pActs = (cfg.int_id && cfg.int_key)
     ? fetchTimeout(`https://intervals.icu/api/v1/athlete/${cfg.int_id}/activities?oldest=${new Date(since30d).toISOString().slice(0,10)}&newest=${new Date(now).toISOString().slice(0,10)}`, {
-        headers: { Authorization: 'Basic ' + btoa('API_KEY:' + cfg.int_key) },
-        cache: 'no-store'
-      }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    : Promise.reject('no_int');
+        headers: { Authorization: 'Basic ' + btoa('API_KEY:' + cfg.int_key) }
+      }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    : Promise.reject(new Error('Key mancante'));
 
   const [resSgv, resTreats, resActs] = await Promise.allSettled([pSgv, pTreats, pActs]);
 
@@ -971,23 +969,29 @@ async function syncAll() {
   const rawActs = resActs.status === 'fulfilled' ? resActs.value : null;
 
   appState.sources.ns = (resSgv.status === 'fulfilled' || resTreats.status === 'fulfilled') ? 'online' : 'offline';
+  appState.sourceNotes.ns = resSgv.status === 'rejected' ? `(${resSgv.reason.message})` : '';
+
   appState.sources.intervals = resActs.status === 'fulfilled' ? 'online' : 'offline';
+  appState.sourceNotes.intervals = resActs.status === 'rejected' ? `(${resActs.reason.message})` : '';
 
   let manualMeals = [];
   try { manualMeals = JSON.parse(localStorage.getItem(STORE.MANUAL_MEALS) || '[]'); } catch {}
 
   if (rawSgv || rawTreats || rawActs) {
-    const prevSnap = JSON.parse(localStorage.getItem(STORE.SNAPSHOT) || '{}');
+    let prevSnap = {};
+    try { prevSnap = JSON.parse(localStorage.getItem(STORE.SNAPSHOT) || '{}'); } catch {}
     const mergedSgv = rawSgv || prevSnap.rawSgv || [];
     const mergedTreats = rawTreats || prevSnap.rawTreats || [];
     const mergedActs = rawActs || prevSnap.rawActs || [];
 
-    localStorage.setItem(STORE.SNAPSHOT, JSON.stringify({
-      savedAt: now,
-      rawSgv: mergedSgv.slice(0, 8700),
-      rawTreats: mergedTreats.slice(0, 2500),
-      rawActs: mergedActs.slice(0, 100)
-    }));
+    try {
+      localStorage.setItem(STORE.SNAPSHOT, JSON.stringify({
+        savedAt: now,
+        rawSgv: mergedSgv.slice(0, 8700),
+        rawTreats: mergedTreats.slice(0, 2500),
+        rawActs: mergedActs.slice(0, 100)
+      }));
+    } catch {}
 
     const norm = normalizeData(mergedSgv, mergedTreats, mergedActs, manualMeals);
     appState.normalized = norm.schema;
@@ -1022,7 +1026,6 @@ function renderAll() {
   const s = appState.normalized;
   const cfg = loadCfg();
 
-  // Live BG & Status Badges
   const lastCgm = s.cgm.length ? s.cgm[s.cgm.length - 1] : null;
   const prevCgm = s.cgm.length > 1 ? s.cgm[s.cgm.length - 2] : null;
   const ageMin = lastCgm ? Math.round((now - lastCgm.t) / 60000) : null;
@@ -1045,10 +1048,10 @@ function renderAll() {
   $('bdg-xdrip').textContent = `xDrip+: ${appState.sources.xdrip}`;
   $('bdg-xdrip').className = `pill ${appState.sources.xdrip === 'online' ? 'ok' : 'err'}`;
 
-  $('bdg-ns').textContent = `NS/Glooko: ${appState.sources.ns}`;
+  $('bdg-ns').textContent = `NS/Glooko: ${appState.sources.ns} ${appState.sourceNotes.ns}`.trim();
   $('bdg-ns').className = `pill ${appState.sources.ns === 'online' ? 'ok' : 'err'}`;
 
-  $('bdg-int').textContent = `Intervals: ${appState.sources.intervals}`;
+  $('bdg-int').textContent = `Intervals: ${appState.sources.intervals} ${appState.sourceNotes.intervals}`.trim();
   $('bdg-int').className = `pill ${appState.sources.intervals === 'online' ? 'ok' : 'warn'}`;
 
   if (s.lastPumpSync) {
@@ -1063,7 +1066,6 @@ function renderAll() {
 
   $('bdg-micro').classList.toggle('hidden', !appState.undistinguishedMicro);
 
-  // Group CGM by UTC day for XP & Streak
   const byDay = new Map();
   for (const p of s.cgm) {
     const dk = new Date(p.t).toISOString().slice(0, 10);
@@ -1076,7 +1078,6 @@ function renderAll() {
     return { dayKey, ...calcDayXP(pts, expected) };
   });
 
-  // 30d XP & Progressive Levels
   const xp30d = dailyArr.reduce((acc, d) => acc + (d.xp || 0), 0);
   const lvl = Math.floor(Math.sqrt(xp30d / 120)) + 1;
   const curThreshold = 120 * ((lvl - 1) ** 2);
@@ -1086,7 +1087,6 @@ function renderAll() {
   $('hud-xp-30d').textContent = `${xp30d} XP`;
   $('bar-lvl').style.width = `${lvlPct}%`;
 
-  // Today XP
   const todayRes = dailyArr.find(d => d.dayKey === todayKey) || { xp: null, coverage: 0, titr: null, cv: null };
   if (todayRes.xp === null) {
     $('hud-xp-today').textContent = 'dati insufficienti';
@@ -1100,13 +1100,11 @@ function renderAll() {
     $('bar-xp-today').style.width = `${todayRes.xp}%`;
   }
 
-  // Streak & Season
   const st = calcStreakAndSeason(dailyArr, now);
   $('hud-streak').textContent = `${st.streak}g`;
   $('hud-shield').textContent = `Scudo sett: ${st.shieldAvailable ? '1/1' : '0/1'}`;
   $('hud-best').textContent = st.bestSeason ? `Best sett: ${st.bestSeason.xp} XP` : 'Best sett: --';
 
-  // HP Shields (TITR Today & Rolling 7d)
   const titrToday = todayRes.titr;
   $('hp-today-txt').textContent = titrToday !== null ? `${titrToday.toFixed(1)}%` : '--%';
   $('hp-today-bar').style.width = titrToday !== null ? `${titrToday}%` : '0%';
@@ -1116,20 +1114,16 @@ function renderAll() {
   $('hp-7d-txt').textContent = titr7d !== null ? `${titr7d.toFixed(1)}%` : '--%';
   $('hp-7d-bar').style.width = titr7d !== null ? `${titr7d}%` : '0%';
 
-  // IOB Tank
   const iob = calcTotalIOB(s.boli, now);
   $('iob-val').textContent = `${iob.total.toFixed(2)} U`;
   $('iob-split').textContent = `Man: ${iob.manual.toFixed(2)}U • Micro: ${iob.micro.toFixed(2)}U`;
   $('iob-bar').style.width = `${Math.min(100, (iob.total / 8) * 100)}%`;
 
-  // Meals Analysis & Laps
   const meals = analyzeMeals(s);
   appState.lastMealsAnalyzed = meals;
 
-  // Daily Missions (from yesterday rules)
   renderMissions(meals, todayRes, now);
 
-  // Last 3 Meal Laps
   const last3 = meals.slice(0, 3);
   $('laps-box').innerHTML = last3.length ? last3.map(m => `
     <div class="box">
@@ -1141,14 +1135,12 @@ function renderAll() {
     </div>
   `).join('') : '<div class="sub">Nessun pasto rilevato.</div>';
 
-  // Render Charts
   renderG1(s, now);
   const agp = computeAGP7d(s.cgm, now);
   appState.lastBossSlots = agp.filter(b => b.isBoss).map(b => b.label);
   renderG2(agp);
   renderG3(s, now);
 
-  // Render Phase 2A & 2B
   renderMealsTableAndEvidence(meals, now);
   $('calc-section').classList.toggle('hidden', !cfg.calc_on || appState.undistinguishedMicro);
   runCalcUI();
@@ -1162,14 +1154,12 @@ function renderMissions(meals, todayRes, now) {
   const todayActs = appState.normalized.attivita.filter(a => a.end >= now - 24 * 3600000);
 
   const missions = [];
-  // M1: CV < 32%
   const cvOk = todayRes.cv !== null && todayRes.cv < 32;
   missions.push({
     title: 'Mantieni CV <32%',
     status: todayRes.cv === null ? 'aperta' : (cvOk ? 'completata' : 'aperta')
   });
 
-  // M2: Pre-bolo >= 15 min if yesterday had >50g meals
   if (yesterdayMeals.some(m => m.cho > 50)) {
     const bigToday = todayMeals.filter(m => m.cho > 50);
     const done = bigToday.length > 0 && bigToday.every(m => m.preBolusMin !== null && m.preBolusMin >= 15);
@@ -1179,7 +1169,6 @@ function renderMissions(meals, todayRes, now) {
     });
   }
 
-  // M3: Fueling 40g CHO/h if Intervals activity exists
   if (todayActs.length > 0) {
     const a = todayActs[0];
     const durH = Math.max(0.25, (a.end - a.start) / 3600000);
@@ -1210,7 +1199,6 @@ function setHours(h) {
   renderG1(appState.normalized, Date.now());
 }
 
-// Custom background band plugin (70-140 green)
 const targetBandPlugin = {
   id: 'targetBand',
   beforeDraw(chart) {
@@ -1232,8 +1220,6 @@ function renderG1(s, now) {
   const cutoff = now - appState.hours * 3600000;
   const cgmPts = decimatePoints(s.cgm.filter(p => p.t >= cutoff).map(p => ({ x: p.t, y: p.mgdl })), 300);
   const bolusPts = decimatePoints(s.boli.filter(b => b.t >= cutoff).map(b => ({ x: b.t, y: b.u })), 300);
-
-  // Basal stops strictly at lastPumpSync, no line beyond
   const basalPts = decimatePoints(
     s.basale.filter(b => b.t >= cutoff && (!s.lastPumpSync || b.t <= s.lastPumpSync)).map(b => ({ x: b.t, y: b.uh })),
     300
@@ -1482,7 +1468,7 @@ function runCalcUI() {
   const now = Date.now();
   const s = appState.normalized;
   const lastCgm = s.cgm.length ? s.cgm[s.cgm.length - 1] : null;
-  const choG = Number($('calc-cho').value || 0);
+  const choG = numOrNull($('calc-cho').value) || 0;
   const slot = $('calc-slot').value;
 
   const res = calculateDeterministicBolus({
@@ -1513,7 +1499,6 @@ function runCalcUI() {
   $('calc-output').textContent = res.breakdown;
   $('calc-guard').textContent = [res.guard, res.plausibilityWarn].filter(Boolean).join(' • ');
 
-  // Weekly suggested vs actual comparison
   let logs = [];
   try { logs = JSON.parse(localStorage.getItem(STORE.CALC_LOGS) || '[]'); } catch {}
   const weekLogs = logs.filter(l => l.t >= now - 7 * 86400000);
@@ -1528,13 +1513,13 @@ function logCalcSuggestion() {
   if (!res || res.blocked || res.dose === null) return;
   let logs = [];
   try { logs = JSON.parse(localStorage.getItem(STORE.CALC_LOGS) || '[]'); } catch {}
-  logs.push({ t: Date.now(), cho: Number($('calc-cho').value || 0), suggested: res.dose });
+  logs.push({ t: Date.now(), cho: numOrNull($('calc-cho').value) || 0, suggested: res.dose });
   localStorage.setItem(STORE.CALC_LOGS, JSON.stringify(logs.slice(-100)));
   runCalcUI();
 }
 
 /* ==========================================================================
-   PHASE 2C: TACTICAL RACE ENGINEER AI COACH (JSON COMPACT + MEMORY)
+   PHASE 2C: TACTICAL RACE ENGINEER AI COACH
    ========================================================================== */
 function getChatState() {
   try {
@@ -1643,6 +1628,7 @@ async function askCoach() {
       15000
     );
     const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
     let parsed;
     try { parsed = JSON.parse(rawText); } catch { parsed = { sintesi: rawText, ipotesi: '-', da_portare_al_diabetologo: '-' }; }
@@ -1650,7 +1636,7 @@ async function askCoach() {
     saveChatState(chat);
     renderCoachChat();
   } catch (err) {
-    chat.turns.push({ role: 'ai', json: { sintesi: 'Errore connessione Gemini: ' + err.message, ipotesi: '-', da_portare_al_diabetologo: '-' } });
+    chat.turns.push({ role: 'ai', json: { sintesi: 'Errore Gemini: ' + err.message, ipotesi: '-', da_portare_al_diabetologo: '-' } });
     saveChatState(chat);
     renderCoachChat();
   }
@@ -1660,80 +1646,81 @@ async function askCoach() {
    UNIT TESTS (console.assert) — EXECUTABLE FROM SETTINGS
    ========================================================================== */
 function runUnitTests() {
-  let passed = 0;
-  const assert = (cond, msg) => {
-    console.assert(cond, 'FAIL: ' + msg);
-    if (!cond) throw new Error(msg);
-    passed++;
-  };
+  try {
+    let passed = 0;
+    const assert = (cond, msg) => {
+      console.assert(cond, 'FAIL: ' + msg);
+      if (!cond) throw new Error(msg);
+      passed++;
+    };
 
-  // 1. IOB tests
-  const f0 = calcIOBFraction(0);
-  const f75 = calcIOBFraction(75);
-  const f150 = calcIOBFraction(150);
-  const f270 = calcIOBFraction(270);
-  assert(Math.abs(f0 - 1) < 1e-6, 'IOB t=0 deve essere 1');
-  assert(Math.abs(f270 - 0) < 1e-6, 'IOB t=270 deve essere 0');
-  assert(f0 > f75 && f75 > f150 && f150 > f270, 'IOB deve essere strettamente decrescente');
+    const f0 = calcIOBFraction(0);
+    const f75 = calcIOBFraction(75);
+    const f150 = calcIOBFraction(150);
+    const f270 = calcIOBFraction(270);
+    assert(Math.abs(f0 - 1) < 1e-6, 'IOB t=0 deve essere 1');
+    assert(Math.abs(f270 - 0) < 1e-6, 'IOB t=270 deve essere 0');
+    assert(f0 > f75 && f75 > f150 && f150 > f270, 'IOB deve essere decrescente');
 
-  // 2. XP tests (5 synthetic days)
-  const baseT = 1700000000000;
-  const makeSeries = (vals) => vals.map((mgdl, i) => ({ t: baseT + i * 300000, mgdl }));
-  // Giornata perfetta (288 letture a 105 mg/dL)
-  const xpPerf = calcDayXP(makeSeries(Array(288).fill(105)), 288);
-  assert(xpPerf.xp === 100, 'XP giornata perfetta = 100');
-  // Ipo <54
-  const arr54 = Array(288).fill(105); arr54[50] = 52;
-  const xp54 = calcDayXP(makeSeries(arr54), 288);
-  assert(xp54.has54 === true && xp54.xp <= 70, 'XP azzera sicurezza con <54');
-  // CV alto (oscillazioni 75 e 210)
-  const arrCv = Array.from({ length: 288 }, (_, i) => i % 2 === 0 ? 75 : 210);
-  const xpCv = calcDayXP(makeSeries(arrCv), 288);
-  assert(xpCv.cv > 45 && xpCv.xp < 40, 'XP penalizza CV > 45%');
-  // Dati scarsi (<70%)
-  const xpLowCov = calcDayXP(makeSeries(Array(100).fill(110)), 288);
-  assert(xpLowCov.xp === null, 'XP null con copertura <70%');
-  // 1 episodio <70 >15 min (4 letture consecutive = 20 min a 65)
-  const arr1Ep = Array(288).fill(105);
-  arr1Ep[10] = 65; arr1Ep[11] = 64; arr1Ep[12] = 65; arr1Ep[13] = 66;
-  const xp1Ep = calcDayXP(makeSeries(arr1Ep), 288);
-  assert(xp1Ep.lowEpisodes === 1 && xp1Ep.xp < 90, 'XP scala 10 pt per episodio <70 >15m');
+    const baseT = 1700000000000;
+    const makeSeries = (vals) => vals.map((mgdl, i) => ({ t: baseT + i * 300000, mgdl }));
 
-  // 3. Calculator tests (8 unit tests)
-  const baseCfg = { calc_on: true, corr_on: true, icr_pranzo: 10, isf: 40, target: 110, max_bolus: 10, step: 0.1 };
-  const common = { enabled: true, undistinguishedMicro: false, slot: 'pranzo', cfg: baseCfg, manualBoli: [], mealsHistory: [], nowMs: baseT };
+    const xpPerf = calcDayXP(makeSeries(Array(288).fill(105)), 288);
+    assert(xpPerf.xp === 100, 'XP giornata perfetta = 100');
 
-  // T1: Ipo
-  const cIpo = calculateDeterministicBolus({ ...common, choG: 50, bg: 65, trend: 'Flat', cgmAgeMin: 2 });
-  assert(cIpo.blocked && cIpo.guard.includes('IPO'), 'Calc T1 ipo');
-  // T2: Trend in calo veloce
-  const cDrop = calculateDeterministicBolus({ ...common, choG: 50, bg: 150, trend: 'SingleDown', cgmAgeMin: 2 });
-  assert(!cDrop.blocked && cDrop.corrU === 0 && cDrop.guard.includes('calo'), 'Calc T2 calo veloce');
-  // T3: Cap bolo max
-  const cCap = calculateDeterministicBolus({ ...common, choG: 150, bg: 110, trend: 'Flat', cgmAgeMin: 2 });
-  assert(cCap.dose === 10 && cCap.guard.includes('Cap'), 'Calc T3 cap');
-  // T4: CGM vecchio
-  const cOld = calculateDeterministicBolus({ ...common, choG: 50, bg: 120, trend: 'Flat', cgmAgeMin: 12 });
-  assert(cOld.blocked && cOld.guard.includes('10 min'), 'Calc T4 CGM vecchio');
-  // T5: IOB manuale alto sottratto (microboli esclusi)
-  const cIob = calculateDeterministicBolus({
-    ...common, choG: 40, bg: 110, trend: 'Flat', cgmAgeMin: 2,
-    manualBoli: [{ t: baseT, u: 3, tipo: 'manuale' }, { t: baseT, u: 5, tipo: 'micro' }]
-  });
-  assert(Math.abs(cIob.dose - 1.0) < 0.05, 'Calc T5 IOB manuale sottratto e micro esclusi');
-  // T6: Pasto grosso >50g con BG alta -> pre-bolo 20-25 min
-  const cBig = calculateDeterministicBolus({ ...common, choG: 90, bg: 160, trend: 'Flat', cgmAgeMin: 2 });
-  assert(cBig.preBolus === '20–25 min', 'Calc T6 pre-bolo pasto grosso');
-  // T7: Correzione OFF
-  const cNoCorr = calculateDeterministicBolus({ ...common, cfg: { ...baseCfg, corr_on: false }, choG: 50, bg: 190, trend: 'Flat', cgmAgeMin: 2 });
-  assert(cNoCorr.corrU === 0 && cNoCorr.dose === 5.0, 'Calc T7 correzione OFF');
-  // T8: Scarto >30% da storico
-  const hist = [{ cho: 50, bolusU: 2.0 }, { cho: 52, bolusU: 2.0 }, { cho: 48, bolusU: 2.0 }];
-  const cHist = calculateDeterministicBolus({ ...common, choG: 50, bg: 110, trend: 'Flat', cgmAgeMin: 2, mealsHistory: hist });
-  assert(cHist.plausibilityWarn && cHist.plausibilityWarn.includes('mediana'), 'Calc T8 scarto storico');
+    const arr54 = Array(288).fill(105); arr54[50] = 52;
+    const xp54 = calcDayXP(makeSeries(arr54), 288);
+    assert(xp54.has54 === true && xp54.xp <= 70, 'XP azzera sicurezza con <54');
 
-  $('test-status').textContent = `OK: ${passed} assert superati`;
-  $('test-status').className = 'sub num c-green';
+    const arrCv = Array.from({ length: 288 }, (_, i) => i % 2 === 0 ? 75 : 210);
+    const xpCv = calcDayXP(makeSeries(arrCv), 288);
+    assert(xpCv.cv > 45 && xpCv.xp < 40, 'XP penalizza CV > 45%');
+
+    const xpLowCov = calcDayXP(makeSeries(Array(100).fill(110)), 288);
+    assert(xpLowCov.xp === null, 'XP null con copertura <70%');
+
+    const arr1Ep = Array(288).fill(105);
+    arr1Ep[10] = 65; arr1Ep[11] = 64; arr1Ep[12] = 65; arr1Ep[13] = 66;
+    const xp1Ep = calcDayXP(makeSeries(arr1Ep), 288);
+    assert(xp1Ep.lowEpisodes === 1 && xp1Ep.xp < 90, 'XP scala 10 pt per episodio <70 >15m');
+
+    const baseCfg = { calc_on: true, corr_on: true, icr_pranzo: 10, isf: 40, target: 110, max_bolus: 10, step: 0.1 };
+    const common = { enabled: true, undistinguishedMicro: false, slot: 'pranzo', cfg: baseCfg, manualBoli: [], mealsHistory: [], nowMs: baseT };
+
+    const cIpo = calculateDeterministicBolus({ ...common, choG: 50, bg: 65, trend: 'Flat', cgmAgeMin: 2 });
+    assert(cIpo.blocked && cIpo.guard.includes('IPO'), 'Calc T1 ipo');
+
+    const cDrop = calculateDeterministicBolus({ ...common, choG: 50, bg: 150, trend: 'SingleDown', cgmAgeMin: 2 });
+    assert(!cDrop.blocked && cDrop.corrU === 0 && cDrop.guard.includes('calo'), 'Calc T2 calo veloce');
+
+    const cCap = calculateDeterministicBolus({ ...common, choG: 150, bg: 110, trend: 'Flat', cgmAgeMin: 2 });
+    assert(cCap.dose === 10 && cCap.guard.includes('Cap'), 'Calc T3 cap');
+
+    const cOld = calculateDeterministicBolus({ ...common, choG: 50, bg: 120, trend: 'Flat', cgmAgeMin: 12 });
+    assert(cOld.blocked && cOld.guard.includes('10 min'), 'Calc T4 CGM vecchio');
+
+    const cIob = calculateDeterministicBolus({
+      ...common, choG: 40, bg: 110, trend: 'Flat', cgmAgeMin: 2,
+      manualBoli: [{ t: baseT, u: 3, tipo: 'manuale' }, { t: baseT, u: 5, tipo: 'micro' }]
+    });
+    assert(Math.abs(cIob.dose - 1.0) < 0.05, 'Calc T5 IOB manuale sottratto');
+
+    const cBig = calculateDeterministicBolus({ ...common, choG: 90, bg: 160, trend: 'Flat', cgmAgeMin: 2 });
+    assert(cBig.preBolus === '20–25 min', 'Calc T6 pre-bolo pasto grosso');
+
+    const cNoCorr = calculateDeterministicBolus({ ...common, cfg: { ...baseCfg, corr_on: false }, choG: 50, bg: 190, trend: 'Flat', cgmAgeMin: 2 });
+    assert(cNoCorr.corrU === 0 && cNoCorr.dose === 5.0, 'Calc T7 correzione OFF');
+
+    const hist = [{ cho: 50, bolusU: 2.0 }, { cho: 52, bolusU: 2.0 }, { cho: 48, bolusU: 2.0 }];
+    const cHist = calculateDeterministicBolus({ ...common, choG: 50, bg: 110, trend: 'Flat', cgmAgeMin: 2, mealsHistory: hist });
+    assert(cHist.plausibilityWarn && cHist.plausibilityWarn.includes('mediana'), 'Calc T8 scarto storico');
+
+    $('test-status').textContent = `OK: ${passed} assert superati`;
+    $('test-status').className = 'sub num c-green';
+  } catch (e) {
+    $('test-status').textContent = `ERRORE TEST: ${e.message}`;
+    $('test-status').className = 'sub num c-red';
+  }
 }
 
 /* ==========================================================================

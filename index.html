@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>GlucoAI Coach 360° • CamAPS FX + Garmin</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
     body { background: #090d16; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     .card { background: #111827; border: 1px solid #1f2937; border-radius: 1rem; padding: 1rem; margin-bottom: 1rem; }
@@ -370,6 +369,17 @@ function directionArrow(dir) {
   return map[dir] || '→';
 }
 
+function isBasalEvent(t) {
+  const ev = String(t.eventType || '').toLowerCase();
+  const rateVal = t.rate !== undefined ? t.rate : t.absolute;
+  return rateVal !== undefined && rateVal !== null && (ev.includes('basal') || ev.includes('temp'));
+}
+
+function getBasalRate(t) {
+  const v = t.rate !== undefined ? t.rate : t.absolute;
+  return parseFloat(v || 0);
+}
+
 function getIobDetails() {
   const now = Date.now();
   const diaMs = 4 * 3600000;
@@ -387,10 +397,10 @@ function getIobDetails() {
     if (ins > 0) {
       bolusOnly += ins * weight;
     }
-    if (t.eventType === 'Temp Basal' && t.rate !== undefined) {
+    if (isBasalEvent(t)) {
       hasCamApsMicro = true;
       const durMin = Math.min(parseFloat(t.duration || 5), 30);
-      const netRate = parseFloat(t.rate) - 0.55;
+      const netRate = getBasalRate(t) - 0.55;
       const netU = (netRate * durMin) / 60;
       tempBasal += netU * weight;
     }
@@ -443,4 +453,464 @@ async function syncAll() {
     const todayStr = new Date().toISOString().slice(0, 10);
 
     const [sgvBatch, treatsBatch, actsBatch, wellBatch] = await Promise.all([
-      fetchNS(`/api/v1/entries/sgv.json?find[date][$gte]=${since
+      fetchNS(`/api/v1/entries/sgv.json?find[date][$gte]=${since7d}&count=2100`),
+      fetchNS(`/api/v1/treatments.json?find[created_at][$gte]=${new Date(since7d).toISOString()}&count=800`).catch(() => []),
+      id ? fetchIntervals(`/athlete/${id}/activities?oldest=${oldestActsStr}&newest=${todayStr}`).catch(() => []) : Promise.resolve([]),
+      id ? fetchIntervals(`/athlete/${id}/wellness?oldest=${oldestWellStr}&newest=${todayStr}`).catch(() => []) : Promise.resolve([])
+    ]);
+
+    state.sgv = (Array.isArray(sgvBatch) ? sgvBatch : [])
+      .filter(e => e && e.sgv > 20)
+      .sort((a, b) => a.date - b.date);
+
+    state.treatments = (Array.isArray(treatsBatch) ? treatsBatch : [])
+      .sort((a, b) => new Date(b.created_at || b.date) - new Date(a.created_at || a.date));
+
+    state.activities = Array.isArray(actsBatch) ? actsBatch : [];
+    state.wellness = Array.isArray(wellBatch) ? wellBatch : [];
+
+    $('st-ns').textContent = 'NS + Glooko VM: OK';
+    $('st-ns').className = 'pill bg-emerald-950 border border-emerald-700 text-emerald-300';
+
+    if (state.sgv.length) {
+      const last = state.sgv[state.sgv.length - 1];
+      const prev = state.sgv.length > 1 ? state.sgv[state.sgv.length - 2] : null;
+      const ageMin = Math.round((Date.now() - last.date) / 60000);
+
+      $('st-xdrip').textContent = ageMin <= 10 ? `xDrip+: Live (${ageMin}m)` : `xDrip+: ${ageMin}m fa`;
+      $('st-xdrip').className = ageMin <= 15
+        ? 'pill bg-emerald-950 border border-emerald-700 text-emerald-300'
+        : 'pill bg-amber-950 border border-amber-700 text-amber-300';
+
+      $('live-bg').textContent = last.sgv;
+      $('live-bg').className = last.sgv < 70 ? 'text-3xl font-extrabold text-rose-400' : (last.sgv > 180 ? 'text-3xl font-extrabold text-amber-400' : 'text-3xl font-extrabold text-white');
+      $('live-arrow').textContent = directionArrow(last.direction);
+      const delta = prev ? (last.sgv - prev.sgv) : 0;
+      $('live-delta').textContent = (delta >= 0 ? '+' : '') + delta + ' mg/dL';
+      $('live-time').textContent = new Date(last.date).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    if (getCfg('intervals_key')) {
+      $('st-int').textContent = `Intervals: ${state.activities.length} uscite`;
+      $('st-int').className = 'pill bg-emerald-950 border border-emerald-700 text-emerald-300';
+    } else {
+      $('st-int').textContent = 'Intervals: no key';
+    }
+
+    renderAll();
+  } catch (err) {
+    console.error(err);
+    $('st-ns').textContent = 'Nightscout: errore';
+    $('st-ns').className = 'pill bg-rose-950 border border-rose-700 text-rose-300';
+    $('live-delta').textContent = err.message || 'Errore connessione';
+  }
+}
+
+function renderAll() {
+  updateHeaderStats();
+  renderChart();
+  renderStats7d();
+  renderMemories();
+  renderSports();
+  renderMeals();
+  renderEvents();
+}
+
+function setChartHours(h) {
+  state.chartHours = h;
+  [6, 12, 24].forEach(x => {
+    $('ch-' + x).className = (x === h) ? 'btn-primary text-xs px-2 py-1' : 'btn-secondary text-xs px-2 py-1';
+  });
+  renderChart();
+}
+
+function renderChart() {
+  if (typeof Chart === 'undefined') return;
+  const ctx = $('glucoChart').getContext('2d');
+  if (state.chartInstance) state.chartInstance.destroy();
+
+  const now = Date.now();
+  const cutoff = now - state.chartHours * 3600000;
+  const sgvPts = state.sgv.filter(e => e.date >= cutoff).map(e => ({ x: e.date, y: e.sgv }));
+
+  const bolusPts = [];
+  const basalPts = [];
+  for (const t of state.treatments) {
+    const ts = new Date(t.created_at || t.date).getTime();
+    if (!ts || ts < cutoff - 3600000) continue;
+    if (ts >= cutoff && parseFloat(t.insulin || 0) > 0) {
+      bolusPts.push({ x: ts, y: parseFloat(t.insulin) });
+    }
+    if (isBasalEvent(t)) {
+      basalPts.push({ x: Math.max(ts, cutoff), y: getBasalRate(t) });
+    }
+  }
+  basalPts.sort((a, b) => a.x - b.x);
+  if (basalPts.length > 0) {
+    basalPts.push({ x: now, y: basalPts[basalPts.length - 1].y });
+  }
+
+  state.chartInstance = new Chart(ctx, {
+    data: {
+      datasets: [
+        {
+          type: 'line',
+          label: 'CGM (mg/dL)',
+          data: sgvPts,
+          borderColor: '#f8fafc',
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.25,
+          yAxisID: 'y'
+        },
+        {
+          type: 'bar',
+          label: 'Boli (U)',
+          data: bolusPts,
+          backgroundColor: 'rgba(16, 185, 129, 0.85)',
+          barThickness: 6,
+          yAxisID: 'y1'
+        },
+        {
+          type: 'line',
+          label: 'Basale (U/h)',
+          data: basalPts,
+          borderColor: 'rgba(56, 189, 248, 0.85)',
+          backgroundColor: 'rgba(56, 189, 248, 0.22)',
+          borderWidth: 1.5,
+          fill: true,
+          stepped: true,
+          pointRadius: 0,
+          yAxisID: 'y2'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          type: 'linear',
+          min: cutoff,
+          max: now,
+          grid: { color: 'rgba(148, 163, 184, 0.08)' },
+          ticks: {
+            color: '#94a3b8',
+            maxTicksLimit: 7,
+            callback: (val) => new Date(val).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+          }
+        },
+        y: {
+          min: 40,
+          max: 300,
+          grid: { color: 'rgba(148, 163, 184, 0.1)' },
+          ticks: { color: '#cbd5e1' }
+        },
+        y1: {
+          position: 'right',
+          min: 0,
+          max: 8,
+          grid: { display: false },
+          ticks: { color: '#10b981' }
+        },
+        y2: {
+          display: false,
+          min: 0,
+          max: 3
+        }
+      }
+    }
+  });
+}
+
+function renderStats7d() {
+  if (!state.sgv.length) return;
+  const vals = state.sgv.map(e => e.sgv);
+  const n = vals.length;
+  const mean = vals.reduce((a, b) => a + b, 0) / n;
+  const sd = Math.sqrt(vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / n);
+  const cv = (sd / mean) * 100;
+  const gmi = 3.31 + (0.02392 * mean);
+
+  const low = (vals.filter(v => v < 70).length / n) * 100;
+  const tir = (vals.filter(v => v >= 70 && v <= 180).length / n) * 100;
+  const titr = (vals.filter(v => v >= 70 && v <= 140).length / n) * 100;
+  const high = (vals.filter(v => v > 180).length / n) * 100;
+
+  $('stat-mean').textContent = Math.round(mean) + ' mg/dL';
+  $('stat-gmi').textContent = gmi.toFixed(1) + '%';
+  $('stat-cv').textContent = cv.toFixed(1) + '%';
+
+  $('stat-low').textContent = low.toFixed(1) + '%';
+  $('stat-tir').textContent = tir.toFixed(1) + '%';
+  $('stat-titr').textContent = titr.toFixed(1) + '%';
+  $('stat-high').textContent = high.toFixed(1) + '%';
+
+  $('bar-low').style.width = low + '%';
+  $('bar-tir').style.width = tir + '%';
+  $('bar-high').style.width = high + '%';
+
+  const spanDays = Math.max(1, (state.sgv[n - 1].date - state.sgv[0].date) / 86400000);
+  let totalBolus = 0;
+  let totalBasal = 0;
+  let totalCarbs = 0;
+
+  for (const t of state.treatments) {
+    totalBolus += parseFloat(t.insulin || 0);
+    totalCarbs += parseFloat(t.carbs || 0);
+    if (isBasalEvent(t)) {
+      const dur = Math.min(parseFloat(t.duration || 5), 60);
+      totalBasal += (getBasalRate(t) * dur) / 60;
+    }
+  }
+
+  const bolusDay = totalBolus / spanDays;
+  const basalDay = totalBasal / spanDays;
+  const tdd = bolusDay + basalDay;
+  const carbsDay = totalCarbs / spanDays;
+  const icRatio = bolusDay > 0 ? Math.round(carbsDay / bolusDay) : '--';
+
+  $('stat-tdd').textContent = tdd.toFixed(1) + ' U/die';
+  $('stat-basal').textContent = basalDay.toFixed(1) + ' U/die';
+  $('stat-bolus').textContent = bolusDay.toFixed(1) + ' U/die';
+  $('stat-cho').textContent = `${Math.round(carbsDay)}g • 1:${icRatio}`;
+}
+
+function renderSports() {
+  if (!state.activities.length) {
+    $('sport-bars').innerHTML = '<div class="text-slate-500">Nessuna attività trovata negli ultimi 30 giorni.</div>';
+    $('sport-playbook').innerHTML = '<div class="text-slate-500">Collega Intervals.icu nelle impostazioni per il playbook sportivo.</div>';
+    return;
+  }
+
+  const recent = state.activities.slice(0, 6);
+  $('sport-bars').innerHTML = recent.map(a => {
+    const start = new Date(a.start_date_local || a.start_date).getTime();
+    const durH = Math.max(0.25, (a.moving_time || 3600) / 3600);
+    const end = start + durH * 3600000;
+
+    const actCarbs = state.treatments
+      .filter(t => {
+        const ts = new Date(t.created_at || t.date).getTime();
+        return ts >= start - 1800000 && ts <= end && parseFloat(t.carbs || 0) > 0 && parseFloat(t.insulin || 0) === 0;
+      })
+      .reduce((s, t) => s + parseFloat(t.carbs || 0), 0);
+
+    const actSgv = state.sgv.filter(e => e.date >= start && e.date <= end).map(e => e.sgv);
+    const minBg = actSgv.length ? Math.min(...actSgv) : '--';
+    const gPerH = Math.round(actCarbs / durH);
+
+    return `
+      <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2.5 flex items-center justify-between">
+        <div>
+          <div class="font-bold text-white">${a.name || a.type} <span class="text-slate-400 font-normal">(${new Date(start).toLocaleDateString('it-IT')})</span></div>
+          <div class="text-slate-400">Durata: ${durH.toFixed(1)}h • CHO senza bolo: <b class="text-sky-300">${actCarbs}g (${gPerH} g/h)</b></div>
+        </div>
+        <div class="text-right">
+          <div class="text-slate-400">Min CGM</div>
+          <div class="font-bold ${minBg !== '--' && minBg < 75 ? 'text-rose-400' : 'text-emerald-400'}">${minBg} mg/dL</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  $('sport-playbook').innerHTML = `
+    <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2.5">
+      • <b>Endurance (Corsa / Bici &gt;60m):</b> attiva Ease-off 60–90 min prima; target fueling 30–60g CHO/ora senza bolo se CGM &lt;140 mg/dL.<br/>
+      • <b>Pesi / HIIT:</b> possibile picco adrenergico post-allenamento; evita correzioni aggressive nella prima ora.
+    </div>
+  `;
+}
+
+function renderMeals() {
+  const meals = state.treatments.filter(t => parseFloat(t.carbs || 0) >= 20).slice(0, 8);
+  if (!meals.length) {
+    $('meal-diagnosis').innerHTML = '<div class="text-slate-500">Nessun pasto ≥20g rilevato negli ultimi 7 giorni.</div>';
+    return;
+  }
+
+  $('meal-diagnosis').innerHTML = meals.map(m => {
+    const ts = new Date(m.created_at || m.date).getTime();
+    const carbs = parseFloat(m.carbs || 0);
+    const bolus = parseFloat(m.insulin || 0);
+    const postSgv = state.sgv.filter(e => e.date >= ts && e.date <= ts + 3 * 3600000).map(e => e.sgv);
+    const peak = postSgv.length ? Math.max(...postSgv) : '--';
+    const minPost = postSgv.length ? Math.min(...postSgv) : '--';
+    const isHeavy = carbs > 85;
+
+    return `
+      <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2.5 flex items-center justify-between">
+        <div>
+          <div class="font-bold text-white">${carbs}g CHO • ${bolus.toFixed(1)}U <span class="text-slate-400 font-normal">(${new Date(ts).toLocaleString('it-IT', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })})</span></div>
+          <div class="text-slate-400">${isHeavy ? '<span class="text-amber-400 font-semibold">Pasto &gt;85g (coda lenta)</span> • ' : ''}Picco 3h: <b>${peak}</b> • Min 3h: <b>${minPost}</b></div>
+        </div>
+        <div class="text-xs font-bold ${peak !== '--' && peak > 180 ? 'text-amber-400' : 'text-emerald-400'}">
+          ${peak !== '--' ? (peak <= 180 ? 'OK' : '+Picco') : '--'}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderEvents() {
+  const ex = new Set(getExcluded());
+  const items = state.treatments
+    .filter(t => parseFloat(t.carbs || 0) > 0 || parseFloat(t.insulin || 0) >= 0.3)
+    .slice(0, 30);
+
+  if (!items.length) {
+    $('event-list').innerHTML = '<div class="text-slate-500">Nessun evento rilevato.</div>';
+    return;
+  }
+
+  $('event-list').innerHTML = items.map(t => {
+    const ts = new Date(t.created_at || t.date).getTime();
+    const isEx = ex.has(ts);
+    const c = parseFloat(t.carbs || 0);
+    const i = parseFloat(t.insulin || 0);
+    const label = c > 0 && i > 0 ? `Pasto: ${c}g CHO + ${i.toFixed(2)}U` : (c > 0 ? `CHO / Rettifica: ${c}g` : `Bolo / Auto-bolus: ${i.toFixed(2)}U`);
+
+    return `
+      <div class="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-lg p-2 ${isEx ? 'opacity-40' : ''}">
+        <div>
+          <span class="text-slate-400">${new Date(ts).toLocaleString('it-IT', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</span> —
+          <b class="text-white">${label}</b>
+        </div>
+        <button onclick="toggleExclude(${ts})" class="text-xs underline text-slate-400">${isEx ? 'Includi' : 'Escludi'}</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function buildContextSummary() {
+  const last = state.sgv[state.sgv.length - 1];
+  const iob = getIobDetails();
+  const mems = getMemories().map(m => `- [${m.date}] ${m.text}`).join('\n');
+  const recentTreats = state.treatments
+    .filter(t => parseFloat(t.carbs || 0) > 0 || parseFloat(t.insulin || 0) >= 0.2)
+    .slice(0, 15)
+    .map(t => `${new Date(t.created_at || t.date).toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'})}: ${t.carbs || 0}g CHO, ${t.insulin || 0}U (${t.eventType})`)
+    .join('\n');
+
+  return `DATI LIVE PAZIENTE (CamAPS FX + xDrip+ + Garmin):
+- Glicemia attuale: ${last ? last.sgv + ' mg/dL ' + directionArrow(last.direction) : 'N/D'}
+- IOB stimata: ${iob.total}U (${iob.bolusOnly}U boli + ${iob.tempBasal}U basale netta)
+- Statistiche 7gg: Media ${$('stat-mean').textContent}, GMI ${$('stat-gmi').textContent}, CV ${$('stat-cv').textContent}, TIR ${$('stat-tir').textContent}, TITR ${$('stat-titr').textContent}, TDD ${$('stat-tdd').textContent}
+- Ultime azioni insulina/CHO:\n${recentTreats || 'Nessuna'}
+- Memoria utente:\n${mems || 'Nessuna'}`;
+}
+
+function copyAiReport() {
+  navigator.clipboard.writeText(buildContextSummary());
+  alert('Report copiato negli appunti!');
+}
+
+function setMode(m) {
+  state.mode = m;
+  $('tab-diabetes').className = m === 'diabetes' ? 'btn-primary text-xs' : 'btn-secondary text-xs';
+  $('tab-health').className = m === 'health' ? 'btn-primary text-xs' : 'btn-secondary text-xs';
+}
+
+function handleImageUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    state.pendingImage = reader.result.split(',')[1];
+    $('img-badge').classList.remove('hidden');
+  };
+  reader.readAsDataURL(file);
+}
+
+function startVoiceInput() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return alert('Riconoscimento vocale non supportato su questo browser.');
+  const rec = new SR();
+  rec.lang = 'it-IT';
+  rec.onresult = (e) => { $('chat-input').value = e.results[0][0].transcript; };
+  rec.start();
+}
+
+function clearChat() {
+  localStorage.removeItem('gai_chat');
+  $('chat-box').innerHTML = '';
+}
+
+function appendChatBubble(role, text) {
+  const div = document.createElement('div');
+  div.className = role === 'user' ? 'chat-user text-sm text-white' : 'chat-ai text-sm text-slate-200 whitespace-pre-line';
+  div.textContent = text;
+  $('chat-box').appendChild(div);
+  $('chat-box').scrollTop = $('chat-box').scrollHeight;
+}
+
+async function sendChat() {
+  const input = $('chat-input');
+  const msg = input.value.trim();
+  if (!msg && !state.pendingImage) return;
+
+  const key = getCfg('gemini_key');
+  if (!key) return alert('Inserisci prima la tua Google Gemini API Key nelle Impostazioni in basso.');
+
+  appendChatBubble('user', msg || '[Immagine inviata]');
+  input.value = '';
+
+  const lower = msg.toLowerCase();
+  if (lower.includes('set') || lower.includes('cannula') || lower.includes('stress') || lower.includes('ricorda')) {
+    addMemory(msg);
+  }
+
+  const parts = [{
+    text: `Sei un coach clinico e sportivo esperto di diabete tipo 1 con sistema CamAPS FX, fisiologia endurance e salute. Rispondi in italiano in modo diretto, pratico e conciso.\n\n${buildContextSummary()}\n\nDomanda utente: ${msg}`
+  }];
+
+  if (state.pendingImage) {
+    parts.push({ inline_data: { mime_type: 'image/jpeg', data: state.pendingImage } });
+    state.pendingImage = null;
+    $('img-badge').classList.add('hidden');
+  }
+
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts }] })
+    });
+    const data = await res.json();
+    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Nessuna risposta da Gemini.';
+    appendChatBubble('ai', reply);
+  } catch (err) {
+    appendChatBubble('ai', 'Errore chiamata Gemini: ' + err.message);
+  }
+}
+
+async function sendTestPush() {
+  const topic = getCfg('ntfy_topic');
+  if (!topic) return alert('Inserisci un topic ntfy.sh');
+  await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+    method: 'POST',
+    body: 'Test GlucoAI Coach 360° attivo!'
+  });
+  alert('Notifica inviata su ntfy.sh/' + topic);
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(localStorage, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `glucoai-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  loadConfigUI();
+  renderMemories();
+  syncAll();
+  setInterval(syncAll, 120000);
+});
+</script>
+</body>
+</html>

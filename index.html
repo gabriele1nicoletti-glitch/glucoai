@@ -103,9 +103,6 @@
       font-family: inherit;
     }
     input:focus, textarea:focus, select:focus { outline: none; border-color: var(--cyan); }
-    .chat-log { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
-    .msg-u { align-self: flex-end; background: #172554; border: 1px solid #1e40af; padding: 7px 10px; border-radius: 10px 10px 2px 10px; max-width: 85%; }
-    .msg-a { align-self: flex-start; background: var(--panel-2); border: 1px solid var(--border); padding: 8px 10px; border-radius: 10px 10px 10px 2px; max-width: 92%; }
     .grade {
       display: inline-block; width: 22px; text-align: center; font-weight: 800; border-radius: 5px; padding: 1px 0; font-size: 11px;
     }
@@ -307,20 +304,16 @@
     </div>
   </section>
 
-  <!-- PHASE 2C: TACTICAL RACE ENGINEER AI COACH -->
+  <!-- TELEMETRY EXPORT FOR CHAT ANALYSIS -->
   <section class="card">
     <div class="row">
       <div>
-        <h2>Coach AI • Tactical Race Engineer</h2>
-        <div class="sub">Contesto JSON compatto • Memoria 8 turni + rolling • Output strutturato</div>
+        <h2>Export Telemetria • Context JSON</h2>
+        <div class="sub">Copia lo snapshot compatto (BG, IOB, boss orari, ultimi pasti) da incollare in chat</div>
       </div>
-      <button class="btn" onclick="resetCoachChat()">Reset filo</button>
+      <button class="btn primary" id="btn-copy-json" onclick="copyCoachContext()">Copia JSON</button>
     </div>
-    <div id="coach-chat" class="chat-log"></div>
-    <div class="row" style="margin-top:6px">
-      <textarea id="coach-input" rows="2" placeholder="Chiedi analisi pasto, trend, strategia pre-uscita..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();askCoach();}"></textarea>
-      <button class="btn primary" style="height:48px" onclick="askCoach()">Invia</button>
-    </div>
+    <div id="copy-status" class="sub num" style="margin-top:6px">Pronto per l'export.</div>
   </section>
 
   <!-- SETTINGS & UNIT TESTS -->
@@ -335,7 +328,6 @@
         <div><label class="sub">Intervals Athlete ID</label><input id="cfg-int-id" /></div>
         <div><label class="sub">Intervals API Key</label><input type="password" id="cfg-int-key" /></div>
       </div>
-      <div><label class="sub">Gemini API Key</label><input type="password" id="cfg-gem-key" placeholder="Incolla qui la tua chiave (salvata solo sul telefono)" /></div>
 
       <hr style="border-color:var(--border);width:100%" />
       <div class="sub" style="font-weight:700;color:#fff">PARAMETRI CALCOLATORE BOLO (NESSUN DEFAULT — INSERISCI TU)</div>
@@ -372,16 +364,14 @@ const ENDPOINT_DEFAULTS = {
   ns_url: 'https://34.30.169.26.sslip.io',
   ns_tok: '',
   int_id: 'i663992',
-  int_key: '',
-  gem_key: ''
+  int_key: ''
 };
 
 const STORE = {
   SNAPSHOT: 'ghud_snapshot_v1',
   CFG: 'ghud_cfg_v1',
   MANUAL_MEALS: 'ghud_manual_meals_v1',
-  CALC_LOGS: 'ghud_calc_logs_v1',
-  CHAT: 'ghud_chat_v1'
+  CALC_LOGS: 'ghud_calc_logs_v1'
 };
 
 let appState = {
@@ -406,7 +396,6 @@ function loadCfg() {
     ns_tok: raw.ns_tok ?? ENDPOINT_DEFAULTS.ns_tok,
     int_id: raw.int_id || ENDPOINT_DEFAULTS.int_id,
     int_key: raw.int_key ?? ENDPOINT_DEFAULTS.int_key,
-    gem_key: raw.gem_key ?? ENDPOINT_DEFAULTS.gem_key,
     calc_on: Boolean(raw.calc_on),
     corr_on: Boolean(raw.corr_on),
     icr_colazione: raw.icr_colazione ?? null,
@@ -426,7 +415,6 @@ function populateCfgUI() {
   $('cfg-ns-tok').value = c.ns_tok || '';
   $('cfg-int-id').value = c.int_id || '';
   $('cfg-int-key').value = c.int_key || '';
-  $('cfg-gem-key').value = c.gem_key || '';
   $('cfg-calc-on').checked = c.calc_on;
   $('cfg-corr-on').checked = c.corr_on;
   $('cfg-icr-col').value = c.icr_colazione ?? '';
@@ -452,7 +440,6 @@ function saveSettings() {
     ns_tok: $('cfg-ns-tok').value.trim(),
     int_id: $('cfg-int-id').value.trim(),
     int_key: $('cfg-int-key').value.trim(),
-    gem_key: $('cfg-gem-key').value.trim(),
     calc_on: $('cfg-calc-on').checked,
     corr_on: $('cfg-corr-on').checked,
     icr_colazione: numOrNull($('cfg-icr-col').value),
@@ -1519,53 +1506,17 @@ function logCalcSuggestion() {
 }
 
 /* ==========================================================================
-   PHASE 2C: TACTICAL RACE ENGINEER AI COACH
+   TELEMETRY EXPORT FOR CHAT ANALYSIS
    ========================================================================== */
-function getChatState() {
-  try {
-    return JSON.parse(localStorage.getItem(STORE.CHAT) || '{"summary":"","turns":[]}');
-  } catch {
-    return { summary: '', turns: [] };
-  }
-}
-
-function saveChatState(st) {
-  localStorage.setItem(STORE.CHAT, JSON.stringify(st));
-}
-
-function resetCoachChat() {
-  localStorage.removeItem(STORE.CHAT);
-  renderCoachChat();
-}
-
-function renderCoachChat() {
-  const st = getChatState();
-  $('coach-chat').innerHTML = st.turns.map(t => {
-    if (t.role === 'user') return `<div class="msg-u">${escapeHtml(t.text)}</div>`;
-    const j = t.json;
-    if (!j) return `<div class="msg-a">${escapeHtml(t.text)}</div>`;
-    return `
-      <div class="msg-a">
-        <div><b>Sintesi:</b> ${escapeHtml(j.sintesi || '')}</div>
-        <div style="margin-top:3px"><b>Ipotesi:</b> ${escapeHtml(j.ipotesi || '')}</div>
-        <div style="margin-top:3px;color:var(--cyan)"><b>Da portare al diabetologo:</b> ${escapeHtml(j.da_portare_al_diabetologo || '')}</div>
-      </div>
-    `;
-  }).join('');
-  $('coach-chat').scrollTop = $('coach-chat').scrollHeight;
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
 function buildCompactCoachContext() {
   const now = Date.now();
   const s = appState.normalized;
   const last = s.cgm.length ? s.cgm[s.cgm.length - 1] : null;
   const iob = calcTotalIOB(s.boli, now);
   const cgm7d = s.cgm.filter(p => p.t >= now - 7 * 86400000);
-  const titr7d = cgm7d.length ? Math.round((cgm7d.filter(p => p.mgdl >= 70 && p.mgdl <= 140).length / cgm7d.length) * 100) : null;
+  const titr7d = cgm7d.length
+    ? Math.round((cgm7d.filter(p => p.mgdl >= 70 && p.mgdl <= 140).length / cgm7d.length) * 100)
+    : null;
 
   return {
     bg_attuale: last ? { mgdl: last.mgdl, trend: last.trend, age_min: Math.round((now - last.t) / 60000) } : null,
@@ -1582,63 +1533,21 @@ function buildCompactCoachContext() {
   };
 }
 
-async function askCoach() {
-  const cfg = loadCfg();
-  if (!cfg.gem_key) {
-    alert('Inserisci la Gemini API Key nelle Impostazioni.');
-    return;
-  }
-  const inp = $('coach-input');
-  const userMsg = inp.value.trim();
-  if (!userMsg) return;
-  inp.value = '';
-
-  const chat = getChatState();
-  chat.turns.push({ role: 'user', text: userMsg });
-  if (chat.turns.length > 16) {
-    const dropped = chat.turns.splice(0, 2);
-    chat.summary = (chat.summary + ' | ' + dropped.map(d => d.text || JSON.stringify(d.json)).join(' -> ')).slice(-600);
-  }
-  saveChatState(chat);
-  renderCoachChat();
-
-  const sysPrompt = [
-    'Sei un Tactical Race Engineer metabolico per T1D su CamAPS FX + NovoRapid (onset 10-15 min, picco ~75 min, coda 4.5h; algoritmo modula basale tramite microboli).',
-    'Stile: diretto, numerico, zero fuffa, massimo 6 righe totali.',
-    'REGOLE FERREE: commenta e interpreta i dati ricevuti, NON calcolare mai dosi, NON ricalcolare suggerimenti, NON proporre nuovi valori di ICR, ISF o basale.',
-    'Per pasti >85g analizza pre-bolo, picco/ora, delta, rientro <140, ipo tardiva e formula UNA sola ipotesi fisiologica.',
-    'Le domande aperte terapeutiche vanno messe nel campo da_portare_al_diabetologo.',
-    'Rispondi SOLO in JSON valido con chiavi esatte: {"sintesi":"...","ipotesi":"...","da_portare_al_diabetologo":"..."}'
-  ].join(' ');
-
-  const payloadText = `CONTESTO_JSON:\n${JSON.stringify(buildCompactCoachContext())}\nRIASSUNTO_PRECEDENTE: ${chat.summary || 'nessuno'}\nULTIMI_TURNI:\n${chat.turns.slice(-8).map(t => `${t.role}: ${t.text || JSON.stringify(t.json)}`).join('\n')}`;
-
+async function copyCoachContext() {
+  const jsonStr = JSON.stringify(buildCompactCoachContext(), null, 2);
   try {
-    const res = await fetchTimeout(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cfg.gem_key)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: sysPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: payloadText }] }],
-          generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
-        })
-      },
-      15000
-    );
-    const data = await res.json();
-    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-    let parsed;
-    try { parsed = JSON.parse(rawText); } catch { parsed = { sintesi: rawText, ipotesi: '-', da_portare_al_diabetologo: '-' }; }
-    chat.turns.push({ role: 'ai', json: parsed });
-    saveChatState(chat);
-    renderCoachChat();
-  } catch (err) {
-    chat.turns.push({ role: 'ai', json: { sintesi: 'Errore Gemini: ' + err.message, ipotesi: '-', da_portare_al_diabetologo: '-' } });
-    saveChatState(chat);
-    renderCoachChat();
+    await navigator.clipboard.writeText(jsonStr);
+    $('copy-status').textContent = `Copiato (${jsonStr.length} car.) • Incollalo qui in chat.`;
+    $('copy-status').className = 'sub num c-green';
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = jsonStr;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    $('copy-status').textContent = `Copiato via fallback (${jsonStr.length} car.).`;
+    $('copy-status').className = 'sub num c-green';
   }
 }
 
@@ -1745,7 +1654,6 @@ window.addEventListener('DOMContentLoaded', () => {
   populateCfgUI();
   hydrateFromCache();
   renderAll();
-  renderCoachChat();
   syncAll();
   setInterval(syncAll, 120000);
 });

@@ -3,356 +3,935 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>GlucoAI Coach 360° • CamAPS FX + Garmin</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>GlucoAI HUD • Cockpit Metabolico CamAPS FX</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <style>
-    body { background: #090d16; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    .card { background: #111827; border: 1px solid #1f2937; border-radius: 1rem; padding: 1rem; margin-bottom: 1rem; }
-    .pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.65rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; }
-    .chat-user { background: #1e293b; border: 1px solid #334155; border-radius: 1rem 1rem 0.25rem 1rem; padding: 0.75rem 1rem; margin-left: 12%; }
-    .chat-ai { background: #0f172a; border: 1px solid #1d4ed8; border-radius: 1rem 1rem 1rem 0.25rem; padding: 0.85rem 1rem; margin-right: 4%; line-height: 1.45; }
-    .btn-primary { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; font-weight: 600; border-radius: 0.75rem; padding: 0.6rem 1rem; }
-    .btn-secondary { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; font-weight: 600; border-radius: 0.75rem; padding: 0.55rem 0.9rem; }
-    input, textarea, select { background: #090d16; border: 1px solid #334155; color: #f8fafc; border-radius: 0.65rem; padding: 0.55rem 0.75rem; width: 100%; }
-    input:focus, textarea:focus { outline: none; border-color: #3b82f6; }
+    :root {
+      --bg: #05080f;
+      --panel: #0c1220;
+      --panel-2: #111a2e;
+      --border: #1e2d4a;
+      --text: #e2e8f0;
+      --muted: #8b9bb4;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --cyan: #38bdf8;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      padding: 10px 10px 72px;
+      max-width: 720px;
+      margin-inline: auto;
+    }
+    .num { font-variant-numeric: tabular-nums; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .wrap { flex-wrap: wrap; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+    h1 { margin: 0; font-size: 16px; letter-spacing: 0.02em; color: #fff; }
+    h2 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: #cbd5e1; }
+    .sub { font-size: 11px; color: var(--muted); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .pill.ok { border-color: rgba(16,185,129,.5); color: var(--green); }
+    .pill.warn { border-color: rgba(245,158,11,.5); color: var(--amber); }
+    .pill.err { border-color: rgba(239,68,68,.5); color: var(--red); }
+    .pill.cyan { border-color: rgba(56,189,248,.5); color: var(--cyan); }
+    .btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.primary { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+    .btn:active { opacity: 0.85; }
+    .bar-bg { width: 100%; height: 7px; background: #172033; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; transition: width .2s; }
+    .bg-green { background: var(--green); }
+    .bg-amber { background: var(--amber); }
+    .bg-red { background: var(--red); }
+    .bg-cyan { background: var(--cyan); }
+    .c-green { color: var(--green); }
+    .c-amber { color: var(--amber); }
+    .c-red { color: var(--red); }
+    .c-cyan { color: var(--cyan); }
+    .chart-box { position: relative; height: 210px; width: 100%; margin-top: 6px; }
+    input, textarea, select {
+      width: 100%;
+      background: #060a13;
+      border: 1px solid var(--border);
+      color: #fff;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--cyan); }
+    .chat-log { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+    .msg-u { align-self: flex-end; background: #172554; border: 1px solid #1e40af; padding: 7px 10px; border-radius: 10px 10px 2px 10px; max-width: 85%; }
+    .msg-a { align-self: flex-start; background: var(--panel-2); border: 1px solid var(--border); padding: 8px 10px; border-radius: 10px 10px 10px 2px; max-width: 92%; }
+    .grade {
+      display: inline-block; width: 22px; text-align: center; font-weight: 800; border-radius: 5px; padding: 1px 0; font-size: 11px;
+    }
+    .grade-S { background: rgba(16,185,129,.2); color: var(--green); border: 1px solid var(--green); }
+    .grade-A { background: rgba(56,189,248,.2); color: var(--cyan); border: 1px solid var(--cyan); }
+    .grade-B { background: rgba(245,158,11,.2); color: var(--amber); border: 1px solid var(--amber); }
+    .grade-C { background: rgba(239,68,68,.2); color: var(--red); border: 1px solid var(--red); }
+    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th, td { text-align: left; padding: 5px 4px; border-bottom: 1px solid #162238; }
+    th { color: var(--muted); font-weight: 600; }
   </style>
 </head>
-<body class="max-w-2xl mx-auto p-3 pb-24">
+<body>
 
-  <!-- HEADER & LIVE STATUS -->
+  <!-- TOP TELEMETRY & RPG HUD -->
   <header class="card">
-    <div class="flex items-start justify-between gap-2">
+    <div class="row">
       <div>
-        <h1 class="text-xl font-bold text-white tracking-tight">GlucoAI Coach 360°</h1>
-        <p class="text-xs text-slate-400">CamAPS FX Live (Glooko VM) • Memoria • Endurance &amp; Salute</p>
+        <h1>GLUCOAI HUD <span class="c-cyan">360°</span></h1>
+        <div class="sub">Cockpit Metabolico • CamAPS FX + NovoRapid</div>
       </div>
-      <div class="text-right">
-        <div class="flex items-baseline justify-end gap-1">
-          <span id="live-bg" class="text-3xl font-extrabold text-white">--</span>
-          <span id="live-arrow" class="text-xl font-bold text-slate-400">→</span>
+      <div style="text-align:right">
+        <div class="num" style="font-size:28px;font-weight:800;line-height:1">
+          <span id="live-bg">--</span> <span id="live-trend" style="font-size:18px;color:var(--muted)">→</span>
         </div>
-        <div class="text-xs text-slate-400">
-          <span id="live-delta" class="font-semibold text-slate-300">Connessione...</span> • <span id="live-time">--:--</span>
-        </div>
+        <div class="sub num"><span id="live-delta">--</span> • <span id="live-age">--</span></div>
       </div>
     </div>
 
-    <div class="flex flex-wrap gap-1.5 mt-3">
-      <span id="st-xdrip" class="pill bg-slate-900 border border-slate-700 text-slate-300">xDrip+</span>
-      <span id="st-ns" class="pill bg-slate-900 border border-slate-700 text-slate-300">Nightscout</span>
-      <span id="st-int" class="pill bg-slate-900 border border-slate-700 text-slate-300">Intervals</span>
-      <span class="pill bg-slate-900 border border-slate-700 text-slate-300">IOB Exp: <b id="live-iob" class="text-amber-300">0U (0B + 0Bas)</b></span>
-      <span class="pill bg-slate-900 border border-slate-700 text-slate-300">Fase: <b id="inferred-mode" class="text-sky-300">--</b></span>
+    <div class="row wrap" style="margin-top:8px">
+      <span id="bdg-xdrip" class="pill">xDrip+: --</span>
+      <span id="bdg-ns" class="pill">NS/Glooko: --</span>
+      <span id="bdg-int" class="pill">Intervals: --</span>
+      <span id="bdg-pump" class="pill">Pompa sync --</span>
+      <span id="bdg-micro" class="pill hidden">Microboli non distinti</span>
     </div>
 
-    <div class="flex flex-wrap gap-2 mt-3">
-      <button onclick="copyAiReport()" class="btn-secondary text-xs">Copia Report AI</button>
-      <button onclick="syncAll()" class="btn-secondary text-xs">Aggiorna</button>
-      <button onclick="setMode('diabetes')" id="tab-diabetes" class="btn-primary text-xs">🩸 Diabete &amp; Sport</button>
-      <button onclick="setMode('health')" id="tab-health" class="btn-secondary text-xs">🌿 Salute &amp; Forma</button>
+    <!-- RPG BAR: LEVEL, XP, STREAK -->
+    <div class="grid-3" style="margin-top:10px">
+      <div class="box">
+        <div class="row"><span class="sub">LIVELLO 30G</span><b id="hud-lvl" class="num c-cyan">LVL 1</b></div>
+        <div id="hud-xp-30d" class="num" style="font-weight:700;font-size:14px;margin-top:2px">0 XP</div>
+        <div class="bar-bg" style="margin-top:4px"><div id="bar-lvl" class="bar-fill bg-cyan" style="width:0%"></div></div>
+      </div>
+      <div class="box">
+        <div class="row"><span class="sub">XP OGGI</span><b id="hud-xp-today" class="num c-green">--</b></div>
+        <div id="hud-xp-note" class="sub" style="margin-top:2px">Copertura --%</div>
+        <div class="bar-bg" style="margin-top:4px"><div id="bar-xp-today" class="bar-fill bg-green" style="width:0%"></div></div>
+      </div>
+      <div class="box">
+        <div class="row"><span class="sub">STREAK</span><b id="hud-streak" class="num c-amber">0g</b></div>
+        <div id="hud-shield" class="sub num" style="margin-top:2px">Scudo sett: 1/1</div>
+        <div id="hud-best" class="sub num">Best sett: --</div>
+      </div>
+    </div>
+
+    <!-- SHIELDS (HP) & IOB TANK -->
+    <div class="grid-2" style="margin-top:8px">
+      <div class="box">
+        <div class="row"><span class="sub">SCUDO GLICEMICO (70–140)</span><b id="hp-today-txt" class="num c-green">--%</b></div>
+        <div class="bar-bg" style="margin:4px 0"><div id="hp-today-bar" class="bar-fill bg-green" style="width:0%"></div></div>
+        <div class="row"><span class="sub">Rolling 7 giorni</span><b id="hp-7d-txt" class="num">--%</b></div>
+        <div class="bar-bg" style="margin-top:3px"><div id="hp-7d-bar" class="bar-fill bg-cyan" style="width:0%"></div></div>
+      </div>
+      <div class="box">
+        <div class="row"><span class="sub">SERBATOIO IOB</span><b id="iob-val" class="num c-cyan">-- U</b></div>
+        <div id="iob-split" class="sub num" style="margin-top:2px">Man: --U • Micro: --U</div>
+        <div class="bar-bg" style="margin:4px 0"><div id="iob-bar" class="bar-fill bg-cyan" style="width:0%"></div></div>
+        <div class="sub" style="font-size:10px;color:var(--amber)">stima app, prevale CamAPS (DIA 270m)</div>
+      </div>
+    </div>
+
+    <!-- DAILY MISSIONS -->
+    <div style="margin-top:8px">
+      <div class="row" style="margin-bottom:4px">
+        <span class="sub" style="font-weight:700">MISSIONI DEL GIORNO (+5 XP max cad.)</span>
+        <button class="btn" onclick="syncAll()">Aggiorna</button>
+      </div>
+      <div id="missions-box" class="grid-3"></div>
+    </div>
+
+    <!-- LAST 3 MEAL LAPS -->
+    <div style="margin-top:8px">
+      <div class="sub" style="font-weight:700;margin-bottom:4px">ULTIMI 3 LAP PASTO</div>
+      <div id="laps-box" class="grid-3"></div>
     </div>
   </header>
 
-  <!-- COACH AI CHAT -->
+  <!-- G1: LIVE 24H CHART -->
   <section class="card">
-    <div class="flex items-center justify-between gap-2 mb-2">
+    <div class="row">
       <div>
-        <h2 class="text-base font-bold text-white">Coach AI 360° (Ragionamento &amp; Memoria)</h2>
-        <p class="text-xs text-slate-400">Legge curva 90m, IOB esponenziale, basale CamAPS, Garmin &amp; wellness</p>
+        <h2>G1 • Telemetria Live 24h</h2>
+        <div class="sub">Banda verde: 70–140 • Barre verdi: Boli • Gradini azzurri: Basale reale Glooko</div>
       </div>
-      <button onclick="clearChat()" class="btn-secondary text-xs shrink-0">Nuovo filo</button>
+      <div class="row">
+        <button class="btn" id="btn-h6" onclick="setHours(6)">6h</button>
+        <button class="btn" id="btn-h12" onclick="setHours(12)">12h</button>
+        <button class="btn primary" id="btn-h24" onclick="setHours(24)">24h</button>
+      </div>
     </div>
-
-    <div id="chat-box" class="space-y-3 max-h-96 overflow-y-auto my-3 pr-1"></div>
-
-    <div class="flex items-center gap-2 mb-2">
-      <span id="ai-model-badge" class="text-xs text-emerald-400 font-semibold">Gemini Pro + Memoria</span>
-      <label class="btn-secondary text-xs cursor-pointer py-1 px-2.5">
-        📷 Foto
-        <input type="file" id="img-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
-      </label>
-      <button onclick="startVoiceInput()" class="btn-secondary text-xs py-1 px-2.5" title="Dettatura vocale">🎤</button>
-      <span id="img-badge" class="text-xs text-sky-400 hidden">Immagine allegata ✓</span>
-    </div>
-
-    <div class="flex gap-2">
-      <textarea id="chat-input" rows="2" placeholder="Es: ho mangiato 95g CHO a pranzo ma ho sottostimato i grassi, come gestisco la coda?..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendChat();}"></textarea>
-      <button onclick="sendChat()" id="send-btn" class="btn-primary shrink-0 px-4">Chiedi</button>
-    </div>
+    <div class="chart-box"><canvas id="chart-g1"></canvas></div>
   </section>
 
-  <!-- 24H CHART -->
+  <!-- G2 & G3 CHARTS -->
   <section class="card">
-    <div class="flex items-center justify-between gap-2 mb-2">
+    <div class="row">
       <div>
-        <h2 class="text-base font-bold text-white">Curva Glicemica &amp; Erogazione CamAPS FX</h2>
-        <p class="text-xs text-slate-400">Bianco: CGM • Verde: Boli • Azzurro: Basale • Arancio: Pasti CHO</p>
-      </div>
-      <div class="flex gap-1">
-        <button onclick="setChartHours(6)" id="ch-6" class="btn-secondary text-xs px-2 py-1">6h</button>
-        <button onclick="setChartHours(12)" id="ch-12" class="btn-secondary text-xs px-2 py-1">12h</button>
-        <button onclick="setChartHours(24)" id="ch-24" class="btn-primary text-xs px-2 py-1">24h</button>
+        <h2>G2 • AGP 7 Giorni &amp; Boss Orari</h2>
+        <div class="sub">Mediana + banda 25°–75° (bin 30m, min 10 letture)</div>
       </div>
     </div>
-    <div class="h-64 w-full">
-      <canvas id="glucoChart"></canvas>
-    </div>
+    <div id="boss-badges" class="row wrap" style="margin-top:6px"></div>
+    <div class="chart-box"><canvas id="chart-g2"></canvas></div>
   </section>
 
-  <!-- 7D GLYCEMIC & INSULIN SUMMARY -->
   <section class="card">
-    <h2 class="text-base font-bold text-white">Bilancio Glicemico &amp; Terapia (Ultimi 7 Giorni)</h2>
-    <p class="text-xs text-slate-400 mb-3">Target (70–180), TITR (70–140), variabilità e insulina reale CamAPS FX</p>
-
-    <div class="grid grid-cols-3 gap-2 text-center mb-3">
-      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2">
-        <div class="text-xs text-slate-400">Media</div>
-        <div id="stat-mean" class="text-lg font-bold text-white">--</div>
-      </div>
-      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2">
-        <div class="text-xs text-slate-400">GMI</div>
-        <div id="stat-gmi" class="text-lg font-bold text-sky-300">--%</div>
-      </div>
-      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2">
-        <div class="text-xs text-slate-400">CV</div>
-        <div id="stat-cv" class="text-lg font-bold text-emerald-300">--%</div>
-      </div>
-    </div>
-
-    <div class="space-y-1.5 text-xs mb-4">
-      <div class="flex justify-between">
-        <span class="text-rose-400 font-semibold">■ Bassa (&lt;70): <b id="stat-low">--%</b></span>
-        <span class="text-emerald-400 font-semibold">■ Target (70–180): <b id="stat-tir">--%</b> (Stretto 70–140: <b id="stat-titr">--%</b>)</span>
-        <span class="text-amber-400 font-semibold">■ Alta (&gt;180): <b id="stat-high">--%</b></span>
-      </div>
-      <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden flex">
-        <div id="bar-low" class="bg-rose-500 h-full" style="width: 0%"></div>
-        <div id="bar-tir" class="bg-emerald-500 h-full" style="width: 0%"></div>
-        <div id="bar-high" class="bg-amber-500 h-full" style="width: 0%"></div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-2 gap-2 text-xs">
-      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
-        <div class="text-slate-400">TDD Media (7gg)</div>
-        <div id="stat-tdd" class="text-base font-bold text-white">-- U/die</div>
-      </div>
-      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
-        <div class="text-slate-400">Basale Modulata</div>
-        <div id="stat-basal" class="text-base font-bold text-sky-300">-- U/die</div>
-      </div>
-      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
-        <div class="text-slate-400">Boli (Pasto + Auto)</div>
-        <div id="stat-bolus" class="text-base font-bold text-emerald-300">-- U/die</div>
-      </div>
-      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
-        <div class="text-slate-400">CHO &amp; I:C Reale</div>
-        <div id="stat-cho" class="text-base font-bold text-amber-300">--g • 1:--</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- PERSISTENT MEMORY -->
-  <section class="card">
-    <div class="flex items-center justify-between mb-2">
+    <div class="row">
       <div>
-        <h2 class="text-base font-bold text-white">Memoria Persistente &amp; Contesto Attivo</h2>
-        <p class="text-xs text-slate-400">Note salvate dalla chat o estratte automaticamente dall'AI</p>
+        <h2>G3 • Bilancio 7 Giorni (Insulina vs CHO)</h2>
+        <div class="sub">Barre impilate: Basale + Boli (U/die) • Linea: CHO (g/die)</div>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="promptAddMemory()" class="btn-secondary text-xs py-1 px-2">+ Nota</button>
-        <span id="mem-count" class="pill bg-slate-900 border border-slate-700 text-sky-300">0 voci</span>
-      </div>
+      <div id="stats-7d-summary" class="sub num" style="text-align:right">--</div>
     </div>
-    <div id="mem-list" class="space-y-2 text-xs text-slate-300"></div>
+    <div class="chart-box"><canvas id="chart-g3"></canvas></div>
   </section>
 
-  <!-- SPORTS FUELING & PLAYBOOK -->
-  <section class="card">
-    <h2 class="text-base font-bold text-white">Ultime Uscite Sportive • Carburante &amp; Recupero</h2>
-    <p class="text-xs text-slate-400 mb-3">Uscite Garmin da Intervals.icu: CHO/ora senza bolo, carico e CGM minima</p>
-    <div id="sport-bars" class="space-y-2 text-xs text-slate-300">Caricamento uscite da Intervals.icu...</div>
-  </section>
-
-  <section class="card">
-    <h2 class="text-base font-bold text-white">Playbook Corsa, Ciclismo &amp; Forza</h2>
-    <p class="text-xs text-slate-400 mb-2">Finestra: ultimi 30 giorni • Correlazione carico / sensibilità insulinica</p>
-    <div id="sport-playbook" class="space-y-2 text-xs text-slate-300">Elaborazione uscite...</div>
-  </section>
-
-  <!-- MEAL DIAGNOSIS -->
-  <section class="card">
-    <h2 class="text-base font-bold text-white">Diagnosi Pasti &amp; Coda Tardiva (0–4.5h)</h2>
-    <p class="text-xs text-slate-400 mb-2">Analizza picco iniziale (0–2.5h), coda (2.5–4.5h) e non-linearità &gt;85g CHO</p>
-    <div id="meal-diagnosis" class="space-y-2 text-xs text-slate-300">Elaborazione pasti...</div>
-  </section>
-
-  <!-- EVENT HISTORY -->
-  <section class="card">
-    <div class="flex items-center justify-between mb-2">
+  <!-- PHASE 2B: DETERMINISTIC BOLUS CALCULATOR -->
+  <section id="calc-section" class="card hidden">
+    <div class="row">
       <div>
-        <h2 class="text-base font-bold text-white">Storico Eventi (Nightscout + Garmin)</h2>
-        <p class="text-xs text-slate-400">Escludi finestre anomale dal calcolo statistico</p>
+        <h2>Calcolatore Bolo Pasto (Deterministico)</h2>
+        <div class="sub">Riferimento: CamAPS • Esclude microboli automatici</div>
       </div>
-      <button onclick="resetExcluded()" class="btn-secondary text-xs">Reset cache</button>
+      <span id="calc-prebolus" class="pill cyan">Pre-bolo: --</span>
     </div>
-    <div id="event-list" class="space-y-2 max-h-80 overflow-y-auto text-xs">Caricamento eventi...</div>
-  </section>
-
-  <!-- SETTINGS -->
-  <details class="card">
-    <summary class="font-bold text-white cursor-pointer">Impostazioni AI (Gemini Key), Notifiche Push &amp; API</summary>
-    <div class="space-y-3 mt-3 text-xs">
+    <div class="grid-3" style="margin-top:8px">
       <div>
-        <label class="block text-slate-400 mb-1">Google Gemini API Key (aistudio.google.com)</label>
-        <input type="password" id="cfg-gemini" placeholder="AIzaSy..." />
+        <label class="sub">CHO (g)</label>
+        <input type="number" id="calc-cho" placeholder="es. 65" oninput="runCalcUI()" />
       </div>
       <div>
-        <label class="block text-slate-400 mb-1">Modello AI preferito</label>
-        <select id="cfg-model">
-          <option value="gemini-2.5-pro">Gemini 2.5 Pro (Ragionamento clinico massimo)</option>
-          <option value="gemini-2.5-flash">Gemini 2.5 Flash (Ultra veloce)</option>
+        <label class="sub">Fascia</label>
+        <select id="calc-slot" onchange="runCalcUI()">
+          <option value="colazione">Colazione</option>
+          <option value="pranzo">Pranzo</option>
+          <option value="cena">Cena</option>
+          <option value="notte">Notte</option>
         </select>
       </div>
+      <div style="display:flex;align-items:flex-end">
+        <button class="btn primary" style="width:100%" onclick="logCalcSuggestion()">Registra suggerito</button>
+      </div>
+    </div>
+    <div id="calc-output" class="box num" style="margin-top:8px;font-weight:700">Inserisci i grammi di CHO.</div>
+    <div id="calc-guard" class="sub" style="margin-top:4px;color:var(--amber)"></div>
+    <div id="calc-compare" class="sub num" style="margin-top:6px"></div>
+  </section>
+
+  <!-- PHASE 2A: MEAL LOG & BAND EVIDENCE -->
+  <section class="card">
+    <div class="row">
       <div>
-        <label class="block text-slate-400 mb-1">Canale Notifiche Push su Cellulare (ntfy.sh)</label>
-        <div class="flex gap-2">
-          <input type="text" id="cfg-ntfy" placeholder="glucoai-gabriele-84729" />
-          <button onclick="sendTestPush()" class="btn-secondary shrink-0">Invia Notifica Test</button>
-        </div>
+        <h2>Log Pasti &amp; Analisi &gt;85g (Finestra 4.5h)</h2>
+        <div class="sub">Rilevamento automatico + correzione manuale • Evidenze 21gg (solo n ≥ 5)</div>
       </div>
+      <button class="btn" onclick="openManualMeal()">+ Modifica / Aggiungi</button>
+    </div>
+
+    <div id="manual-meal-form" class="box hidden" style="margin-top:8px">
+      <div class="grid-4">
+        <input type="datetime-local" id="mm-time" />
+        <input type="number" id="mm-cho" placeholder="CHO g" />
+        <input type="number" step="0.1" id="mm-bolus" placeholder="Bolo U" />
+        <button class="btn primary" onclick="saveManualMeal()">Salva</button>
+      </div>
+    </div>
+
+    <div id="band-evidence" class="grid-2" style="margin-top:8px"></div>
+    <div style="overflow-x:auto;margin-top:8px">
+      <table>
+        <thead>
+          <tr>
+            <th>Ora</th>
+            <th>Fascia</th>
+            <th>CHO</th>
+            <th>PreB</th>
+            <th>Bolo</th>
+            <th>Pre→Picco</th>
+            <th>Δ</th>
+            <th>&lt;140</th>
+            <th>Ipo3-4.5h</th>
+            <th>Lap</th>
+          </tr>
+        </thead>
+        <tbody id="meals-tbody" class="num"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PHASE 2C: TACTICAL RACE ENGINEER AI COACH -->
+  <section class="card">
+    <div class="row">
       <div>
-        <label class="block text-slate-400 mb-1">Nightscout URL</label>
-        <input type="text" id="cfg-ns-base" placeholder="https://34.30.169.26.sslip.io" />
+        <h2>Coach AI • Tactical Race Engineer</h2>
+        <div class="sub">Contesto JSON compatto • Memoria 8 turni + rolling • Output strutturato</div>
       </div>
-      <div>
-        <label class="block text-slate-400 mb-1">Nightscout Token (opz.)</label>
-        <input type="password" id="cfg-ns-token" placeholder="Lascia vuoto se lettura pubblica" />
+      <button class="btn" onclick="resetCoachChat()">Reset filo</button>
+    </div>
+    <div id="coach-chat" class="chat-log"></div>
+    <div class="row" style="margin-top:6px">
+      <textarea id="coach-input" rows="2" placeholder="Chiedi analisi pasto, trend, strategia pre-uscita..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();askCoach();}"></textarea>
+      <button class="btn primary" style="height:48px" onclick="askCoach()">Invia</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS & UNIT TESTS -->
+  <details class="card">
+    <summary style="cursor:pointer;font-weight:700">Impostazioni API, Parametri Calcolatore &amp; Test Unitari</summary>
+    <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+      <div class="grid-2">
+        <div><label class="sub">Nightscout URL</label><input id="cfg-ns-url" /></div>
+        <div><label class="sub">Nightscout Token (opz.)</label><input type="password" id="cfg-ns-tok" /></div>
       </div>
-      <div class="grid grid-cols-2 gap-2">
-        <div>
-          <label class="block text-slate-400 mb-1">Intervals.icu Athlete ID</label>
-          <input type="text" id="cfg-int-id" placeholder="i663992" />
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">Intervals.icu API Key</label>
-          <input type="password" id="cfg-int-key" placeholder="API Key..." />
-        </div>
+      <div class="grid-2">
+        <div><label class="sub">Intervals Athlete ID</label><input id="cfg-int-id" /></div>
+        <div><label class="sub">Intervals API Key</label><input type="password" id="cfg-int-key" /></div>
       </div>
-      <div class="flex gap-2 pt-2">
-        <button onclick="saveConfig()" class="btn-primary">Salva Configurazione</button>
-        <button onclick="exportBackup()" class="btn-secondary">Esporta Backup JSON</button>
+      <div><label class="sub">Gemini API Key</label><input type="password" id="cfg-gem-key" placeholder="AIzaSy..." /></div>
+
+      <hr style="border-color:var(--border);width:100%" />
+      <div class="sub" style="font-weight:700;color:#fff">PARAMETRI CALCOLATORE BOLO (NESSUN DEFAULT — INSERISCI TU)</div>
+      <div class="grid-2">
+        <label class="row box"><span>Interruttore Calcolatore</span><input type="checkbox" id="cfg-calc-on" style="width:auto" /></label>
+        <label class="row box"><span>Includi Correzione BG</span><input type="checkbox" id="cfg-corr-on" style="width:auto" /></label>
+      </div>
+      <div class="grid-4">
+        <div><label class="sub">ICR Colazione</label><input type="number" step="0.5" id="cfg-icr-col" /></div>
+        <div><label class="sub">ICR Pranzo</label><input type="number" step="0.5" id="cfg-icr-pra" /></div>
+        <div><label class="sub">ICR Cena</label><input type="number" step="0.5" id="cfg-icr-cen" /></div>
+        <div><label class="sub">ICR Notte</label><input type="number" step="0.5" id="cfg-icr-not" /></div>
+      </div>
+      <div class="grid-4">
+        <div><label class="sub">ISF (mg/dL/U)</label><input type="number" id="cfg-isf" /></div>
+        <div><label class="sub">Target (mg/dL)</label><input type="number" id="cfg-target" /></div>
+        <div><label class="sub">Bolo Max (U)</label><input type="number" step="0.5" id="cfg-maxb" /></div>
+        <div><label class="sub">Passo Pompa (U)</label><input type="number" step="0.05" id="cfg-step" /></div>
+      </div>
+
+      <div class="row wrap" style="margin-top:4px">
+        <button class="btn primary" onclick="saveSettings()">Salva Impostazioni</button>
+        <button class="btn" onclick="runUnitTests()">Esegui test</button>
+        <span id="test-status" class="sub num"></span>
       </div>
     </div>
   </details>
 
 <script>
-const DEFAULTS = {
-  gemini_key: '',
-  gemini_model: 'gemini-2.5-pro',
-  ntfy_topic: 'glucoai-gabriele-84729',
-  ns_base: 'https://34.30.169.26.sslip.io',
-  ns_token: '',
-  intervals_id: 'i663992',
-  intervals_key: ''
+/* ==========================================================================
+   DEFAULTS & STORAGE KEYS
+   ========================================================================== */
+const ENDPOINT_DEFAULTS = {
+  ns_url: 'https://34.30.169.26.sslip.io',
+  ns_tok: '',
+  int_id: 'i663992',
+  int_key: '',
+  gem_key: ''
 };
 
-let state = {
-  sgv: [],
-  treatments: [],
-  activities: [],
-  wellness: [],
-  chatHistory: [],
-  chartHours: 24,
-  mode: 'diabetes',
-  pendingImage: null,
-  chartInstance: null
+const STORE = {
+  SNAPSHOT: 'ghud_snapshot_v1',
+  CFG: 'ghud_cfg_v1',
+  MANUAL_MEALS: 'ghud_manual_meals_v1',
+  CALC_LOGS: 'ghud_calc_logs_v1',
+  CHAT: 'ghud_chat_v1',
+  SHIELD_WEEK: 'ghud_shield_week_v1'
+};
+
+let appState = {
+  normalized: { cgm: [], boli: [], basale: [], cho: [], attivita: [], lastPumpSync: null },
+  sources: { xdrip: 'offline', ns: 'offline', intervals: 'offline' },
+  hours: 24,
+  charts: { g1: null, g2: null, g3: null },
+  lastMealsAnalyzed: [],
+  lastCalcResult: null,
+  lastBossSlots: []
 };
 
 const $ = (id) => document.getElementById(id);
 
-function getCfg(key) {
-  const v = localStorage.getItem('gai_' + key);
-  return (v !== null && v !== '') ? v : (DEFAULTS[key] || '');
+function loadCfg() {
+  let raw = {};
+  try { raw = JSON.parse(localStorage.getItem(STORE.CFG) || '{}'); } catch {}
+  return {
+    ns_url: raw.ns_url ?? ENDPOINT_DEFAULTS.ns_url,
+    ns_tok: raw.ns_tok ?? ENDPOINT_DEFAULTS.ns_tok,
+    int_id: raw.int_id ?? ENDPOINT_DEFAULTS.int_id,
+    int_key: raw.int_key ?? ENDPOINT_DEFAULTS.int_key,
+    gem_key: raw.gem_key ?? ENDPOINT_DEFAULTS.gem_key,
+    calc_on: Boolean(raw.calc_on),
+    corr_on: Boolean(raw.corr_on),
+    icr_colazione: raw.icr_colazione ?? null,
+    icr_pranzo: raw.icr_pranzo ?? null,
+    icr_cena: raw.icr_cena ?? null,
+    icr_notte: raw.icr_notte ?? null,
+    isf: raw.isf ?? null,
+    target: raw.target ?? null,
+    max_bolus: raw.max_bolus ?? null,
+    step: raw.step ?? null
+  };
 }
 
-function loadConfigUI() {
-  $('cfg-gemini').value = getCfg('gemini_key');
-  $('cfg-model').value = getCfg('gemini_model');
-  $('cfg-ntfy').value = getCfg('ntfy_topic');
-  $('cfg-ns-base').value = getCfg('ns_base');
-  $('cfg-ns-token').value = getCfg('ns_token');
-  $('cfg-int-id').value = getCfg('intervals_id');
-  $('cfg-int-key').value = getCfg('intervals_key');
-  $('ai-model-badge').textContent = getCfg('gemini_model').includes('pro') ? 'Gemini 2.5 Pro + Memoria' : 'Gemini 2.5 Flash + Memoria';
+function populateCfgUI() {
+  const c = loadCfg();
+  $('cfg-ns-url').value = c.ns_url || '';
+  $('cfg-ns-tok').value = c.ns_tok || '';
+  $('cfg-int-id').value = c.int_id || '';
+  $('cfg-int-key').value = c.int_key || '';
+  $('cfg-gem-key').value = c.gem_key || '';
+  $('cfg-calc-on').checked = c.calc_on;
+  $('cfg-corr-on').checked = c.corr_on;
+  $('cfg-icr-col').value = c.icr_colazione ?? '';
+  $('cfg-icr-pra').value = c.icr_pranzo ?? '';
+  $('cfg-icr-cen').value = c.icr_cena ?? '';
+  $('cfg-icr-not').value = c.icr_notte ?? '';
+  $('cfg-isf').value = c.isf ?? '';
+  $('cfg-target').value = c.target ?? '';
+  $('cfg-maxb').value = c.max_bolus ?? '';
+  $('cfg-step').value = c.step ?? '';
 }
 
-function saveConfig() {
-  localStorage.setItem('gai_gemini_key', $('cfg-gemini').value.trim());
-  localStorage.setItem('gai_gemini_model', $('cfg-model').value);
-  localStorage.setItem('gai_ntfy_topic', $('cfg-ntfy').value.trim());
-  localStorage.setItem('gai_ns_base', $('cfg-ns-base').value.trim());
-  localStorage.setItem('gai_ns_token', $('cfg-ns-token').value.trim());
-  localStorage.setItem('gai_intervals_id', $('cfg-int-id').value.trim());
-  localStorage.setItem('gai_intervals_key', $('cfg-int-key').value.trim());
-  loadConfigUI();
-  alert('Configurazione salvata!');
-  syncAll();
+function numOrNull(v) {
+  if (v === '' || v === null || v === undefined) return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-function getMemories() {
-  try { return JSON.parse(localStorage.getItem('gai_memories') || '[]'); } catch { return []; }
-}
-function addMemory(text) {
-  const clean = text.trim();
-  if (!clean) return;
-  const arr = getMemories();
-  if (arr.some(m => m.text.toLowerCase() === clean.toLowerCase())) return;
-  arr.unshift({ date: new Date().toLocaleDateString('it-IT'), text: clean });
-  localStorage.setItem('gai_memories', JSON.stringify(arr.slice(0, 30)));
-  renderMemories();
-}
-function promptAddMemory() {
-  const txt = prompt('Inserisci una nota contestuale per l\'AI (es. "Set nuovo alle 14:00", "In viaggio / fuso orario", "Carico gambe pesante"):');
-  if (txt) addMemory(txt);
-}
-function removeMemory(idx) {
-  const arr = getMemories();
-  arr.splice(idx, 1);
-  localStorage.setItem('gai_memories', JSON.stringify(arr));
-  renderMemories();
-}
-function renderMemories() {
-  const arr = getMemories();
-  $('mem-count').textContent = `${arr.length} voci`;
-  if (!arr.length) {
-    $('mem-list').innerHTML = '<div class="text-slate-500">Nessuna nota salvata ancora. Quando segnali in chat un cambiamento (es. "set nuovo", "stress", "viaggio"), l\'AI lo salva qui automaticamente.</div>';
-    return;
-  }
-  $('mem-list').innerHTML = arr.map((m, i) => `
-    <div class="flex items-start justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-lg p-2">
-      <div><span class="text-sky-400 font-semibold">[${m.date}]</span> ${m.text}</div>
-      <button onclick="removeMemory(${i})" class="text-slate-500 hover:text-rose-400">✕</button>
-    </div>
-  `).join('');
-}
-
-function getExcluded() {
-  try { return JSON.parse(localStorage.getItem('gai_excluded') || '[]'); } catch { return []; }
-}
-function toggleExclude(ts) {
-  const ex = new Set(getExcluded());
-  if (ex.has(ts)) ex.delete(ts); else ex.add(ts);
-  localStorage.setItem('gai_excluded', JSON.stringify([...ex]));
+function saveSettings() {
+  const obj = {
+    ns_url: $('cfg-ns-url').value.trim(),
+    ns_tok: $('cfg-ns-tok').value.trim(),
+    int_id: $('cfg-int-id').value.trim(),
+    int_key: $('cfg-int-key').value.trim(),
+    gem_key: $('cfg-gem-key').value.trim(),
+    calc_on: $('cfg-calc-on').checked,
+    corr_on: $('cfg-corr-on').checked,
+    icr_colazione: numOrNull($('cfg-icr-col').value),
+    icr_pranzo: numOrNull($('cfg-icr-pra').value),
+    icr_cena: numOrNull($('cfg-icr-cen').value),
+    icr_notte: numOrNull($('cfg-icr-not').value),
+    isf: numOrNull($('cfg-isf').value),
+    target: numOrNull($('cfg-target').value),
+    max_bolus: numOrNull($('cfg-maxb').value),
+    step: numOrNull($('cfg-step').value)
+  };
+  localStorage.setItem(STORE.CFG, JSON.stringify(obj));
   renderAll();
-}
-function resetExcluded() {
-  localStorage.removeItem('gai_excluded');
   syncAll();
 }
 
-async function fetchWithTimeout(url, opts = {}, ms = 12000) {
+/* ==========================================================================
+   PURE FUNCTIONS — PHASE 0: DATA CONTRACT NORMALIZATION
+   ========================================================================== */
+function classifyBolusType(t) {
+  const ev = String(t.eventType || '').toLowerCase();
+  const notes = String(t.notes || t.enteredBy || '').toLowerCase();
+  const u = Number(t.insulin);
+  if (!Number.isFinite(u) || u <= 0) return null;
+  if (ev.includes('micro') || ev.includes('smb') || notes.includes('micro') || notes.includes('auto')) return 'micro';
+  if (ev.includes('meal') || ev.includes('bolus') || Number(t.carbs) > 0 || notes.includes('manual')) {
+    if (u <= 0.35 && !(Number(t.carbs) > 0) && !notes.includes('manual')) return 'micro';
+    return 'manuale';
+  }
+  return null;
+}
+
+function normalizeData(rawSgv, rawTreats, rawActs, manualMeals = []) {
+  const cgm = (Array.isArray(rawSgv) ? rawSgv : [])
+    .map(e => {
+      const t = Number(e.date ?? (e.dateString ? Date.parse(e.dateString) : NaN));
+      const mgdl = Number(e.sgv);
+      if (!Number.isFinite(t) || !Number.isFinite(mgdl) || mgdl <= 20) return null;
+      return { t, mgdl, trend: e.direction || null };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.t - b.t);
+
+  const boli = [];
+  const basale = [];
+  const cho = [];
+  let lastPumpSync = null;
+  let undistinguishedMicro = false;
+
+  for (const tr of (Array.isArray(rawTreats) ? rawTreats : [])) {
+    const t = Number(tr.mills ?? (tr.created_at ? Date.parse(tr.created_at) : (tr.date ? Date.parse(tr.date) : NaN)));
+    if (!Number.isFinite(t)) continue;
+
+    const u = Number(tr.insulin);
+    if (Number.isFinite(u) && u > 0) {
+      const tipo = classifyBolusType(tr);
+      if (!tipo) {
+        undistinguishedMicro = true;
+        boli.push({ t, u, tipo: 'micro' });
+      } else {
+        boli.push({ t, u, tipo });
+      }
+      if (lastPumpSync === null || t > lastPumpSync) lastPumpSync = t;
+    }
+
+    const ev = String(tr.eventType || '').toLowerCase();
+    const rateRaw = tr.rate !== undefined && tr.rate !== null ? tr.rate : tr.absolute;
+    if (rateRaw !== undefined && rateRaw !== null && (ev.includes('basal') || ev.includes('temp'))) {
+      const uh = Number(rateRaw);
+      if (Number.isFinite(uh) && uh >= 0) {
+        basale.push({ t, uh });
+        if (lastPumpSync === null || t > lastPumpSync) lastPumpSync = t;
+      }
+    }
+
+    const g = Number(tr.carbs);
+    if (Number.isFinite(g) && g > 0) {
+      cho.push({ t, g });
+    }
+  }
+
+  for (const mm of manualMeals) {
+    if (Number.isFinite(mm.t) && Number.isFinite(mm.g) && mm.g > 0) cho.push({ t: mm.t, g: mm.g });
+    if (Number.isFinite(mm.t) && Number.isFinite(mm.u) && mm.u > 0) boli.push({ t: mm.t, u: mm.u, tipo: 'manuale' });
+  }
+
+  boli.sort((a, b) => a.t - b.t);
+  basale.sort((a, b) => a.t - b.t);
+  cho.sort((a, b) => a.t - b.t);
+
+  const attivita = (Array.isArray(rawActs) ? rawActs : [])
+    .map(a => {
+      const start = Date.parse(a.start_date || a.start_date_local);
+      const durSec = Number(a.moving_time || a.elapsed_time || 0);
+      if (!Number.isFinite(start) || durSec <= 0) return null;
+      return { start, end: start + durSec * 1000, nome: a.name || a.type || 'Workout' };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.start - b.start);
+
+  return {
+    schema: { cgm, boli, basale, cho, attivita, lastPumpSync },
+    undistinguishedMicro
+  };
+}
+
+function decimatePoints(pts, maxPts = 300) {
+  if (!Array.isArray(pts) || pts.length <= maxPts) return pts;
+  const step = Math.ceil(pts.length / maxPts);
+  const out = [];
+  for (let i = 0; i < pts.length; i += step) out.push(pts[i]);
+  if (out[out.length - 1] !== pts[pts.length - 1]) out.push(pts[pts.length - 1]);
+  return out;
+}
+
+/* ==========================================================================
+   PURE FUNCTIONS — PHASE 1: IOB, XP, STREAK, AGP, LAPS
+   ========================================================================== */
+function calcIOBFraction(tMin) {
+  const td = 270;
+  const tp = 75;
+  if (tMin <= 0) return 1;
+  if (tMin >= td) return 0;
+  const tau = tp * (1 - tp / td) / (1 - 2 * tp / td);
+  const a = 2 * tau / td;
+  const S = 1 / (1 - a + (1 + a) * Math.exp(-td / tau));
+  const frac = 1 - S * (1 - a) * (((tMin * tMin) / (tau * td * (1 - a)) - tMin / tau - 1) * Math.exp(-tMin / tau) + 1);
+  return Math.max(0, Math.min(1, frac));
+}
+
+function calcTotalIOB(boli, nowMs) {
+  let manual = 0;
+  let micro = 0;
+  for (const b of boli) {
+    const dtMin = (nowMs - b.t) / 60000;
+    if (dtMin < 0 || dtMin > 270) continue;
+    const rem = b.u * calcIOBFraction(dtMin);
+    if (b.tipo === 'manuale') manual += rem;
+    else micro += rem;
+  }
+  return { total: manual + micro, manual, micro };
+}
+
+function calcDayXP(dayCgm, expectedReadings = 288) {
+  if (!Array.isArray(dayCgm) || dayCgm.length === 0) {
+    return { xp: null, coverage: 0, titr: null, cv: null, has54: false, lowEpisodes: 0 };
+  }
+  const coverage = Math.min(1, dayCgm.length / expectedReadings);
+  if (coverage < 0.70) {
+    return { xp: null, coverage, titr: null, cv: null, has54: false, lowEpisodes: 0 };
+  }
+
+  const n = dayCgm.length;
+  const vals = dayCgm.map(p => p.mgdl);
+  const mean = vals.reduce((s, v) => s + v, 0) / n;
+  const sd = Math.sqrt(vals.reduce((s, v) => s + (v - mean) ** 2, 0) / n);
+  const cv = mean > 0 ? (sd / mean) * 100 : 0;
+  const titr = (vals.filter(v => v >= 70 && v <= 140).length / n) * 100;
+
+  // 50 pt TITR
+  const ptTitr = (titr / 100) * 50;
+
+  // 30 pt sicurezza
+  const has54 = vals.some(v => v < 54);
+  let lowEpisodes = 0;
+  let epStart = null;
+  for (const p of dayCgm) {
+    if (p.mgdl < 70) {
+      if (epStart === null) epStart = p.t;
+    } else if (epStart !== null) {
+      if ((p.t - epStart) / 60000 > 15) lowEpisodes++;
+      epStart = null;
+    }
+  }
+  if (epStart !== null && (dayCgm[dayCgm.length - 1].t - epStart) / 60000 > 15) lowEpisodes++;
+
+  let ptSafety = 0;
+  if (!has54) {
+    ptSafety = Math.max(0, 30 - lowEpisodes * 10);
+  }
+
+  // 20 pt CV
+  let ptCv = 0;
+  if (cv < 33) ptCv = 20;
+  else if (cv < 45) ptCv = ((45 - cv) / (45 - 33)) * 20;
+
+  const xp = Math.round(Math.max(0, Math.min(100, ptTitr + ptSafety + ptCv)));
+  return { xp, coverage, titr, cv, has54, lowEpisodes };
+}
+
+function getMondayKey(ms) {
+  const d = new Date(ms);
+  const day = d.getUTCDay();
+  const diff = (day === 0 ? -6 : 1) - day;
+  d.setUTCDate(d.getUTCDate() + diff);
+  return d.toISOString().slice(0, 10);
+}
+
+function calcStreakAndSeason(dailyResults, nowMs) {
+  // dailyResults sorted ascending by dayKey
+  let streak = 0;
+  let shieldUsed = false;
+  const curMon = getMondayKey(nowMs);
+  let bestSeason = null;
+
+  for (const d of dailyResults) {
+    if (d.dayKey >= curMon && d.xp !== null) {
+      if (bestSeason === null || d.xp > bestSeason.xp) bestSeason = { dayKey: d.dayKey, xp: d.xp };
+    }
+  }
+
+  for (let i = dailyResults.length - 1; i >= 0; i--) {
+    const d = dailyResults[i];
+    if (d.xp === null) continue;
+    const pass = d.xp >= 70 && !d.has54;
+    if (pass) {
+      streak++;
+    } else if (!shieldUsed && !d.has54 && d.dayKey >= curMon) {
+      shieldUsed = true;
+      streak++;
+    } else {
+      break;
+    }
+  }
+  return { streak, shieldAvailable: !shieldUsed, bestSeason };
+}
+
+function computeAGP7d(cgm, nowMs) {
+  const since = nowMs - 7 * 86400000;
+  const bins = Array.from({ length: 48 }, () => ({ vals: [], days: new Set(), bossDays: new Set() }));
+  const byDayBin = new Map();
+
+  for (const p of cgm) {
+    if (p.t < since || p.t > nowMs) continue;
+    const d = new Date(p.t);
+    const dayStr = d.toISOString().slice(0, 10);
+    const binIdx = d.getHours() * 2 + (d.getMinutes() >= 30 ? 1 : 0);
+    bins[binIdx].vals.push(p.mgdl);
+    bins[binIdx].days.add(dayStr);
+    const k = `${dayStr}_${binIdx}`;
+    if (!byDayBin.has(k)) byDayBin.set(k, []);
+    byDayBin.get(k).push(p.mgdl);
+  }
+
+  // Evaluate boss days per bin
+  for (const [k, arr] of byDayBin.entries()) {
+    const [dayStr, bStr] = k.split('_');
+    const bIdx = Number(bStr);
+    arr.sort((a, b) => a - b);
+    const med = arr[Math.floor(arr.length / 2)];
+    const p75 = arr[Math.floor(arr.length * 0.75)];
+    if (p75 > 180 || med > 140) bins[bIdx].bossDays.add(dayStr);
+  }
+
+  return bins.map((b, idx) => {
+    const hh = String(Math.floor(idx / 2)).padStart(2, '0');
+    const mm = idx % 2 === 0 ? '00' : '30';
+    const label = `${hh}:${mm}`;
+    if (b.vals.length < 10) return { idx, label, p25: null, med: null, p75: null, isBoss: false };
+    b.vals.sort((a, c) => a - c);
+    const p25 = b.vals[Math.floor(b.vals.length * 0.25)];
+    const med = b.vals[Math.floor(b.vals.length * 0.5)];
+    const p75 = b.vals[Math.floor(b.vals.length * 0.75)];
+    const isBoss = b.bossDays.size >= 4 && (p75 > 180 || med > 140);
+    return { idx, label, p25, med, p75, isBoss };
+  });
+}
+
+/* ==========================================================================
+   PURE FUNCTIONS — PHASE 2A: MEAL LOG, LAPS & BAND EVIDENCE
+   ========================================================================== */
+function getMealSlot(ms) {
+  const h = new Date(ms).getHours();
+  if (h >= 5 && h < 11) return 'colazione';
+  if (h >= 11 && h < 16) return 'pranzo';
+  if (h >= 16 && h < 23) return 'cena';
+  return 'notte';
+}
+
+function gradeLap(peak, returnMin, lateHypo) {
+  if (peak === null) return 'B';
+  if (!lateHypo && peak <= 155 && (returnMin !== null && returnMin <= 150)) return 'S';
+  if (!lateHypo && peak <= 180 && (returnMin !== null && returnMin <= 210)) return 'A';
+  if (!lateHypo && peak <= 210) return 'B';
+  return 'C';
+}
+
+function analyzeMeals(schema) {
+  const { cgm, boli, cho } = schema;
+  const meals = [];
+
+  for (const c of cho) {
+    if (c.g < 15) continue;
+    const isLarge = c.g > 85;
+    const winMs = (isLarge ? 4.5 : 3.5) * 3600000;
+
+    // Match manual bolus within [-45m, +20m]
+    const matched = boli.filter(b => b.tipo === 'manuale' && b.t >= c.t - 45 * 60000 && b.t <= c.t + 20 * 60000);
+    const bolusU = matched.reduce((s, b) => s + b.u, 0);
+    const preBolusMin = matched.length ? Math.round((c.t - matched[0].t) / 60000) : null;
+
+    // Pre-meal CGM [-15m, +5m]
+    const prePts = cgm.filter(p => p.t >= c.t - 15 * 60000 && p.t <= c.t + 5 * 60000);
+    const preBg = prePts.length ? prePts[prePts.length - 1].mgdl : null;
+
+    // Post-meal window
+    const postPts = cgm.filter(p => p.t > c.t && p.t <= c.t + winMs);
+    let peak = null;
+    let peakT = null;
+    for (const p of postPts) {
+      if (peak === null || p.mgdl > peak) {
+        peak = p.mgdl;
+        peakT = p.t;
+      }
+    }
+    const delta = (peak !== null && preBg !== null) ? peak - preBg : null;
+
+    // Time to return <140 after peak
+    let returnMin = null;
+    if (peak !== null) {
+      if (peak < 140) {
+        returnMin = 0;
+      } else if (peakT !== null) {
+        const afterPeak = postPts.filter(p => p.t > peakT && p.mgdl < 140);
+        if (afterPeak.length) returnMin = Math.round((afterPeak[0].t - c.t) / 60000);
+      }
+    }
+
+    // Late hypo 3.0 - 4.5h
+    const latePts = cgm.filter(p => p.t >= c.t + 3 * 3600000 && p.t <= c.t + 4.5 * 3600000);
+    const lateHypo = latePts.some(p => p.mgdl < 70);
+
+    const grade = gradeLap(peak, returnMin, lateHypo);
+    meals.push({
+      t: c.t,
+      cho: c.g,
+      slot: getMealSlot(c.t),
+      isLarge,
+      preBolusMin,
+      bolusU,
+      preBg,
+      peak,
+      peakT,
+      delta,
+      returnMin,
+      lateHypo,
+      grade
+    });
+  }
+
+  return meals.sort((a, b) => b.t - a.t);
+}
+
+function computeSlotEvidence(meals, nowMs) {
+  const since21d = nowMs - 21 * 86400000;
+  const slots = ['colazione', 'pranzo', 'cena', 'notte'];
+  const out = {};
+
+  for (const s of slots) {
+    const arr = meals.filter(m => m.t >= since21d && m.slot === s && m.peak !== null);
+    if (arr.length < 5) {
+      out[s] = null;
+      continue;
+    }
+    const peaks = arr.map(m => m.peak).sort((a, b) => a - b);
+    const medPeak = peaks[Math.floor(peaks.length / 2)];
+    const ret3h = arr.filter(m => m.returnMin !== null && m.returnMin <= 180).length;
+    const lateHypos = arr.filter(m => m.lateHypo).length;
+    out[s] = {
+      n: arr.length,
+      medPeak,
+      pctReturn3h: Math.round((ret3h / arr.length) * 100),
+      lateHypos
+    };
+  }
+  return out;
+}
+
+/* ==========================================================================
+   PURE FUNCTIONS — PHASE 2B: DETERMINISTIC MEAL BOLUS CALCULATOR
+   ========================================================================== */
+function roundToStep(val, step) {
+  if (!step || step <= 0) return Math.round(val * 10) / 10;
+  return Math.round(val / step) * step;
+}
+
+function isFastDropping(trend) {
+  return trend === 'SingleDown' || trend === 'DoubleDown';
+}
+
+function isDropping(trend) {
+  return trend === 'FortyFiveDown' || isFastDropping(trend);
+}
+
+function calculateDeterministicBolus(params) {
+  const {
+    enabled, undistinguishedMicro, choG, bg, trend, cgmAgeMin,
+    slot, cfg, manualBoli, mealsHistory, nowMs
+  } = params;
+
+  if (!enabled || undistinguishedMicro) {
+    return { active: false, reason: undistinguishedMicro ? 'Microboli non distinti' : 'Calcolatore OFF' };
+  }
+  if (cgmAgeMin === null || cgmAgeMin > 10) {
+    return { active: true, blocked: true, guard: 'CGM > 10 min: calcolatore disattivato', dose: null };
+  }
+  if (bg === null || bg < 70) {
+    return { active: true, blocked: true, guard: 'IPO (<70 mg/dL): nessun suggerimento dose, tratta ipoglicemia', dose: null };
+  }
+
+  const icr = cfg['icr_' + slot];
+  if (!icr || icr <= 0) {
+    return { active: true, blocked: true, guard: `ICR mancante per fascia ${slot}`, dose: null };
+  }
+
+  const mealU = (choG > 0) ? (choG / icr) : 0;
+  const iobMan = manualBoli
+    .filter(b => b.tipo === 'manuale')
+    .reduce((s, b) => {
+      const dt = (nowMs - b.t) / 60000;
+      return (dt >= 0 && dt <= 270) ? s + b.u * calcIOBFraction(dt) : s;
+    }, 0);
+
+  let guard = null;
+  let corrU = 0;
+
+  if (bg < 90 || isFastDropping(trend)) {
+    guard = 'BG < 90 o trend in calo veloce: nessuna correzione — valuta di ridurre o ritardare';
+  } else if (cfg.corr_on && cfg.isf && cfg.target && bg > cfg.target && !isDropping(trend)) {
+    corrU = (bg - cfg.target) / cfg.isf;
+  }
+
+  const rawTotal = Math.max(0, mealU + corrU - iobMan);
+  let finalDose = roundToStep(rawTotal, cfg.step || 0.1);
+
+  if (cfg.max_bolus && finalDose > cfg.max_bolus) {
+    finalDose = cfg.max_bolus;
+    if (!guard) guard = `Cap al bolo max (${cfg.max_bolus} U)`;
+  }
+
+  // Plausibility check against median of last 10 similar meals (±20% CHO)
+  let plausibilityWarn = null;
+  if (choG > 0 && Array.isArray(mealsHistory)) {
+    const similar = mealsHistory
+      .filter(m => m.bolusU > 0 && Math.abs(m.cho - choG) <= choG * 0.20)
+      .slice(0, 10)
+      .map(m => m.bolusU)
+      .sort((a, b) => a - b);
+    if (similar.length >= 3) {
+      const med = similar[Math.floor(similar.length / 2)];
+      if (med > 0 && Math.abs(finalDose - med) / med > 0.30) {
+        plausibilityWarn = `diverso dal tuo storico (mediana ${med.toFixed(1)} U)`;
+      }
+    }
+  }
+
+  // Pre-bolus suggestion
+  let preBolus = '15–20 min';
+  if (bg < 100 || isDropping(trend)) preBolus = '0–10 min';
+  else if (choG > 50 && bg >= 140) preBolus = '20–25 min';
+
+  const breakdown = `${finalDose.toFixed(2)} U = pasto ${mealU.toFixed(2)} - IOB manuale ${iobMan.toFixed(2)} (+ corr. ${corrU.toFixed(2)})`;
+
+  return {
+    active: true,
+    blocked: false,
+    dose: finalDose,
+    mealU,
+    iobMan,
+    corrU,
+    breakdown,
+    guard,
+    plausibilityWarn,
+    preBolus
+  };
+}
+
+/* ==========================================================================
+   NETWORK FETCH (Promise.allSettled) & CACHE SNAPSHOT
+   ========================================================================== */
+async function fetchTimeout(url, opts = {}, ms = 12000) {
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -362,262 +941,316 @@ async function fetchWithTimeout(url, opts = {}, ms = 12000) {
   }
 }
 
-async function fetchNS(path) {
-  const base = getCfg('ns_base').replace(/\/+$/, '');
-  const tok = (getCfg('ns_token') || '').trim();
-  const sep = path.includes('?') ? '&' : '?';
-  const url = tok ? `${base}${path}${sep}token=${encodeURIComponent(tok)}` : `${base}${path}`;
-  const r = await fetchWithTimeout(url, { cache: 'no-store' }, 15000);
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return await r.json();
-}
-
-async function fetchIntervals(path) {
-  const key = getCfg('intervals_key');
-  if (!key) return [];
-  const auth = 'Basic ' + btoa('API_KEY:' + key);
-  const r = await fetchWithTimeout(`https://intervals.icu/api/v1${path}`, {
-    headers: { 'Authorization': auth },
-    cache: 'no-store'
-  }, 12000);
-  if (!r.ok) throw new Error('Intervals HTTP ' + r.status);
-  return await r.json();
-}
-
-function directionArrow(dir) {
-  const map = {
-    DoubleUp: '↑↑', SingleUp: '↑', FortyFiveUp: '↗',
-    Flat: '→', FortyFiveDown: '↘', SingleDown: '↓', DoubleDown: '↓↓'
-  };
-  return map[dir] || '→';
-}
-
-function isBasalEvent(t) {
-  const ev = String(t.eventType || '').toLowerCase();
-  const rateVal = t.rate !== undefined ? t.rate : t.absolute;
-  return rateVal !== undefined && rateVal !== null && (ev.includes('basal') || ev.includes('temp'));
-}
-
-function getBasalRate(t) {
-  const v = t.rate !== undefined ? t.rate : t.absolute;
-  return parseFloat(v || 0);
-}
-
-// Modello esponenziale OpenAPS/Loop calibrato su insulina ultrarapida (Fiasp/Lyumjev: peak 45m, DIA 210m)
-function exponentialIobFraction(tMin, diaMin = 210, tpMin = 45) {
-  if (tMin <= 0) return 1;
-  if (tMin >= diaMin) return 0;
-  const tau = tpMin * (1 - tpMin / diaMin) / (1 - 2 * tpMin / diaMin);
-  const a = 2 * tau / diaMin;
-  const S = 1 / (1 - a + (1 + a) * Math.exp(-diaMin / tau));
-  const iob = 1 - S * (1 - a) * ((Math.pow(tMin, 2) / (tau * diaMin * (1 - a)) - tMin / tau - 1) * Math.exp(-tMin / tau) + 1);
-  return Math.max(0, Math.min(1, iob));
-}
-
-function getIobDetails() {
-  const now = Date.now();
-  const diaMin = 210;
-  let bolusOnly = 0;
-  let tempBasal = 0;
-  let hasCamApsMicro = false;
-
-  // Stima basale di riferimento mediana delle ultime 24h
-  const recentRates = state.treatments.filter(isBasalEvent).slice(0, 60).map(getBasalRate).sort((a, b) => a - b);
-  const refBasal = recentRates.length ? recentRates[Math.floor(recentRates.length / 2)] : 0.55;
-
-  for (const t of state.treatments) {
-    const ts = new Date(t.created_at || t.timestamp || t.date).getTime();
-    if (!ts || ts > now) continue;
-    const elapsedMin = (now - ts) / 60000;
-    if (elapsedMin > diaMin) continue;
-    const weight = exponentialIobFraction(elapsedMin, diaMin, 45);
-
-    const ins = parseFloat(t.insulin || 0);
-    if (ins > 0) {
-      bolusOnly += ins * weight;
-    }
-    if (isBasalEvent(t)) {
-      hasCamApsMicro = true;
-      const durMin = Math.min(parseFloat(t.duration || 5), 30);
-      const netRate = getBasalRate(t) - refBasal;
-      const netU = (netRate * durMin) / 60;
-      tempBasal += netU * weight;
-    }
-  }
-  const total = Math.max(0, bolusOnly + tempBasal);
-  return {
-    total: total.toFixed(2),
-    bolusOnly: bolusOnly.toFixed(2),
-    tempBasal: tempBasal.toFixed(2),
-    refBasal: refBasal.toFixed(2),
-    hasCamApsMicro
-  };
-}
-
-function inferOperationalPhase() {
-  const now = Date.now();
-  const lastAct = state.activities.find(a => {
-    const start = new Date(a.start_date_local || a.start_date).getTime();
-    const end = start + (a.moving_time || 3600) * 1000;
-    return now >= start - 1800000 && now <= end + 7200000;
-  });
-  if (lastAct) return { label: `Sport (${lastAct.type || 'Workout'})` };
-
-  const lastMeal = state.treatments.find(t => {
-    const ts = new Date(t.created_at || t.date).getTime();
-    return parseFloat(t.carbs || 0) >= 15 && (now - ts) < 3.5 * 3600000 && (now - ts) >= 0;
-  });
-  if (lastMeal) return { label: `Post-Pasto (${lastMeal.carbs}g)` };
-
-  const hr = new Date().getHours();
-  if (hr >= 0 && hr < 6) return { label: 'Notte / Basale' };
-  return { label: 'Auto-Mode CamAPS' };
-}
-
-function updateHeaderStats() {
-  const iob = getIobDetails();
-  $('live-iob').textContent = `${iob.total}U (${iob.bolusOnly}B + ${iob.tempBasal}Bas)`;
-  $('live-iob').className = iob.hasCamApsMicro ? 'text-emerald-300 font-bold' : 'text-amber-300 font-bold';
-
-  const inf = inferOperationalPhase();
-  $('inferred-mode').textContent = inf.label;
-}
-
 async function syncAll() {
-  $('st-ns').textContent = 'Nightscout: sync...';
-  try {
-    const since7d = Date.now() - 7 * 86400000;
-    const id = getCfg('intervals_id');
-    const oldestActsStr = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
-    const oldestWellStr = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
-    const todayStr = new Date().toISOString().slice(0, 10);
+  const cfg = loadCfg();
+  const now = Date.now();
+  const since21d = now - 21 * 86400000;
+  const since30d = now - 30 * 86400000;
+  const base = (cfg.ns_url || '').replace(/\/+$/, '');
+  const tokQ = cfg.ns_tok ? `&token=${encodeURIComponent(cfg.ns_tok)}` : '';
 
-    const [sgvBatch, treatsBatch, actsBatch, wellBatch] = await Promise.all([
-      fetchNS(`/api/v1/entries/sgv.json?find[date][$gte]=${since7d}&count=2100`),
-      fetchNS(`/api/v1/treatments.json?find[created_at][$gte]=${new Date(since7d).toISOString()}&count=800`).catch(() => []),
-      id ? fetchIntervals(`/athlete/${id}/activities?oldest=${oldestActsStr}&newest=${todayStr}`).catch(() => []) : Promise.resolve([]),
-      id ? fetchIntervals(`/athlete/${id}/wellness?oldest=${oldestWellStr}&newest=${todayStr}`).catch(() => []) : Promise.resolve([])
-    ]);
+  const pSgv = base
+    ? fetchTimeout(`${base}/api/v1/entries/sgv.json?find[date][$gte]=${since30d}&count=8700${tokQ}`, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    : Promise.reject('no_ns');
 
-    state.sgv = (Array.isArray(sgvBatch) ? sgvBatch : [])
-      .filter(e => e && e.sgv > 20)
-      .sort((a, b) => a.date - b.date);
+  const pTreats = base
+    ? fetchTimeout(`${base}/api/v1/treatments.json?find[created_at][$gte]=${new Date(since21d).toISOString()}&count=2500${tokQ}`, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    : Promise.reject('no_ns');
 
-    state.treatments = (Array.isArray(treatsBatch) ? treatsBatch : [])
-      .sort((a, b) => new Date(b.created_at || b.date) - new Date(a.created_at || a.date));
+  const pActs = (cfg.int_id && cfg.int_key)
+    ? fetchTimeout(`https://intervals.icu/api/v1/athlete/${cfg.int_id}/activities?oldest=${new Date(since30d).toISOString().slice(0,10)}&newest=${new Date(now).toISOString().slice(0,10)}`, {
+        headers: { Authorization: 'Basic ' + btoa('API_KEY:' + cfg.int_key) },
+        cache: 'no-store'
+      }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    : Promise.reject('no_int');
 
-    state.activities = Array.isArray(actsBatch) ? actsBatch : [];
-    state.wellness = Array.isArray(wellBatch) ? wellBatch : [];
+  const [resSgv, resTreats, resActs] = await Promise.allSettled([pSgv, pTreats, pActs]);
 
-    $('st-ns').textContent = 'NS + Glooko VM: OK';
-    $('st-ns').className = 'pill bg-emerald-950 border border-emerald-700 text-emerald-300';
+  const rawSgv = resSgv.status === 'fulfilled' ? resSgv.value : null;
+  const rawTreats = resTreats.status === 'fulfilled' ? resTreats.value : null;
+  const rawActs = resActs.status === 'fulfilled' ? resActs.value : null;
 
-    if (state.sgv.length) {
-      const last = state.sgv[state.sgv.length - 1];
-      const prev = state.sgv.length > 1 ? state.sgv[state.sgv.length - 2] : null;
-      const ageMin = Math.round((Date.now() - last.date) / 60000);
+  appState.sources.ns = (resSgv.status === 'fulfilled' || resTreats.status === 'fulfilled') ? 'online' : 'offline';
+  appState.sources.intervals = resActs.status === 'fulfilled' ? 'online' : 'offline';
 
-      $('st-xdrip').textContent = ageMin <= 10 ? `xDrip+: Live (${ageMin}m)` : `xDrip+: ${ageMin}m fa`;
-      $('st-xdrip').className = ageMin <= 15
-        ? 'pill bg-emerald-950 border border-emerald-700 text-emerald-300'
-        : 'pill bg-amber-950 border border-amber-700 text-amber-300';
+  let manualMeals = [];
+  try { manualMeals = JSON.parse(localStorage.getItem(STORE.MANUAL_MEALS) || '[]'); } catch {}
 
-      $('live-bg').textContent = last.sgv;
-      $('live-bg').className = last.sgv < 70 ? 'text-3xl font-extrabold text-rose-400' : (last.sgv > 180 ? 'text-3xl font-extrabold text-amber-400' : 'text-3xl font-extrabold text-white');
-      $('live-arrow').textContent = directionArrow(last.direction);
-      const delta = prev ? (last.sgv - prev.sgv) : 0;
-      $('live-delta').textContent = (delta >= 0 ? '+' : '') + delta + ' mg/dL';
-      $('live-time').textContent = new Date(last.date).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    }
+  if (rawSgv || rawTreats || rawActs) {
+    const prevSnap = JSON.parse(localStorage.getItem(STORE.SNAPSHOT) || '{}');
+    const mergedSgv = rawSgv || prevSnap.rawSgv || [];
+    const mergedTreats = rawTreats || prevSnap.rawTreats || [];
+    const mergedActs = rawActs || prevSnap.rawActs || [];
 
-    if (getCfg('intervals_key')) {
-      $('st-int').textContent = `Intervals: ${state.activities.length} uscite`;
-      $('st-int').className = 'pill bg-emerald-950 border border-emerald-700 text-emerald-300';
-    } else {
-      $('st-int').textContent = 'Intervals: no key';
-    }
+    localStorage.setItem(STORE.SNAPSHOT, JSON.stringify({
+      savedAt: now,
+      rawSgv: mergedSgv.slice(0, 8700),
+      rawTreats: mergedTreats.slice(0, 2500),
+      rawActs: mergedActs.slice(0, 100)
+    }));
 
-    renderAll();
-  } catch (err) {
-    console.error(err);
-    $('st-ns').textContent = 'Nightscout: errore';
-    $('st-ns').className = 'pill bg-rose-950 border border-rose-700 text-rose-300';
-    $('live-delta').textContent = err.message || 'Errore connessione';
+    const norm = normalizeData(mergedSgv, mergedTreats, mergedActs, manualMeals);
+    appState.normalized = norm.schema;
+    appState.undistinguishedMicro = norm.undistinguishedMicro;
   }
+
+  renderAll();
+}
+
+function hydrateFromCache() {
+  try {
+    const snap = JSON.parse(localStorage.getItem(STORE.SNAPSHOT) || 'null');
+    const manualMeals = JSON.parse(localStorage.getItem(STORE.MANUAL_MEALS) || '[]');
+    if (snap && (snap.rawSgv || snap.rawTreats)) {
+      const norm = normalizeData(snap.rawSgv || [], snap.rawTreats || [], snap.rawActs || [], manualMeals);
+      appState.normalized = norm.schema;
+      appState.undistinguishedMicro = norm.undistinguishedMicro;
+    }
+  } catch {}
+}
+
+/* ==========================================================================
+   UI RENDERING & CHARTS (G1, G2, G3)
+   ========================================================================== */
+function trendSymbol(dir) {
+  const m = { DoubleUp: '↑↑', SingleUp: '↑', FortyFiveUp: '↗', Flat: '→', FortyFiveDown: '↘', SingleDown: '↓', DoubleDown: '↓↓' };
+  return m[dir] || '→';
 }
 
 function renderAll() {
-  updateHeaderStats();
-  renderChart();
-  renderStats7d();
-  renderMemories();
-  renderSports();
-  renderMeals();
-  renderEvents();
-}
-
-function setChartHours(h) {
-  state.chartHours = h;
-  [6, 12, 24].forEach(x => {
-    $('ch-' + x).className = (x === h) ? 'btn-primary text-xs px-2 py-1' : 'btn-secondary text-xs px-2 py-1';
-  });
-  renderChart();
-}
-
-function renderChart() {
-  if (typeof Chart === 'undefined') return;
-  const ctx = $('glucoChart').getContext('2d');
-  if (state.chartInstance) state.chartInstance.destroy();
-
   const now = Date.now();
-  const cutoff = now - state.chartHours * 3600000;
-  const sgvPts = state.sgv.filter(e => e.date >= cutoff).map(e => ({ x: e.date, y: e.sgv }));
+  const s = appState.normalized;
+  const cfg = loadCfg();
 
-  const bolusPts = [];
-  const basalPts = [];
-  const carbPts = [];
+  // Live BG & Status Badges
+  const lastCgm = s.cgm.length ? s.cgm[s.cgm.length - 1] : null;
+  const prevCgm = s.cgm.length > 1 ? s.cgm[s.cgm.length - 2] : null;
+  const ageMin = lastCgm ? Math.round((now - lastCgm.t) / 60000) : null;
 
-  for (const t of state.treatments) {
-    const ts = new Date(t.created_at || t.date).getTime();
-    if (!ts || ts < cutoff - 3600000) continue;
-    if (ts >= cutoff && parseFloat(t.insulin || 0) > 0) {
-      bolusPts.push({ x: ts, y: parseFloat(t.insulin) });
-    }
-    if (ts >= cutoff && parseFloat(t.carbs || 0) > 0) {
-      // Posiziona il marker CHO vicino alla glicemia di quel momento
-      const nearest = state.sgv.reduce((best, cur) => Math.abs(cur.date - ts) < Math.abs(best.date - ts) ? cur : best, { date: ts, sgv: 110 });
-      carbPts.push({ x: ts, y: nearest.sgv, carbs: parseFloat(t.carbs) });
-    }
-    if (isBasalEvent(t)) {
-      basalPts.push({ x: Math.max(ts, cutoff), y: getBasalRate(t) });
-    }
-  }
-  basalPts.sort((a, b) => a.x - b.x);
-  if (basalPts.length > 0) {
-    basalPts.push({ x: now, y: basalPts[basalPts.length - 1].y });
+  if (lastCgm) {
+    $('live-bg').textContent = lastCgm.mgdl;
+    $('live-bg').className = lastCgm.mgdl < 70 ? 'c-red' : (lastCgm.mgdl > 140 ? 'c-amber' : 'c-green');
+    $('live-trend').textContent = trendSymbol(lastCgm.trend);
+    const d = prevCgm ? lastCgm.mgdl - prevCgm.mgdl : 0;
+    $('live-delta').textContent = `${d >= 0 ? '+' : ''}${d} mg/dL`;
+    $('live-age').textContent = `${ageMin}m fa`;
+    appState.sources.xdrip = ageMin <= 15 ? 'online' : 'offline';
+  } else {
+    $('live-bg').textContent = '--';
+    $('live-delta').textContent = 'Nessun CGM';
+    $('live-age').textContent = '--';
+    appState.sources.xdrip = 'offline';
   }
 
-  state.chartInstance = new Chart(ctx, {
+  $('bdg-xdrip').textContent = `xDrip+: ${appState.sources.xdrip}`;
+  $('bdg-xdrip').className = `pill ${appState.sources.xdrip === 'online' ? 'ok' : 'err'}`;
+
+  $('bdg-ns').textContent = `NS/Glooko: ${appState.sources.ns}`;
+  $('bdg-ns').className = `pill ${appState.sources.ns === 'online' ? 'ok' : 'err'}`;
+
+  $('bdg-int').textContent = `Intervals: ${appState.sources.intervals}`;
+  $('bdg-int').className = `pill ${appState.sources.intervals === 'online' ? 'ok' : 'warn'}`;
+
+  if (s.lastPumpSync) {
+    const pAge = Math.round((now - s.lastPumpSync) / 60000);
+    const hhmm = new Date(s.lastPumpSync).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    $('bdg-pump').textContent = `Pompa sync ${hhmm} (${pAge} min fa)`;
+    $('bdg-pump').className = `pill ${pAge > 30 ? 'warn' : 'cyan'}`;
+  } else {
+    $('bdg-pump').textContent = 'Pompa sync --';
+    $('bdg-pump').className = 'pill warn';
+  }
+
+  $('bdg-micro').classList.toggle('hidden', !appState.undistinguishedMicro);
+
+  // Group CGM by UTC day for XP & Streak
+  const byDay = new Map();
+  for (const p of s.cgm) {
+    const dk = new Date(p.t).toISOString().slice(0, 10);
+    if (!byDay.has(dk)) byDay.set(dk, []);
+    byDay.get(dk).push(p);
+  }
+  const todayKey = new Date(now).toISOString().slice(0, 10);
+  const dailyArr = [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([dayKey, pts]) => {
+    const expected = dayKey === todayKey ? Math.max(12, Math.floor(((now % 86400000) / 300000))) : 288;
+    return { dayKey, ...calcDayXP(pts, expected) };
+  });
+
+  // 30d XP & Progressive Levels
+  const xp30d = dailyArr.reduce((acc, d) => acc + (d.xp || 0), 0);
+  const lvl = Math.floor(Math.sqrt(xp30d / 120)) + 1;
+  const curThreshold = 120 * ((lvl - 1) ** 2);
+  const nextThreshold = 120 * (lvl ** 2);
+  const lvlPct = Math.min(100, Math.round(((xp30d - curThreshold) / Math.max(1, nextThreshold - curThreshold)) * 100));
+  $('hud-lvl').textContent = `LVL ${lvl}`;
+  $('hud-xp-30d').textContent = `${xp30d} XP`;
+  $('bar-lvl').style.width = `${lvlPct}%`;
+
+  // Today XP
+  const todayRes = dailyArr.find(d => d.dayKey === todayKey) || { xp: null, coverage: 0, titr: null, cv: null };
+  if (todayRes.xp === null) {
+    $('hud-xp-today').textContent = 'dati insufficienti';
+    $('hud-xp-today').className = 'num c-amber';
+    $('hud-xp-note').textContent = `Copertura ${Math.round(todayRes.coverage * 100)}% (<70%)`;
+    $('bar-xp-today').style.width = '0%';
+  } else {
+    $('hud-xp-today').textContent = `${todayRes.xp}/100 XP`;
+    $('hud-xp-today').className = 'num c-green';
+    $('hud-xp-note').textContent = `Copertura ${Math.round(todayRes.coverage * 100)}% • CV ${todayRes.cv.toFixed(1)}%`;
+    $('bar-xp-today').style.width = `${todayRes.xp}%`;
+  }
+
+  // Streak & Season
+  const st = calcStreakAndSeason(dailyArr, now);
+  $('hud-streak').textContent = `${st.streak}g`;
+  $('hud-shield').textContent = `Scudo sett: ${st.shieldAvailable ? '1/1' : '0/1'}`;
+  $('hud-best').textContent = st.bestSeason ? `Best sett: ${st.bestSeason.xp} XP` : 'Best sett: --';
+
+  // HP Shields (TITR Today & Rolling 7d)
+  const titrToday = todayRes.titr;
+  $('hp-today-txt').textContent = titrToday !== null ? `${titrToday.toFixed(1)}%` : '--%';
+  $('hp-today-bar').style.width = titrToday !== null ? `${titrToday}%` : '0%';
+
+  const cgm7d = s.cgm.filter(p => p.t >= now - 7 * 86400000);
+  const titr7d = cgm7d.length ? (cgm7d.filter(p => p.mgdl >= 70 && p.mgdl <= 140).length / cgm7d.length) * 100 : null;
+  $('hp-7d-txt').textContent = titr7d !== null ? `${titr7d.toFixed(1)}%` : '--%';
+  $('hp-7d-bar').style.width = titr7d !== null ? `${titr7d}%` : '0%';
+
+  // IOB Tank
+  const iob = calcTotalIOB(s.boli, now);
+  $('iob-val').textContent = `${iob.total.toFixed(2)} U`;
+  $('iob-split').textContent = `Man: ${iob.manual.toFixed(2)}U • Micro: ${iob.micro.toFixed(2)}U`;
+  $('iob-bar').style.width = `${Math.min(100, (iob.total / 8) * 100)}%`;
+
+  // Meals Analysis & Laps
+  const meals = analyzeMeals(s);
+  appState.lastMealsAnalyzed = meals;
+
+  // Daily Missions (from yesterday rules)
+  renderMissions(meals, todayRes, now);
+
+  // Last 3 Meal Laps
+  const last3 = meals.slice(0, 3);
+  $('laps-box').innerHTML = last3.length ? last3.map(m => `
+    <div class="box">
+      <div class="row">
+        <span class="sub num">${new Date(m.t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})} • ${m.cho}g</span>
+        <span class="grade grade-${m.grade}">${m.grade}</span>
+      </div>
+      <div class="num" style="font-size:11px;margin-top:3px">Picco: <b>${m.peak ?? '--'}</b> • &lt;140: <b>${m.returnMin !== null ? m.returnMin+'m' : '--'}</b></div>
+    </div>
+  `).join('') : '<div class="sub">Nessun pasto rilevato.</div>';
+
+  // Render Charts
+  renderG1(s, now);
+  const agp = computeAGP7d(s.cgm, now);
+  appState.lastBossSlots = agp.filter(b => b.isBoss).map(b => b.label);
+  renderG2(agp);
+  renderG3(s, now);
+
+  // Render Phase 2A & 2B
+  renderMealsTableAndEvidence(meals, now);
+  $('calc-section').classList.toggle('hidden', !cfg.calc_on || appState.undistinguishedMicro);
+  runCalcUI();
+}
+
+function renderMissions(meals, todayRes, now) {
+  const yStart = now - 48 * 3600000;
+  const yEnd = now - 24 * 3600000;
+  const yesterdayMeals = meals.filter(m => m.t >= yStart && m.t < yEnd);
+  const todayMeals = meals.filter(m => m.t >= yEnd);
+  const todayActs = appState.normalized.attivita.filter(a => a.end >= now - 24 * 3600000);
+
+  const missions = [];
+  // M1: CV < 32%
+  const cvOk = todayRes.cv !== null && todayRes.cv < 32;
+  missions.push({
+    title: 'Mantieni CV <32%',
+    status: todayRes.cv === null ? 'aperta' : (cvOk ? 'completata' : 'aperta')
+  });
+
+  // M2: Pre-bolo >= 15 min if yesterday had >50g meals
+  if (yesterdayMeals.some(m => m.cho > 50)) {
+    const bigToday = todayMeals.filter(m => m.cho > 50);
+    const done = bigToday.length > 0 && bigToday.every(m => m.preBolusMin !== null && m.preBolusMin >= 15);
+    missions.push({
+      title: 'Pre-bolo ≥15 min nei pasti >50g',
+      status: bigToday.length === 0 ? 'aperta' : (done ? 'completata' : 'fallita')
+    });
+  }
+
+  // M3: Fueling 40g CHO/h if Intervals activity exists
+  if (todayActs.length > 0) {
+    const a = todayActs[0];
+    const durH = Math.max(0.25, (a.end - a.start) / 3600000);
+    const actCho = appState.normalized.cho
+      .filter(c => c.t >= a.start - 1800000 && c.t <= a.end)
+      .reduce((acc, c) => acc + c.g, 0);
+    const rate = actCho / durH;
+    missions.push({
+      title: '40g CHO/h in uscita',
+      status: rate >= 40 ? 'completata' : 'aperta'
+    });
+  }
+
+  $('missions-box').innerHTML = missions.slice(0, 3).map(m => {
+    const cls = m.status === 'completata' ? 'c-green' : (m.status === 'fallita' ? 'c-red' : 'c-amber');
+    return `
+      <div class="box">
+        <div style="font-weight:600;font-size:11px">${m.title}</div>
+        <div class="${cls}" style="font-size:10px;text-transform:uppercase;margin-top:3px;font-weight:700">${m.status}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function setHours(h) {
+  appState.hours = h;
+  [6, 12, 24].forEach(x => $('btn-h' + x).className = x === h ? 'btn primary' : 'btn');
+  renderG1(appState.normalized, Date.now());
+}
+
+// Custom background band plugin (70-140 green)
+const targetBandPlugin = {
+  id: 'targetBand',
+  beforeDraw(chart) {
+    const { ctx, chartArea, scales } = chart;
+    if (!chartArea || !scales.y) return;
+    const yTop = scales.y.getPixelForValue(140);
+    const yBot = scales.y.getPixelForValue(70);
+    ctx.save();
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.11)';
+    ctx.fillRect(chartArea.left, yTop, chartArea.right - chartArea.left, yBot - yTop);
+    ctx.restore();
+  }
+};
+
+function renderG1(s, now) {
+  if (typeof Chart === 'undefined') return;
+  if (appState.charts.g1) appState.charts.g1.destroy();
+
+  const cutoff = now - appState.hours * 3600000;
+  const cgmPts = decimatePoints(s.cgm.filter(p => p.t >= cutoff).map(p => ({ x: p.t, y: p.mgdl })), 300);
+  const bolusPts = decimatePoints(s.boli.filter(b => b.t >= cutoff).map(b => ({ x: b.t, y: b.u })), 300);
+
+  // Basal stops strictly at lastPumpSync, no line beyond
+  const basalPts = decimatePoints(
+    s.basale.filter(b => b.t >= cutoff && (!s.lastPumpSync || b.t <= s.lastPumpSync)).map(b => ({ x: b.t, y: b.uh })),
+    300
+  );
+
+  appState.charts.g1 = new Chart($('chart-g1'), {
+    plugins: [targetBandPlugin],
     data: {
       datasets: [
         {
           type: 'line',
           label: 'CGM (mg/dL)',
-          data: sgvPts,
+          data: cgmPts,
           borderColor: '#f8fafc',
           borderWidth: 2,
           pointRadius: 0,
-          tension: 0.25,
-          yAxisID: 'y'
-        },
-        {
-          type: 'scatter',
-          label: 'CHO (g)',
-          data: carbPts,
-          backgroundColor: '#f59e0b',
-          borderColor: '#fff',
-          borderWidth: 1,
-          pointRadius: 5,
+          spanGaps: false,
           yAxisID: 'y'
         },
         {
@@ -625,40 +1258,21 @@ function renderChart() {
           label: 'Boli (U)',
           data: bolusPts,
           backgroundColor: 'rgba(16, 185, 129, 0.85)',
-          barThickness: 6,
+          barThickness: 5,
           yAxisID: 'y1'
         },
         {
           type: 'line',
           label: 'Basale (U/h)',
           data: basalPts,
-          borderColor: 'rgba(56, 189, 248, 0.85)',
-          backgroundColor: 'rgba(56, 189, 248, 0.20)',
+          borderColor: '#38bdf8',
+          backgroundColor: 'rgba(56, 189, 248, 0.22)',
           borderWidth: 1.5,
-          fill: true,
           stepped: true,
+          fill: true,
           pointRadius: 0,
+          spanGaps: false,
           yAxisID: 'y2'
-        },
-        {
-          type: 'line',
-          label: 'Target Min',
-          data: [{ x: cutoff, y: 70 }, { x: now, y: 70 }],
-          borderColor: 'rgba(244, 63, 94, 0.35)',
-          borderDash: [4, 4],
-          borderWidth: 1,
-          pointRadius: 0,
-          yAxisID: 'y'
-        },
-        {
-          type: 'line',
-          label: 'Target Max',
-          data: [{ x: cutoff, y: 180 }, { x: now, y: 180 }],
-          borderColor: 'rgba(245, 158, 11, 0.35)',
-          borderDash: [4, 4],
-          borderWidth: 1,
-          pointRadius: 0,
-          yAxisID: 'y'
         }
       ]
     },
@@ -666,16 +1280,12 @@ function renderChart() {
       responsive: true,
       maintainAspectRatio: false,
       animation: false,
-      interaction: { mode: 'nearest', intersect: false },
+      interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            title: (items) => items.length ? new Date(items[0].parsed.x).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '',
-            label: (ctx) => {
-              if (ctx.dataset.label === 'CHO (g)') return `Pasto/Rettifica: ${ctx.raw.carbs}g CHO`;
-              return `${ctx.dataset.label}: ${ctx.parsed.y}`;
-            }
+            title: (items) => items.length ? new Date(items[0].parsed.x).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : ''
           }
         }
       },
@@ -684,424 +1294,456 @@ function renderChart() {
           type: 'linear',
           min: cutoff,
           max: now,
-          grid: { color: 'rgba(148, 163, 184, 0.08)' },
+          grid: { color: 'rgba(148,163,184,0.08)' },
           ticks: {
-            color: '#94a3b8',
+            color: '#8b9bb4',
             maxTicksLimit: 7,
-            callback: (val) => new Date(val).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+            callback: (v) => new Date(v).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
           }
         },
-        y: {
-          min: 40,
-          max: 300,
-          grid: { color: 'rgba(148, 163, 184, 0.1)' },
-          ticks: { color: '#cbd5e1' }
+        y: { min: 40, max: 280, grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#cbd5e1' } },
+        y1: { position: 'right', min: 0, max: 8, grid: { display: false }, ticks: { color: '#10b981' } },
+        y2: { display: false, min: 0, max: 3 }
+      }
+    }
+  });
+}
+
+function renderG2(agp) {
+  if (typeof Chart === 'undefined') return;
+  if (appState.charts.g2) appState.charts.g2.destroy();
+
+  const bosses = agp.filter(b => b.isBoss);
+  $('boss-badges').innerHTML = bosses.length
+    ? bosses.map(b => `<span class="pill warn">Boss ${b.label} (p75 ${b.p75})</span>`).join('')
+    : '<span class="pill ok">Nessun boss orario ricorrente</span>';
+
+  appState.charts.g2 = new Chart($('chart-g2'), {
+    type: 'line',
+    plugins: [targetBandPlugin],
+    data: {
+      labels: agp.map(b => b.label),
+      datasets: [
+        {
+          label: 'p75',
+          data: agp.map(b => b.p75),
+          borderColor: 'rgba(245,158,11,0.5)',
+          borderWidth: 1,
+          pointRadius: 0,
+          spanGaps: false
         },
-        y1: {
-          position: 'right',
-          min: 0,
-          max: 8,
-          grid: { display: false },
-          ticks: { color: '#10b981' }
+        {
+          label: 'Mediana',
+          data: agp.map(b => b.med),
+          borderColor: '#38bdf8',
+          backgroundColor: 'rgba(56,189,248,0.16)',
+          borderWidth: 2,
+          fill: '-1',
+          pointRadius: 0,
+          spanGaps: false
         },
-        y2: {
-          display: false,
-          min: 0,
-          max: 3
+        {
+          label: 'p25',
+          data: agp.map(b => b.p25),
+          borderColor: 'rgba(56,189,248,0.4)',
+          backgroundColor: 'rgba(56,189,248,0.16)',
+          borderWidth: 1,
+          fill: '-1',
+          pointRadius: 0,
+          spanGaps: false
         }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#8b9bb4', maxTicksLimit: 8 } },
+        y: { min: 40, max: 260, grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#cbd5e1' } }
       }
     }
   });
 }
 
-function renderStats7d() {
-  if (!state.sgv.length) return;
-  const vals = state.sgv.map(e => e.sgv);
-  const n = vals.length;
-  const mean = vals.reduce((a, b) => a + b, 0) / n;
-  const sd = Math.sqrt(vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / n);
-  const cv = (sd / mean) * 100;
-  const gmi = 3.31 + (0.02392 * mean);
+function renderG3(s, now) {
+  if (typeof Chart === 'undefined') return;
+  if (appState.charts.g3) appState.charts.g3.destroy();
 
-  const low = (vals.filter(v => v < 70).length / n) * 100;
-  const tir = (vals.filter(v => v >= 70 && v <= 180).length / n) * 100;
-  const titr = (vals.filter(v => v >= 70 && v <= 140).length / n) * 100;
-  const high = (vals.filter(v => v > 180).length / n) * 100;
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const dStr = new Date(now - i * 86400000).toISOString().slice(0, 10);
+    days.push(dStr);
+  }
 
-  $('stat-mean').textContent = Math.round(mean) + ' mg/dL';
-  $('stat-gmi').textContent = gmi.toFixed(1) + '%';
-  $('stat-cv').textContent = cv.toFixed(1) + '%';
+  const basalDaily = [];
+  const bolusDaily = [];
+  const choDaily = [];
 
-  $('stat-low').textContent = low.toFixed(1) + '%';
-  $('stat-tir').textContent = tir.toFixed(1) + '%';
-  $('stat-titr').textContent = titr.toFixed(1) + '%';
-  $('stat-high').textContent = high.toFixed(1) + '%';
+  for (const dStr of days) {
+    const dBoli = s.boli.filter(b => new Date(b.t).toISOString().slice(0, 10) === dStr);
+    const bolSum = dBoli.reduce((acc, b) => acc + b.u, 0);
+    bolusDaily.push(dBoli.length ? Number(bolSum.toFixed(1)) : null);
 
-  $('bar-low').style.width = low + '%';
-  $('bar-tir').style.width = tir + '%';
-  $('bar-high').style.width = high + '%';
-
-  const spanDays = Math.max(1, (state.sgv[n - 1].date - state.sgv[0].date) / 86400000);
-  let totalBolus = 0;
-  let totalBasal = 0;
-  let totalCarbs = 0;
-
-  for (const t of state.treatments) {
-    totalBolus += parseFloat(t.insulin || 0);
-    totalCarbs += parseFloat(t.carbs || 0);
-    if (isBasalEvent(t)) {
-      const dur = Math.min(parseFloat(t.duration || 5), 60);
-      totalBasal += (getBasalRate(t) * dur) / 60;
+    const dBas = s.basale.filter(b => new Date(b.t).toISOString().slice(0, 10) === dStr);
+    let basSum = 0;
+    for (let j = 0; j < dBas.length; j++) {
+      const nextT = j + 1 < dBas.length ? dBas[j + 1].t : dBas[j].t + 300000;
+      const durH = Math.min(1, Math.max(0.083, (nextT - dBas[j].t) / 3600000));
+      basSum += dBas[j].uh * durH;
     }
+    basalDaily.push(dBas.length ? Number(basSum.toFixed(1)) : null);
+
+    const dCho = s.cho.filter(c => new Date(c.t).toISOString().slice(0, 10) === dStr);
+    choDaily.push(dCho.length ? Math.round(dCho.reduce((acc, c) => acc + c.g, 0)) : null);
   }
 
-  const bolusDay = totalBolus / spanDays;
-  const basalDay = totalBasal / spanDays;
-  const tdd = bolusDay + basalDay;
-  const carbsDay = totalCarbs / spanDays;
-  const icRatio = bolusDay > 0 ? Math.round(carbsDay / bolusDay) : '--';
+  const validTdd = days.map((_, idx) => (basalDaily[idx] || 0) + (bolusDaily[idx] || 0)).filter(v => v > 0);
+  const avgTdd = validTdd.length ? (validTdd.reduce((a, b) => a + b, 0) / validTdd.length).toFixed(1) : '--';
+  $('stats-7d-summary').textContent = `TDD media: ${avgTdd} U/die`;
 
-  $('stat-tdd').textContent = tdd.toFixed(1) + ' U/die';
-  $('stat-basal').textContent = basalDay.toFixed(1) + ' U/die';
-  $('stat-bolus').textContent = bolusDay.toFixed(1) + ' U/die';
-  $('stat-cho').textContent = `${Math.round(carbsDay)}g • 1:${icRatio}`;
+  appState.charts.g3 = new Chart($('chart-g3'), {
+    data: {
+      labels: days.map(d => d.slice(5)),
+      datasets: [
+        { type: 'bar', label: 'Basale (U)', data: basalDaily, backgroundColor: '#38bdf8', stack: 'ins', yAxisID: 'y' },
+        { type: 'bar', label: 'Boli (U)', data: bolusDaily, backgroundColor: '#10b981', stack: 'ins', yAxisID: 'y' },
+        { type: 'line', label: 'CHO (g)', data: choDaily, borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2, pointRadius: 3, spanGaps: false, yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { color: '#8b9bb4' } },
+        y: { stacked: true, min: 0, grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#cbd5e1' } },
+        y1: { position: 'right', min: 0, grid: { display: false }, ticks: { color: '#f59e0b' } }
+      }
+    }
+  });
 }
 
-function renderSports() {
-  if (!state.activities.length) {
-    $('sport-bars').innerHTML = '<div class="text-slate-500">Nessuna attività trovata negli ultimi 30 giorni.</div>';
-    $('sport-playbook').innerHTML = '<div class="text-slate-500">Collega Intervals.icu nelle impostazioni per il playbook sportivo.</div>';
-    return;
-  }
+/* ==========================================================================
+   PHASE 2A & 2B UI HELPERS
+   ========================================================================== */
+function openManualMeal() {
+  $('manual-meal-form').classList.toggle('hidden');
+}
 
-  const recent = state.activities.slice(0, 6);
-  $('sport-bars').innerHTML = recent.map(a => {
-    const start = new Date(a.start_date_local || a.start_date).getTime();
-    const durH = Math.max(0.25, (a.moving_time || 3600) / 3600);
-    const end = start + durH * 3600000;
+function saveManualMeal() {
+  const tVal = $('mm-time').value;
+  const g = Number($('mm-cho').value);
+  const u = Number($('mm-bolus').value || 0);
+  if (!tVal || !Number.isFinite(g) || g <= 0) return;
+  const t = Date.parse(tVal);
+  let arr = [];
+  try { arr = JSON.parse(localStorage.getItem(STORE.MANUAL_MEALS) || '[]'); } catch {}
+  arr.push({ t, g, u });
+  localStorage.setItem(STORE.MANUAL_MEALS, JSON.stringify(arr));
+  $('manual-meal-form').classList.add('hidden');
+  hydrateFromCache();
+  renderAll();
+}
 
-    const actCarbs = state.treatments
-      .filter(t => {
-        const ts = new Date(t.created_at || t.date).getTime();
-        return ts >= start - 1800000 && ts <= end && parseFloat(t.carbs || 0) > 0 && parseFloat(t.insulin || 0) === 0;
-      })
-      .reduce((s, t) => s + parseFloat(t.carbs || 0), 0);
-
-    const actSgv = state.sgv.filter(e => e.date >= start && e.date <= end).map(e => e.sgv);
-    const minBg = actSgv.length ? Math.min(...actSgv) : '--';
-    const gPerH = Math.round(actCarbs / durH);
-    const load = a.icu_training_load ? ` • Load: ${Math.round(a.icu_training_load)}` : '';
-
+function renderMealsTableAndEvidence(meals, now) {
+  const ev = computeSlotEvidence(meals, now);
+  const slotLabels = { colazione: 'Colazione', pranzo: 'Pranzo', cena: 'Cena', notte: 'Notte' };
+  $('band-evidence').innerHTML = Object.entries(ev).map(([k, v]) => {
+    if (!v) return `<div class="box sub">${slotLabels[k]}: dati &lt;5 pasti (21gg)</div>`;
     return `
-      <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2.5 flex items-center justify-between">
-        <div>
-          <div class="font-bold text-white">${a.name || a.type} <span class="text-slate-400 font-normal">(${new Date(start).toLocaleDateString('it-IT')})</span></div>
-          <div class="text-slate-400">Durata: ${durH.toFixed(1)}h${load} • CHO: <b class="text-sky-300">${actCarbs}g (${gPerH} g/h)</b></div>
-        </div>
-        <div class="text-right">
-          <div class="text-slate-400">Min CGM</div>
-          <div class="font-bold ${minBg !== '--' && minBg < 75 ? 'text-rose-400' : 'text-emerald-400'}">${minBg} mg/dL</div>
-        </div>
+      <div class="box num">
+        <div class="row"><b>${slotLabels[k]}</b><span class="sub">n=${v.n} (21gg)</span></div>
+        <div class="sub">Med picco: <b>${v.medPeak}</b> • &lt;140 in 3h: <b>${v.pctReturn3h}%</b> • Ipo tardive: <b>${v.lateHypos}</b></div>
       </div>
     `;
   }).join('');
 
-  const lastW = state.wellness[state.wellness.length - 1];
-  const wellLine = lastW ? `<br/>• <b>Recupero odierno (Intervals):</b> RHR ${lastW.restingHR || '--'} bpm • HRV ${lastW.hrv || '--'} ms • Sonno ${lastW.sleepSecs ? (lastW.sleepSecs/3600).toFixed(1)+'h' : '--'}.` : '';
-
-  $('sport-playbook').innerHTML = `
-    <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2.5">
-      • <b>Endurance (&gt;60m):</b> attiva Ease-off 60–90 min prima; target fueling 30–60g CHO/ora senza bolo se CGM &lt;140 mg/dL.<br/>
-      • <b>Forza / HIIT:</b> possibile picco adrenergico post-allenamento; attenzione all'aumento di sensibilità insulinica nelle 6–12h successive.${wellLine}
-    </div>
-  `;
+  $('meals-tbody').innerHTML = meals.slice(0, 15).map(m => `
+    <tr style="${m.isLarge ? 'background:rgba(245,158,11,0.08)' : ''}">
+      <td>${new Date(m.t).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</td>
+      <td>${m.slot}${m.isLarge ? ' <b>(&gt;85g)</b>' : ''}</td>
+      <td><b>${m.cho}g</b></td>
+      <td>${m.preBolusMin !== null ? m.preBolusMin + 'm' : '--'}</td>
+      <td>${m.bolusU.toFixed(1)}U</td>
+      <td>${m.preBg ?? '--'}→<b>${m.peak ?? '--'}</b></td>
+      <td>${m.delta !== null ? (m.delta >= 0 ? '+' : '') + m.delta : '--'}</td>
+      <td>${m.returnMin !== null ? m.returnMin + 'm' : '--'}</td>
+      <td class="${m.lateHypo ? 'c-red' : ''}">${m.lateHypo ? 'SÌ' : 'no'}</td>
+      <td><span class="grade grade-${m.grade}">${m.grade}</span></td>
+    </tr>
+  `).join('');
 }
 
-function renderMeals() {
-  const meals = state.treatments.filter(t => parseFloat(t.carbs || 0) >= 20).slice(0, 8);
-  if (!meals.length) {
-    $('meal-diagnosis').innerHTML = '<div class="text-slate-500">Nessun pasto ≥20g rilevato negli ultimi 7 giorni.</div>';
+function runCalcUI() {
+  const cfg = loadCfg();
+  const now = Date.now();
+  const s = appState.normalized;
+  const lastCgm = s.cgm.length ? s.cgm[s.cgm.length - 1] : null;
+  const choG = Number($('calc-cho').value || 0);
+  const slot = $('calc-slot').value;
+
+  const res = calculateDeterministicBolus({
+    enabled: cfg.calc_on,
+    undistinguishedMicro: appState.undistinguishedMicro,
+    choG,
+    bg: lastCgm ? lastCgm.mgdl : null,
+    trend: lastCgm ? lastCgm.trend : null,
+    cgmAgeMin: lastCgm ? Math.round((now - lastCgm.t) / 60000) : null,
+    slot,
+    cfg,
+    manualBoli: s.boli,
+    mealsHistory: appState.lastMealsAnalyzed,
+    nowMs: now
+  });
+
+  appState.lastCalcResult = res;
+  if (!res.active) return;
+
+  if (res.blocked) {
+    $('calc-output').textContent = 'Nessuna dose calcolata';
+    $('calc-guard').textContent = res.guard || '';
+    $('calc-prebolus').textContent = 'Pre-bolo: --';
     return;
   }
 
-  $('meal-diagnosis').innerHTML = meals.map(m => {
-    const ts = new Date(m.created_at || m.date).getTime();
-    const carbs = parseFloat(m.carbs || 0);
-    const bolus = parseFloat(m.insulin || 0);
-    const earlySgv = state.sgv.filter(e => e.date >= ts && e.date <= ts + 2.5 * 3600000).map(e => e.sgv);
-    const lateSgv = state.sgv.filter(e => e.date > ts + 2.5 * 3600000 && e.date <= ts + 4.5 * 3600000).map(e => e.sgv);
-    const peakEarly = earlySgv.length ? Math.max(...earlySgv) : '--';
-    const peakLate = lateSgv.length ? Math.max(...lateSgv) : '--';
-    const isHeavy = carbs > 85;
-    const hasLateTail = peakLate !== '--' && peakEarly !== '--' && peakLate > 165 && peakLate >= peakEarly - 10;
+  $('calc-prebolus').textContent = `Pre-bolo: ${res.preBolus}`;
+  $('calc-output').textContent = res.breakdown;
+  $('calc-guard').textContent = [res.guard, res.plausibilityWarn].filter(Boolean).join(' • ');
 
-    return `
-      <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-2.5 flex items-center justify-between">
-        <div>
-          <div class="font-bold text-white">${carbs}g CHO • ${bolus.toFixed(1)}U <span class="text-slate-400 font-normal">(${new Date(ts).toLocaleString('it-IT', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })})</span></div>
-          <div class="text-slate-400">
-            ${isHeavy ? '<span class="text-amber-400 font-semibold">&gt;85g CHO</span> • ' : ''}
-            Picco 0-2.5h: <b>${peakEarly}</b> • Coda 2.5-4.5h: <b class="${hasLateTail ? 'text-amber-300' : ''}">${peakLate}</b>
-          </div>
-        </div>
-        <div class="text-xs font-bold ${hasLateTail ? 'text-amber-400' : (peakEarly !== '--' && peakEarly > 180 ? 'text-rose-400' : 'text-emerald-400')}">
-          ${hasLateTail ? 'Coda lenta' : (peakEarly !== '--' ? (peakEarly <= 180 ? 'OK' : '+Picco') : '--')}
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function renderEvents() {
-  const ex = new Set(getExcluded());
-  const items = state.treatments
-    .filter(t => parseFloat(t.carbs || 0) > 0 || parseFloat(t.insulin || 0) >= 0.3)
-    .slice(0, 30);
-
-  if (!items.length) {
-    $('event-list').innerHTML = '<div class="text-slate-500">Nessun evento rilevato.</div>';
-    return;
+  // Weekly suggested vs actual comparison
+  let logs = [];
+  try { logs = JSON.parse(localStorage.getItem(STORE.CALC_LOGS) || '[]'); } catch {}
+  const weekLogs = logs.filter(l => l.t >= now - 7 * 86400000);
+  if (weekLogs.length) {
+    const avgSugg = weekLogs.reduce((a, b) => a + b.suggested, 0) / weekLogs.length;
+    $('calc-compare').textContent = `Log 7gg: ${weekLogs.length} calcoli registrati • Media suggerita ${avgSugg.toFixed(2)} U`;
   }
-
-  $('event-list').innerHTML = items.map(t => {
-    const ts = new Date(t.created_at || t.date).getTime();
-    const isEx = ex.has(ts);
-    const c = parseFloat(t.carbs || 0);
-    const i = parseFloat(t.insulin || 0);
-    const label = c > 0 && i > 0 ? `Pasto: ${c}g CHO + ${i.toFixed(2)}U` : (c > 0 ? `CHO / Rettifica: ${c}g` : `Bolo / Auto-bolus: ${i.toFixed(2)}U`);
-
-    return `
-      <div class="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-lg p-2 ${isEx ? 'opacity-40' : ''}">
-        <div>
-          <span class="text-slate-400">${new Date(ts).toLocaleString('it-IT', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</span> —
-          <b class="text-white">${label}</b>
-        </div>
-        <button onclick="toggleExclude(${ts})" class="text-xs underline text-slate-400">${isEx ? 'Includi' : 'Escludi'}</button>
-      </div>
-    `;
-  }).join('');
 }
 
-function buildContextSummary() {
-  const last = state.sgv[state.sgv.length - 1];
-  const iob = getIobDetails();
-  const mems = getMemories().map(m => `- [${m.date}] ${m.text}`).join('\n');
-
-  // Campionamento CGM ultimi 90 minuti (ogni ~15 min)
-  const cutoff90 = Date.now() - 90 * 60000;
-  const recentSgv = state.sgv
-    .filter(e => e.date >= cutoff90)
-    .filter((_, idx, arr) => idx % 3 === 0 || idx === arr.length - 1)
-    .map(e => `${new Date(e.date).toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'})}:${e.sgv}`)
-    .join(' -> ');
-
-  // Ultime basali modulate
-  const recentBasals = state.treatments
-    .filter(isBasalEvent)
-    .slice(0, 6)
-    .map(t => `${new Date(t.created_at || t.date).toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'})}:${getBasalRate(t)}U/h`)
-    .join(', ');
-
-  const recentTreats = state.treatments
-    .filter(t => parseFloat(t.carbs || 0) > 0 || parseFloat(t.insulin || 0) >= 0.15)
-    .slice(0, 15)
-    .map(t => `${new Date(t.created_at || t.date).toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'})}: ${t.carbs || 0}g CHO, ${t.insulin || 0}U (${t.eventType})`)
-    .join('\n');
-
-  const recentActs = state.activities
-    .slice(0, 4)
-    .map(a => `${(a.start_date_local || '').slice(0, 10)}: ${a.name || a.type} (${Math.round((a.moving_time||0)/60)}min, load ${Math.round(a.icu_training_load||0)})`)
-    .join('\n');
-
-  const lastW = state.wellness[state.wellness.length - 1];
-  const wellStr = lastW ? `RHR ${lastW.restingHR||'--'}bpm, HRV ${lastW.hrv||'--'}ms, Sonno ${lastW.sleepSecs ? (lastW.sleepSecs/3600).toFixed(1)+'h' : '--'}` : 'N/D';
-
-  return `CONTESTO FISIOLOGICO LIVE (CamAPS FX + xDrip+ + Garmin/Intervals):
-- Ora attuale: ${new Date().toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'})} | Fase stimata: ${inferOperationalPhase().label}
-- Glicemia attuale: ${last ? last.sgv + ' mg/dL ' + directionArrow(last.direction) : 'N/D'}
-- Curva CGM ultimi 90 min: ${recentSgv || 'N/D'}
-- IOB esponenziale (Fiasp/Lyumjev): ${iob.total}U (${iob.bolusOnly}U boli + ${iob.tempBasal}U basale netta su ref ${iob.refBasal}U/h)
-- Ultime velocità basali CamAPS: ${recentBasals || 'N/D'}
-- Statistiche 7gg: Media ${$('stat-mean').textContent}, GMI ${$('stat-gmi').textContent}, CV ${$('stat-cv').textContent}, TIR ${$('stat-tir').textContent}, TITR ${$('stat-titr').textContent}, TDD ${$('stat-tdd').textContent} (Basale ${$('stat-basal').textContent}, Boli ${$('stat-bolus').textContent}, I:C ${$('stat-cho').textContent})
-- Ultimi allenamenti Garmin:\n${recentActs || 'Nessuno'}
-- Wellness odierno: ${wellStr}
-- Ultime azioni insulina/CHO:\n${recentTreats || 'Nessuna'}
-- Memoria contestuale utente:\n${mems || 'Nessuna'}`;
+function logCalcSuggestion() {
+  const res = appState.lastCalcResult;
+  if (!res || res.blocked || res.dose === null) return;
+  let logs = [];
+  try { logs = JSON.parse(localStorage.getItem(STORE.CALC_LOGS) || '[]'); } catch {}
+  logs.push({ t: Date.now(), cho: Number($('calc-cho').value || 0), suggested: res.dose });
+  localStorage.setItem(STORE.CALC_LOGS, JSON.stringify(logs.slice(-100)));
+  runCalcUI();
 }
 
-function copyAiReport() {
-  navigator.clipboard.writeText(buildContextSummary());
-  alert('Report fisiologico completo copiato negli appunti!');
-}
-
-function setMode(m) {
-  state.mode = m;
-  $('tab-diabetes').className = m === 'diabetes' ? 'btn-primary text-xs' : 'btn-secondary text-xs';
-  $('tab-health').className = m === 'health' ? 'btn-primary text-xs' : 'btn-secondary text-xs';
-}
-
-function handleImageUpload(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    state.pendingImage = reader.result.split(',')[1];
-    $('img-badge').classList.remove('hidden');
-  };
-  reader.readAsDataURL(file);
-}
-
-function startVoiceInput() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) return alert('Riconoscimento vocale non supportato su questo browser.');
-  const rec = new SR();
-  rec.lang = 'it-IT';
-  rec.onresult = (e) => { $('chat-input').value = e.results[0][0].transcript; };
-  rec.start();
-}
-
-function loadChatHistory() {
+/* ==========================================================================
+   PHASE 2C: TACTICAL RACE ENGINEER AI COACH (JSON COMPACT + MEMORY)
+   ========================================================================== */
+function getChatState() {
   try {
-    state.chatHistory = JSON.parse(localStorage.getItem('gai_chat_history') || '[]');
+    return JSON.parse(localStorage.getItem(STORE.CHAT) || '{"summary":"","turns":[]}');
   } catch {
-    state.chatHistory = [];
-  }
-  $('chat-box').innerHTML = '';
-  for (const turn of state.chatHistory) {
-    appendChatBubble(turn.role === 'user' ? 'user' : 'ai', turn.text, false);
+    return { summary: '', turns: [] };
   }
 }
 
-function saveChatHistory() {
-  localStorage.setItem('gai_chat_history', JSON.stringify(state.chatHistory.slice(-16)));
+function saveChatState(st) {
+  localStorage.setItem(STORE.CHAT, JSON.stringify(st));
 }
 
-function clearChat() {
-  state.chatHistory = [];
-  localStorage.removeItem('gai_chat_history');
-  $('chat-box').innerHTML = '';
+function resetCoachChat() {
+  localStorage.removeItem(STORE.CHAT);
+  renderCoachChat();
 }
 
-function appendChatBubble(role, text, persist = true) {
-  const div = document.createElement('div');
-  div.className = role === 'user' ? 'chat-user text-sm text-white' : 'chat-ai text-sm text-slate-200 whitespace-pre-line';
-  div.textContent = text;
-  $('chat-box').appendChild(div);
-  $('chat-box').scrollTop = $('chat-box').scrollHeight;
-  if (persist) {
-    state.chatHistory.push({ role: role === 'user' ? 'user' : 'model', text });
-    saveChatHistory();
+function renderCoachChat() {
+  const st = getChatState();
+  $('coach-chat').innerHTML = st.turns.map(t => {
+    if (t.role === 'user') return `<div class="msg-u">${escapeHtml(t.text)}</div>`;
+    const j = t.json;
+    if (!j) return `<div class="msg-a">${escapeHtml(t.text)}</div>`;
+    return `
+      <div class="msg-a">
+        <div><b>Sintesi:</b> ${escapeHtml(j.sintesi || '')}</div>
+        <div style="margin-top:3px"><b>Ipotesi:</b> ${escapeHtml(j.ipotesi || '')}</div>
+        <div style="margin-top:3px;color:var(--cyan)"><b>Da portare al diabetologo:</b> ${escapeHtml(j.da_portare_al_diabetologo || '')}</div>
+      </div>
+    `;
+  }).join('');
+  $('coach-chat').scrollTop = $('coach-chat').scrollHeight;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function buildCompactCoachContext() {
+  const now = Date.now();
+  const s = appState.normalized;
+  const last = s.cgm.length ? s.cgm[s.cgm.length - 1] : null;
+  const iob = calcTotalIOB(s.boli, now);
+  const cgm7d = s.cgm.filter(p => p.t >= now - 7 * 86400000);
+  const titr7d = cgm7d.length ? Math.round((cgm7d.filter(p => p.mgdl >= 70 && p.mgdl <= 140).length / cgm7d.length) * 100) : null;
+
+  return {
+    bg_attuale: last ? { mgdl: last.mgdl, trend: last.trend, age_min: Math.round((now - last.t) / 60000) } : null,
+    titr_7d_pct: titr7d,
+    xp_oggi: $('hud-xp-today').textContent,
+    iob_stima: { tot: Number(iob.total.toFixed(2)), man: Number(iob.manual.toFixed(2)), micro: Number(iob.micro.toFixed(2)) },
+    boss_orari: appState.lastBossSlots,
+    ultimi_pasti: appState.lastMealsAnalyzed.slice(0, 5).map(m => ({
+      cho: m.cho, slot: m.slot, large_85g: m.isLarge, pre_bolo_min: m.preBolusMin,
+      bolo_u: m.bolusU, pre_bg: m.preBg, picco: m.peak, delta: m.delta,
+      rientro_140_min: m.returnMin, ipo_tardiva: m.lateHypo, lap: m.grade
+    })),
+    calcolatore: appState.lastCalcResult
+  };
+}
+
+async function askCoach() {
+  const cfg = loadCfg();
+  if (!cfg.gem_key) {
+    alert('Inserisci la Gemini API Key nelle Impostazioni.');
+    return;
   }
-}
+  const inp = $('coach-input');
+  const userMsg = inp.value.trim();
+  if (!userMsg) return;
+  inp.value = '';
 
-async function callGeminiAPI(model, key, systemInstruction, contents) {
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemInstruction }] },
-      contents,
-      generationConfig: { temperature: 0.4, maxOutputTokens: 1200 }
-    })
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.error?.message || ('HTTP ' + res.status));
-  return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-}
-
-async function sendChat() {
-  const input = $('chat-input');
-  const msg = input.value.trim();
-  if (!msg && !state.pendingImage) return;
-
-  const key = getCfg('gemini_key');
-  if (!key) return alert('Inserisci prima la tua Google Gemini API Key nelle Impostazioni in basso.');
-
-  appendChatBubble('user', msg || '[Immagine inviata]');
-  input.value = '';
-  const btn = $('send-btn');
-  btn.disabled = true;
-  btn.textContent = '...';
-
-  const lower = msg.toLowerCase();
-  if (lower.includes('set') || lower.includes('cannula') || lower.includes('stress') || lower.includes('ricorda') || lower.includes('viaggio')) {
-    addMemory(msg);
+  const chat = getChatState();
+  chat.turns.push({ role: 'user', text: userMsg });
+  if (chat.turns.length > 16) {
+    const dropped = chat.turns.splice(0, 2);
+    chat.summary = (chat.summary + ' | ' + dropped.map(d => d.text || JSON.stringify(d.json)).join(' -> ')).slice(-600);
   }
+  saveChatState(chat);
+  renderCoachChat();
 
-  const systemInstruction = `Sei un collaboratore clinico e preparatore atletico esperto in diabete tipo 1 con sistema ibrido ad ansa chiusa CamAPS FX, fisiologia dell'esercizio (endurance e forza) e nutrizione applicata.
-Parli con Gabriele (infermiere, pratico, vuole risposte dirette, basate sui meccanismi fisiologici, zero preamboli inutili e critiche schiette se un'idea è debole).
-Regole operative:
-1. Analizza sempre prima cosa sta già facendo l'algoritmo CamAPS FX (basale modulata alta/sospesa e micro-boli recenti) prima di suggerire correzioni manuali: ricorda che in Auto-Mode un bolo manuale o CHO non dichiarati ingannano l'algoritmo.
-2. Usa i dati numerici reali del contesto (curva 90m, IOB esponenziale, basali recenti, allenamenti Garmin) per giustificare ogni indicazione.
-3. Se l'utente segnala un evento rilevante (cambio set, malattia, carico sportivo intenso, cambio fuso/dieta) che va ricordato nei giorni successivi, aggiungi a fine risposta una riga esatta: [MEMORIA: breve nota sintetica].
+  const sysPrompt = [
+    'Sei un Tactical Race Engineer metabolico per T1D su CamAPS FX + NovoRapid (onset 10-15 min, picco ~75 min, coda 4.5h; algoritmo modula basale tramite microboli).',
+    'Stile: diretto, numerico, zero fuffa, massimo 6 righe totali.',
+    'REGOLE FERREE: commenta e interpreta i dati ricevuti, NON calcolare mai dosi, NON ricalcolare suggerimenti, NON proporre nuovi valori di ICR, ISF o basale.',
+    'Per pasti >85g analizza pre-bolo, picco/ora, delta, rientro <140, ipo tardiva e formula UNA sola ipotesi fisiologica.',
+    'Le domande aperte terapeutiche vanno messe nel campo da_portare_al_diabetologo.',
+    'Rispondi SOLO in JSON valido con chiavi esatte: {"sintesi":"...","ipotesi":"...","da_portare_al_diabetologo":"..."}'
+  ].join(' ');
 
-${buildContextSummary()}`;
-
-  // Costruisce la cronologia multi-turno (ultimi 10 scambi) + messaggio attuale
-  const contents = state.chatHistory.slice(-10, -1).map(t => ({
-    role: t.role,
-    parts: [{ text: t.text }]
-  }));
-
-  const currentParts = [{ text: msg || 'Analizza questa immagine nel contesto dei miei dati glicemici e terapeutici attuali.' }];
-  if (state.pendingImage) {
-    currentParts.push({ inline_data: { mime_type: 'image/jpeg', data: state.pendingImage } });
-    state.pendingImage = null;
-    $('img-badge').classList.add('hidden');
-  }
-  contents.push({ role: 'user', parts: currentParts });
+  const payloadText = `CONTESTO_JSON:\n${JSON.stringify(buildCompactCoachContext())}\nRIASSUNTO_PRECEDENTE: ${chat.summary || 'nessuno'}\nULTIMI_TURNI:\n${chat.turns.slice(-8).map(t => `${t.role}: ${t.text || JSON.stringify(t.json)}`).join('\n')}`;
 
   try {
-    let reply = '';
-    const preferredModel = getCfg('gemini_model');
-    try {
-      reply = await callGeminiAPI(preferredModel, key, systemInstruction, contents);
-    } catch (firstErr) {
-      if (preferredModel !== 'gemini-2.5-flash') {
-        reply = await callGeminiAPI('gemini-2.5-flash', key, systemInstruction, contents);
-      } else {
-        throw firstErr;
-      }
-    }
-
-    // Estrae eventuale tag [MEMORIA: ...] generato dall'AI
-    const memMatch = reply.match(/\[MEMORIA:\s*(.+?)\]/i);
-    if (memMatch) {
-      addMemory(memMatch[1]);
-      reply = reply.replace(/\[MEMORIA:\s*.+?\]/i, '').trim();
-    }
-
-    appendChatBubble('ai', reply || 'Nessuna risposta ricevuta.');
+    const res = await fetchTimeout(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(cfg.gem_key)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: payloadText }] }],
+          generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
+        })
+      },
+      15000
+    );
+    const data = await res.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+    let parsed;
+    try { parsed = JSON.parse(rawText); } catch { parsed = { sintesi: rawText, ipotesi: '-', da_portare_al_diabetologo: '-' }; }
+    chat.turns.push({ role: 'ai', json: parsed });
+    saveChatState(chat);
+    renderCoachChat();
   } catch (err) {
-    appendChatBubble('ai', 'Errore chiamata Gemini: ' + err.message);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = 'Chiedi';
+    chat.turns.push({ role: 'ai', json: { sintesi: 'Errore connessione Gemini: ' + err.message, ipotesi: '-', da_portare_al_diabetologo: '-' } });
+    saveChatState(chat);
+    renderCoachChat();
   }
 }
 
-async function sendTestPush() {
-  const topic = getCfg('ntfy_topic');
-  if (!topic) return alert('Inserisci un topic ntfy.sh');
-  await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
-    method: 'POST',
-    body: 'Test GlucoAI Coach 360° attivo!'
+/* ==========================================================================
+   UNIT TESTS (console.assert) — EXECUTABLE FROM SETTINGS
+   ========================================================================== */
+function runUnitTests() {
+  let passed = 0;
+  const assert = (cond, msg) => {
+    console.assert(cond, 'FAIL: ' + msg);
+    if (!cond) throw new Error(msg);
+    passed++;
+  };
+
+  // 1. IOB tests
+  const f0 = calcIOBFraction(0);
+  const f75 = calcIOBFraction(75);
+  const f150 = calcIOBFraction(150);
+  const f270 = calcIOBFraction(270);
+  assert(Math.abs(f0 - 1) < 1e-6, 'IOB t=0 deve essere 1');
+  assert(Math.abs(f270 - 0) < 1e-6, 'IOB t=270 deve essere 0');
+  assert(f0 > f75 && f75 > f150 && f150 > f270, 'IOB deve essere strettamente decrescente');
+
+  // 2. XP tests (5 synthetic days)
+  const baseT = 1700000000000;
+  const makeSeries = (vals) => vals.map((mgdl, i) => ({ t: baseT + i * 300000, mgdl }));
+  // Giornata perfetta (288 letture a 105 mg/dL)
+  const xpPerf = calcDayXP(makeSeries(Array(288).fill(105)), 288);
+  assert(xpPerf.xp === 100, 'XP giornata perfetta = 100');
+  // Ipo <54
+  const arr54 = Array(288).fill(105); arr54[50] = 52;
+  const xp54 = calcDayXP(makeSeries(arr54), 288);
+  assert(xp54.has54 === true && xp54.xp <= 70, 'XP azzera sicurezza con <54');
+  // CV alto (oscillazioni 75 e 210)
+  const arrCv = Array.from({ length: 288 }, (_, i) => i % 2 === 0 ? 75 : 210);
+  const xpCv = calcDayXP(makeSeries(arrCv), 288);
+  assert(xpCv.cv > 45 && xpCv.xp < 40, 'XP penalizza CV > 45%');
+  // Dati scarsi (<70%)
+  const xpLowCov = calcDayXP(makeSeries(Array(100).fill(110)), 288);
+  assert(xpLowCov.xp === null, 'XP null con copertura <70%');
+  // 1 episodio <70 >15 min (4 letture consecutive = 20 min a 65)
+  const arr1Ep = Array(288).fill(105);
+  arr1Ep[10] = 65; arr1Ep[11] = 64; arr1Ep[12] = 65; arr1Ep[13] = 66;
+  const xp1Ep = calcDayXP(makeSeries(arr1Ep), 288);
+  assert(xp1Ep.lowEpisodes === 1 && xp1Ep.xp < 90, 'XP scala 10 pt per episodio <70 >15m');
+
+  // 3. Calculator tests (8 unit tests)
+  const baseCfg = { calc_on: true, corr_on: true, icr_pranzo: 10, isf: 40, target: 110, max_bolus: 10, step: 0.1 };
+  const common = { enabled: true, undistinguishedMicro: false, slot: 'pranzo', cfg: baseCfg, manualBoli: [], mealsHistory: [], nowMs: baseT };
+
+  // T1: Ipo
+  const cIpo = calculateDeterministicBolus({ ...common, choG: 50, bg: 65, trend: 'Flat', cgmAgeMin: 2 });
+  assert(cIpo.blocked && cIpo.guard.includes('IPO'), 'Calc T1 ipo');
+  // T2: Trend in calo veloce
+  const cDrop = calculateDeterministicBolus({ ...common, choG: 50, bg: 150, trend: 'SingleDown', cgmAgeMin: 2 });
+  assert(!cDrop.blocked && cDrop.corrU === 0 && cDrop.guard.includes('calo'), 'Calc T2 calo veloce');
+  // T3: Cap bolo max
+  const cCap = calculateDeterministicBolus({ ...common, choG: 150, bg: 110, trend: 'Flat', cgmAgeMin: 2 });
+  assert(cCap.dose === 10 && cCap.guard.includes('Cap'), 'Calc T3 cap');
+  // T4: CGM vecchio
+  const cOld = calculateDeterministicBolus({ ...common, choG: 50, bg: 120, trend: 'Flat', cgmAgeMin: 12 });
+  assert(cOld.blocked && cOld.guard.includes('10 min'), 'Calc T4 CGM vecchio');
+  // T5: IOB manuale alto sottratto (microboli esclusi)
+  const cIob = calculateDeterministicBolus({
+    ...common, choG: 40, bg: 110, trend: 'Flat', cgmAgeMin: 2,
+    manualBoli: [{ t: baseT, u: 3, tipo: 'manuale' }, { t: baseT, u: 5, tipo: 'micro' }]
   });
-  alert('Notifica inviata su ntfy.sh/' + topic);
+  assert(Math.abs(cIob.dose - 1.0) < 0.05, 'Calc T5 IOB manuale sottratto e micro esclusi');
+  // T6: Pasto grosso >50g con BG alta -> pre-bolo 20-25 min
+  const cBig = calculateDeterministicBolus({ ...common, choG: 90, bg: 160, trend: 'Flat', cgmAgeMin: 2 });
+  assert(cBig.preBolus === '20–25 min', 'Calc T6 pre-bolo pasto grosso');
+  // T7: Correzione OFF
+  const cNoCorr = calculateDeterministicBolus({ ...common, cfg: { ...baseCfg, corr_on: false }, choG: 50, bg: 190, trend: 'Flat', cgmAgeMin: 2 });
+  assert(cNoCorr.corrU === 0 && cNoCorr.dose === 5.0, 'Calc T7 correzione OFF');
+  // T8: Scarto >30% da storico
+  const hist = [{ cho: 50, bolusU: 2.0 }, { cho: 52, bolusU: 2.0 }, { cho: 48, bolusU: 2.0 }];
+  const cHist = calculateDeterministicBolus({ ...common, choG: 50, bg: 110, trend: 'Flat', cgmAgeMin: 2, mealsHistory: hist });
+  assert(cHist.plausibilityWarn && cHist.plausibilityWarn.includes('mediana'), 'Calc T8 scarto storico');
+
+  $('test-status').textContent = `OK: ${passed} assert superati`;
+  $('test-status').className = 'sub num c-green';
 }
 
-function exportBackup() {
-  const blob = new Blob([JSON.stringify(localStorage, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `glucoai-backup-${new Date().toISOString().slice(0,10)}.json`;
-  a.click();
-}
-
+/* ==========================================================================
+   BOOT (<300ms immediate render from cache, then async background sync)
+   ========================================================================== */
 window.addEventListener('DOMContentLoaded', () => {
-  loadConfigUI();
-  loadChatHistory();
-  renderMemories();
+  populateCfgUI();
+  hydrateFromCache();
+  renderAll();
+  renderCoachChat();
   syncAll();
   setInterval(syncAll, 120000);
 });

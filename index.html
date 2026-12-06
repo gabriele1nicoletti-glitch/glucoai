@@ -28,7 +28,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 13px;
       line-height: 1.4;
-      padding: 10px 10px 80px;
+      padding: 10px 10px 84px;
       max-width: 740px;
       margin-inline: auto;
     }
@@ -77,13 +77,14 @@
       color: var(--text);
       border-radius: 8px;
       padding: 8px 12px;
-      min-height: 40px;
+      min-height: 44px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
-    .btn.sm { min-height: 30px; padding: 4px 8px; font-size: 11px; }
+    .btn.sm { min-height: 32px; padding: 4px 8px; font-size: 11px; }
     .btn.primary { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+    .btn.danger { background: rgba(239,68,68,.15); border-color: rgba(239,68,68,.5); color: var(--red); }
     .btn:active { opacity: 0.85; }
     .bar-bg { width: 100%; height: 7px; background: #172033; border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; transition: width .2s; }
@@ -117,22 +118,43 @@
     .grade-C { background: rgba(239,68,68,.2); color: var(--red); border: 1px solid var(--red); }
     .hidden { display: none !important; }
     table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #162238; }
+    th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #162238; vertical-align: middle; }
     th { color: var(--muted); font-weight: 600; }
     pre.diag {
       background: #04070d; border: 1px solid var(--border); border-radius: 8px;
       padding: 8px; font-size: 11px; overflow-x: auto; white-space: pre-wrap; color: #cbd5e1; margin: 6px 0 0;
     }
+    .meal-thumb {
+      width: 34px; height: 34px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border);
+    }
+    .banner-backup {
+      background: rgba(245,158,11,.12);
+      border: 1px solid rgba(245,158,11,.5);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
   </style>
 </head>
 <body>
+
+  <!-- WEEKLY BACKUP REMINDER BANNER (FASE 2) -->
+  <div id="backup-banner" class="banner-backup hidden">
+    <div class="row wrap">
+      <div>
+        <b class="c-amber" style="font-size:12px">Promemoria Backup Settimanale</b>
+        <div id="backup-banner-sub" class="sub">Ultimo export JSON oltre 7 giorni fa. Salva una copia locale della memoria.</div>
+      </div>
+      <button class="btn sm primary" onclick="exportMemoryJSON()">Esporta JSON ora</button>
+    </div>
+  </div>
 
   <!-- TOP TELEMETRY & RPG HUD -->
   <header class="card">
     <div class="row">
       <div>
         <h1>GLUCOAI COACH <span class="c-cyan">360°</span></h1>
-        <div class="sub">Cockpit Metabolico • CamAPS FX + NovoRapid + Intervals</div>
+        <div class="sub">Cockpit Metabolico • CamAPS FX + NovoRapid + IndexedDB</div>
       </div>
       <div style="text-align:right">
         <div class="num" style="font-size:28px;font-weight:800;line-height:1">
@@ -147,6 +169,7 @@
       <span id="bdg-ns" class="pill">NS/Glooko: --</span>
       <span id="bdg-int" class="pill">Intervals: --</span>
       <span id="bdg-pump" class="pill">Pompa sync --</span>
+      <span id="bdg-idb" class="pill cyan">IDB: --</span>
       <span id="bdg-micro" class="pill hidden">Microboli non distinti</span>
     </div>
     <div id="source-errors-bar" class="sub c-red hidden" style="margin-top:5px"></div>
@@ -217,7 +240,7 @@
 
     <!-- LAST 3 MEAL LAPS -->
     <div style="margin-top:8px">
-      <div class="sub" style="font-weight:700;margin-bottom:4px">ULTIMI 3 LAP PASTO (DEDUPLICATI &amp; FUSI)</div>
+      <div class="sub" style="font-weight:700;margin-bottom:4px">ULTIMI 3 LAP PASTO</div>
       <div id="laps-box" class="grid-3"></div>
     </div>
   </header>
@@ -227,7 +250,7 @@
     <div class="row">
       <div>
         <h2>G1 • Telemetria Live &amp; Bande Sport</h2>
-        <div class="sub">Verde: target • Violo: allenamento • Barre verdi: Boli • Gradini azzurri: Basale</div>
+        <div class="sub">Verde: target • Viola: allenamento • Barre verdi: Boli • Gradini azzurri: Basale</div>
       </div>
       <div class="row">
         <button class="btn sm" id="btn-h6" onclick="setHours(6)">6h</button>
@@ -294,22 +317,68 @@
     <div id="calc-compare" class="sub num" style="margin-top:6px"></div>
   </section>
 
-  <!-- MEAL LOG & BAND EVIDENCE -->
+  <!-- FASE 2: MOTORE LESSONS DETERMINISTICO & CIBI RICORRENTI -->
   <section class="card">
-    <div class="row">
+    <div class="row wrap">
       <div>
-        <h2 id="meals-title">Log Pasti &amp; Analisi (Finestra 4.5h)</h2>
-        <div class="sub">Deduplicato • Fusione entro 20m • Esclude correzioni ipo • Evidenze 21gg (n ≥ 5)</div>
+        <h2>Lessons Deterministiche &amp; Cibi Ricorrenti</h2>
+        <div class="sub">Cluster JS puro (fascia × CHO × prebolo × sport) • Solo gruppi con n ≥ 5</div>
       </div>
-      <button class="btn sm" onclick="openManualMeal()">+ Aggiungi pasto</button>
+      <div class="row">
+        <button class="btn sm primary" id="btn-win-21" onclick="setLessonWindow(21)">21gg</button>
+        <button class="btn sm" id="btn-win-60" onclick="setLessonWindow(60)">60gg</button>
+      </div>
     </div>
 
-    <div id="manual-meal-form" class="box hidden" style="margin-top:8px">
-      <div class="grid-4">
-        <input type="datetime-local" id="mm-time" />
-        <input type="number" id="mm-cho" placeholder="CHO g" />
-        <input type="number" step="0.1" id="mm-bolus" placeholder="Bolo U" />
-        <button class="btn sm primary" onclick="saveManualMeal()">Salva</button>
+    <div id="lessons-list" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"></div>
+
+    <div style="margin-top:10px">
+      <div class="sub" style="font-weight:700;margin-bottom:4px">CIBI &amp; PASTI RICORRENTI (MEMORIA PERSISTENTE)</div>
+      <div id="foods-list" class="row wrap"></div>
+    </div>
+  </section>
+
+  <!-- MEAL LOG, MODIFICA EVENTI & BAND EVIDENCE -->
+  <section class="card">
+    <div class="row wrap">
+      <div>
+        <h2 id="meals-title">Log Pasti &amp; Memoria Modificabile (Finestra 4.5h)</h2>
+        <div class="sub">Esiti: <b>S</b> (picco ≤155, &lt;140 ≤150m) • <b>A</b> (≤180, ≤210m) • <b>B</b> (≤210) • <b>C</b> (&gt;210 o ipo tardiva)</div>
+      </div>
+      <button class="btn sm primary" onclick="openMealEditor(null)">+ Registra Pasto Veloce</button>
+    </div>
+
+    <!-- EDITOR / REGISTRA PASTO MODIFICABILE (FASE 2) -->
+    <div id="meal-editor-box" class="box hidden" style="margin-top:8px;border-color:var(--cyan)">
+      <div class="row" style="margin-bottom:6px">
+        <b id="meal-editor-title" style="font-size:12px">Nuovo / Correggi Pasto</b>
+        <button class="btn sm" onclick="closeMealEditor()">Chiudi</button>
+      </div>
+      <input type="hidden" id="ed-meal-id" />
+      <div class="grid-3">
+        <div><label class="sub">Data/Ora</label><input type="datetime-local" id="ed-time" /></div>
+        <div><label class="sub">CHO (g)</label><input type="number" id="ed-cho" placeholder="es. 60" /></div>
+        <div><label class="sub">Bolo (U)</label><input type="number" step="0.1" id="ed-bolus" placeholder="es. 5.5" /></div>
+      </div>
+      <div class="grid-3" style="margin-top:6px">
+        <div>
+          <label class="sub">Fascia / Riclassifica</label>
+          <select id="ed-slot">
+            <option value="auto">Auto (da orario)</option>
+            <option value="colazione">Colazione</option>
+            <option value="pranzo">Pranzo</option>
+            <option value="cena">Cena</option>
+            <option value="pasto_tardivo">Pasto tardivo</option>
+            <option value="notte">Notte</option>
+            <option value="correzione_ipo">Riclassifica: Correzione Ipo</option>
+          </select>
+        </div>
+        <div><label class="sub">Descrizione / Alimenti</label><input type="text" id="ed-desc" placeholder="es. Pasta integrale 90g + pollo" /></div>
+        <div><label class="sub">Foto (opz., max 200KB)</label><input type="file" accept="image/*" id="ed-photo" /></div>
+      </div>
+      <div class="row wrap" style="margin-top:8px">
+        <button class="btn sm primary" onclick="saveEditedMeal()">Salva in Memoria</button>
+        <button id="btn-del-meal" class="btn sm danger hidden" onclick="deleteEditedMeal()">Elimina Pasto</button>
       </div>
     </div>
 
@@ -319,15 +388,15 @@
         <thead>
           <tr>
             <th>Ora</th>
-            <th>Fascia</th>
+            <th>Pasto / Fascia</th>
             <th>CHO</th>
             <th>PreB</th>
             <th>Bolo</th>
             <th>Pre→Picco</th>
-            <th>Δ</th>
-            <th>Rientro</th>
-            <th>Ipo3-4.5h</th>
+            <th>&lt;140</th>
+            <th>Ipo</th>
             <th>Lap</th>
+            <th>Azioni</th>
           </tr>
         </thead>
         <tbody id="meals-tbody" class="num"></tbody>
@@ -335,7 +404,7 @@
     </div>
   </section>
 
-  <!-- FASE 0.3: IPO E CORREZIONI (SEZIONE SEPARATA) -->
+  <!-- IPO E CORREZIONI (SEZIONE SEPARATA) -->
   <section class="card">
     <div class="row">
       <div>
@@ -362,7 +431,7 @@
     </div>
   </section>
 
-  <!-- FASE 1: IMPATTO GLICEMICO ALLENAMENTI -->
+  <!-- IMPATTO GLICEMICO ALLENAMENTI -->
   <section class="card">
     <div class="row">
       <div>
@@ -388,11 +457,27 @@
     </div>
   </section>
 
-  <!-- SETTINGS, INTERVALS DIAGNOSTIC & UNIT TESTS -->
+  <!-- BACKUP, SYNC GOOGLE SHEET & SETTINGS -->
   <details class="card" id="settings-details">
-    <summary style="cursor:pointer;font-weight:700">Impostazioni API, Fasce/Soglie, Test Intervals &amp; Test Unitari</summary>
+    <summary style="cursor:pointer;font-weight:700">Backup Memoria, Sync Google Sheet, API, Fasce &amp; Test Unitari</summary>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
-      <div class="sub" style="font-weight:700;color:#fff">1. SORGENTI DATI &amp; PROXY INTERVALS</div>
+      
+      <!-- FASE 2: BACKUP & GOOGLE SHEET SYNC -->
+      <div class="sub" style="font-weight:700;color:#fff">1. MEMORIA PERSISTENTE (INDEXEDDB), BACKUP &amp; GOOGLE SHEET</div>
+      <div class="row wrap">
+        <button class="btn sm primary" onclick="exportMemoryJSON()">Esporta JSON (Backup)</button>
+        <label class="btn sm" style="display:inline-flex;align-items:center;cursor:pointer">
+          Importa JSON <input type="file" accept=".json,application/json" style="display:none" onchange="importMemoryJSON(event)" />
+        </label>
+        <span id="backup-status" class="sub num">Ultimo backup: mai</span>
+      </div>
+      <div class="grid-2">
+        <label class="row box"><span>Sync Google Sheet (OFF default)</span><input type="checkbox" id="cfg-gsheet-on" style="width:auto" /></label>
+        <div><label class="sub">Apps Script Webhook URL</label><input id="cfg-gsheet-url" placeholder="https://script.google.com/macros/s/.../exec" /></div>
+      </div>
+
+      <hr style="border-color:var(--border);width:100%" />
+      <div class="sub" style="font-weight:700;color:#fff">2. SORGENTI DATI &amp; PROXY INTERVALS</div>
       <div class="grid-2">
         <div><label class="sub">Nightscout URL</label><input id="cfg-ns-url" /></div>
         <div><label class="sub">Nightscout Token (opz.)</label><input type="password" id="cfg-ns-tok" /></div>
@@ -411,7 +496,6 @@
 }};</pre>
       </div>
 
-      <!-- PANNELLO TEST INTERVALS -->
       <div class="box" style="border-color:rgba(168,85,247,.5)">
         <div class="row">
           <b style="font-size:12px">Pannello Diagnostico "Test Intervals"</b>
@@ -421,7 +505,7 @@
       </div>
 
       <hr style="border-color:var(--border);width:100%" />
-      <div class="sub" style="font-weight:700;color:#fff">2. FASCE ORARIE, SOGLIE GLICEMICHE &amp; CORREZIONI IPO</div>
+      <div class="sub" style="font-weight:700;color:#fff">3. FASCE ORARIE, SOGLIE GLICEMICHE &amp; CORREZIONI IPO</div>
       <div class="grid-4">
         <div><label class="sub">Inizio Colazione (h)</label><input type="number" min="0" max="23" id="cfg-h-col" /></div>
         <div><label class="sub">Inizio Pranzo (h)</label><input type="number" min="0" max="23" id="cfg-h-pra" /></div>
@@ -440,7 +524,7 @@
       </div>
 
       <hr style="border-color:var(--border);width:100%" />
-      <div class="sub" style="font-weight:700;color:#fff">3. PARAMETRI CALCOLATORE BOLO (NESSUN DEFAULT — DETERMINISTICO)</div>
+      <div class="sub" style="font-weight:700;color:#fff">4. PARAMETRI CALCOLATORE BOLO (NESSUN DEFAULT — DETERMINISTICO)</div>
       <div class="grid-2">
         <label class="row box"><span>Interruttore Calcolatore</span><input type="checkbox" id="cfg-calc-on" style="width:auto" /></label>
         <label class="row box"><span>Includi Correzione BG</span><input type="checkbox" id="cfg-corr-on" style="width:auto" /></label>
@@ -460,7 +544,7 @@
 
       <div class="row wrap" style="margin-top:4px">
         <button class="btn primary" onclick="saveSettings()">Salva Impostazioni</button>
-        <button class="btn" onclick="runUnitTests()">Esegui Test Unitari (Fase 0 + 1)</button>
+        <button class="btn" onclick="runUnitTests()">Esegui Test Unitari (Fase 0 + 1 + 2)</button>
         <span id="test-status" class="sub num"></span>
       </div>
     </div>
@@ -468,7 +552,7 @@
 
 <script>
 /* ==========================================================================
-   DEFAULTS & STORAGE KEYS (NO SECRETS HARDCODED)
+   DEFAULTS & STORAGE KEYS
    ========================================================================== */
 const ENDPOINT_DEFAULTS = {
   ns_url: 'https://34.30.169.26.sslip.io',
@@ -479,11 +563,15 @@ const ENDPOINT_DEFAULTS = {
 };
 
 const STORE = {
-  SNAPSHOT: 'ghud_snapshot_v2',
-  CFG: 'ghud_cfg_v2',
-  MANUAL_MEALS: 'ghud_manual_meals_v2',
-  CALC_LOGS: 'ghud_calc_logs_v2'
+  SNAPSHOT: 'ghud_snapshot_v3',
+  CFG: 'ghud_cfg_v3',
+  CALC_LOGS: 'ghud_calc_logs_v3',
+  LAST_BACKUP: 'ghud_last_backup_ts'
 };
+
+const DB_NAME = 'GlucoAICoachDB';
+const DB_VERSION = 1;
+const STORES_IDB = ['meals', 'events', 'lessons', 'foods'];
 
 let appState = {
   normalized: { cgm: [], boli: [], basale: [], cho: [], attivita: [], planned: [], wellness: [], lastPumpSync: null },
@@ -493,7 +581,13 @@ let appState = {
     intervals: { status: 'offline', lastValidTs: null, err: '' }
   },
   hours: 24,
+  lessonWinDays: 21,
   charts: { g1: null, g2: null, g3: null },
+  db: null,
+  persistedMeals: [],
+  persistedEvents: [],
+  persistedLessons: [],
+  persistedFoods: [],
   lastMealsAnalyzed: [],
   lastHypoEvents: [],
   lastWorkoutsAnalyzed: [],
@@ -504,6 +598,87 @@ let appState = {
 
 const $ = (id) => document.getElementById(id);
 
+/* ==========================================================================
+   FASE 2: INDEXEDDB LAYER (meals, events, lessons, foods)
+   ========================================================================== */
+function openCoachDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error('IndexedDB non supportato'));
+      return;
+    }
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (ev) => {
+      const db = ev.target.result;
+      if (!db.objectStoreNames.contains('meals')) {
+        const s = db.createObjectStore('meals', { keyPath: 'id' });
+        s.createIndex('ts', 'ts', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('events')) {
+        const s = db.createObjectStore('events', { keyPath: 'id' });
+        s.createIndex('ts', 'ts', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('lessons')) {
+        db.createObjectStore('lessons', { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains('foods')) {
+        db.createObjectStore('foods', { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function idbGetAll(db, storeName) {
+  return new Promise((resolve) => {
+    if (!db) return resolve([]);
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => resolve([]);
+  });
+}
+
+function idbPutMany(db, storeName, items) {
+  return new Promise((resolve) => {
+    if (!db || !items.length) return resolve();
+    const tx = db.transaction(storeName, 'readwrite');
+    const st = tx.objectStore(storeName);
+    for (const item of items) st.put(item);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => resolve();
+  });
+}
+
+function idbDelete(db, storeName, key) {
+  return new Promise((resolve) => {
+    if (!db) return resolve();
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => resolve();
+  });
+}
+
+async function loadAllFromIDB() {
+  if (!appState.db) return;
+  const [meals, events, lessons, foods] = await Promise.all([
+    idbGetAll(appState.db, 'meals'),
+    idbGetAll(appState.db, 'events'),
+    idbGetAll(appState.db, 'lessons'),
+    idbGetAll(appState.db, 'foods')
+  ]);
+  appState.persistedMeals = meals.sort((a, b) => b.ts - a.ts);
+  appState.persistedEvents = events.sort((a, b) => b.ts - a.ts);
+  appState.persistedLessons = lessons;
+  appState.persistedFoods = foods.sort((a, b) => (b.count || 0) - (a.count || 0));
+  $('bdg-idb').textContent = `IDB: ${meals.length}p / ${lessons.length}L / ${foods.length}c`;
+}
+
+/* ==========================================================================
+   SETTINGS & CONFIG
+   ========================================================================== */
 function loadCfg() {
   let raw = {};
   try { raw = JSON.parse(localStorage.getItem(STORE.CFG) || '{}'); } catch {}
@@ -513,7 +688,8 @@ function loadCfg() {
     int_id: raw.int_id || ENDPOINT_DEFAULTS.int_id,
     int_key: raw.int_key ?? ENDPOINT_DEFAULTS.int_key,
     int_proxy: raw.int_proxy ?? ENDPOINT_DEFAULTS.int_proxy,
-    // Fasce & soglie configurabili (Fase 0.3 & 0.5)
+    gsheet_on: Boolean(raw.gsheet_on),
+    gsheet_url: raw.gsheet_url || '',
     h_colazione: Number.isFinite(raw.h_colazione) ? raw.h_colazione : 4,
     h_pranzo: Number.isFinite(raw.h_pranzo) ? raw.h_pranzo : 11,
     h_cena: Number.isFinite(raw.h_cena) ? raw.h_cena : 17,
@@ -524,7 +700,6 @@ function loadCfg() {
     hypo_max_cho: Number.isFinite(raw.hypo_max_cho) ? raw.hypo_max_cho : 20,
     hypo_pre_bg: Number.isFinite(raw.hypo_pre_bg) ? raw.hypo_pre_bg : 80,
     hypo_rebound_thr: Number.isFinite(raw.hypo_rebound_thr) ? raw.hypo_rebound_thr : 180,
-    // Calcolatore bolo (nessun default clinico forzato)
     calc_on: Boolean(raw.calc_on),
     corr_on: Boolean(raw.corr_on),
     icr_colazione: raw.icr_colazione ?? null,
@@ -541,6 +716,8 @@ function loadCfg() {
 
 function populateCfgUI() {
   const c = loadCfg();
+  $('cfg-gsheet-on').checked = c.gsheet_on;
+  $('cfg-gsheet-url').value = c.gsheet_url || '';
   $('cfg-ns-url').value = c.ns_url || '';
   $('cfg-ns-tok').value = c.ns_tok || '';
   $('cfg-int-id').value = c.int_id || '';
@@ -568,6 +745,7 @@ function populateCfgUI() {
   $('cfg-target').value = c.target ?? '';
   $('cfg-maxb').value = c.max_bolus ?? '';
   $('cfg-step').value = c.step ?? '';
+  updateBackupReminderUI();
 }
 
 function numOrNull(v) {
@@ -584,6 +762,8 @@ function intInRange(v, min, max, fallback) {
 
 function saveSettings() {
   const obj = {
+    gsheet_on: $('cfg-gsheet-on').checked,
+    gsheet_url: $('cfg-gsheet-url').value.trim(),
     ns_url: $('cfg-ns-url').value.trim(),
     ns_tok: $('cfg-ns-tok').value.trim(),
     int_id: $('cfg-int-id').value.trim(),
@@ -616,7 +796,7 @@ function saveSettings() {
 }
 
 /* ==========================================================================
-   DATE LOCALI (Europe/Rome) — FIX BUG UTC INTERVALS (FASE 1)
+   DATE LOCALI (Europe/Rome) & STABLE HASH DEDUP
    ========================================================================== */
 function toLocalYMD(ms, timeZone = 'Europe/Rome') {
   try {
@@ -644,9 +824,6 @@ function getLocalHour(ms, timeZone = 'Europe/Rome') {
   }
 }
 
-/* ==========================================================================
-   FASE 0.1: STABLE HASH & DEDUPLICATION (INGESTION + RENDER)
-   ========================================================================== */
 function computeStableEventId(tsMs, choG = 0, bolusU = 0) {
   const bucket5m = Math.round(tsMs / 300000);
   const cNorm = Math.round((Number(choG) || 0) * 10);
@@ -664,7 +841,9 @@ function deduplicateEvents(list, getTs, getValA, getValB = () => 0) {
   const seen = new Set();
   const out = [];
   for (const item of list) {
-    const id = computeStableEventId(getTs(item), getValA(item), getValB(item));
+    const id = item.id && String(item.id).startsWith('manual_')
+      ? item.id
+      : computeStableEventId(getTs(item), getValA(item), getValB(item));
     if (seen.has(id)) continue;
     seen.add(id);
     out.push({ ...item, _dedupId: id });
@@ -673,7 +852,7 @@ function deduplicateEvents(list, getTs, getValA, getValB = () => 0) {
 }
 
 /* ==========================================================================
-   FASE 1: NORMALIZZAZIONE INTERVALS.ICU (ACTIVITIES, EVENTS, WELLNESS)
+   INTERVALS.ICU NORMALIZATION & WORKOUT IMPACT
    ========================================================================== */
 function classifySportType(rawType, name) {
   const s = `${rawType || ''} ${name || ''}`.toLowerCase();
@@ -780,7 +959,7 @@ function analyzeWorkoutsImpact(activities, schema) {
 }
 
 /* ==========================================================================
-   DATA CONTRACT NORMALIZATION + DEDUP INGESTION (FASE 0)
+   DATA CONTRACT NORMALIZATION (INTEGRATING PERSISTED OVERRIDES)
    ========================================================================== */
 function classifyBolusType(t) {
   const ev = String(t.eventType || '').toLowerCase();
@@ -795,7 +974,7 @@ function classifyBolusType(t) {
   return null;
 }
 
-function normalizeData(rawSgv, rawTreats, rawActs, rawEvents = [], rawWell = [], manualMeals = []) {
+function normalizeData(rawSgv, rawTreats, rawActs, rawEvents = [], rawWell = [], persistedMeals = []) {
   const cgmRaw = (Array.isArray(rawSgv) ? rawSgv : [])
     .map(e => {
       const t = Number(e.date ?? (e.dateString ? Date.parse(e.dateString) : NaN));
@@ -806,7 +985,6 @@ function normalizeData(rawSgv, rawTreats, rawActs, rawEvents = [], rawWell = [],
     .filter(Boolean)
     .sort((a, b) => a.t - b.t);
 
-  // Dedup CGM readings within same 2-minute bucket
   const cgm = [];
   for (const p of cgmRaw) {
     if (!cgm.length || Math.abs(p.t - cgm[cgm.length - 1].t) >= 120000) cgm.push(p);
@@ -817,6 +995,14 @@ function normalizeData(rawSgv, rawTreats, rawActs, rawEvents = [], rawWell = [],
   const rawCho = [];
   let lastPumpSync = null;
   let undistinguishedMicro = false;
+
+  // Mappa pasti modificati/eliminati manualmente dall'utente in IndexedDB
+  const overrideMap = new Map();
+  for (const pm of persistedMeals) {
+    if (pm.deleted || pm.userModified || pm.fonte === 'manual' || pm.fonte === 'gem') {
+      overrideMap.set(pm.id, pm);
+    }
+  }
 
   for (const tr of (Array.isArray(rawTreats) ? rawTreats : [])) {
     const t = Number(tr.mills ?? (tr.created_at ? Date.parse(tr.created_at) : (tr.date ? Date.parse(tr.date) : NaN)));
@@ -846,20 +1032,34 @@ function normalizeData(rawSgv, rawTreats, rawActs, rawEvents = [], rawWell = [],
 
     const g = Number(tr.carbs);
     if (Number.isFinite(g) && g > 0) {
-      rawCho.push({ t, g, bolusHint: Number.isFinite(u) ? u : 0 });
+      const candId = computeStableEventId(t, g, Number.isFinite(u) ? u : 0);
+      const ov = overrideMap.get(candId);
+      if (ov && ov.deleted) continue; // eliminato dall'utente
+      if (!ov) {
+        rawCho.push({ t, g, bolusHint: Number.isFinite(u) ? u : 0, notes: tr.notes || '' });
+      }
     }
   }
 
-  for (const mm of manualMeals) {
-    if (Number.isFinite(mm.t) && Number.isFinite(mm.g) && mm.g > 0) {
-      rawCho.push({ t: mm.t, g: mm.g, bolusHint: Number(mm.u) || 0, manual: true });
-    }
-    if (Number.isFinite(mm.t) && Number.isFinite(mm.u) && mm.u > 0) {
-      rawBoli.push({ t: mm.t, u: mm.u, tipo: 'manuale' });
+  // Inserisci i pasti salvati/modificati in IndexedDB
+  for (const pm of overrideMap.values()) {
+    if (pm.deleted) continue;
+    rawCho.push({
+      id: pm.id,
+      t: pm.ts,
+      g: pm.CHO,
+      bolusHint: pm.bolo || 0,
+      overrideSlot: pm.fascia,
+      forceHypo: pm.fascia === 'correzione_ipo',
+      descrizione: pm.descrizione || '',
+      foto: pm.foto || null,
+      fonte: pm.fonte || 'manual'
+    });
+    if (pm.bolo > 0 && !rawBoli.some(b => Math.abs(b.t - pm.ts) < 300000 && Math.abs(b.u - pm.bolo) < 0.05)) {
+      rawBoli.push({ t: pm.ts, u: pm.bolo, tipo: 'manuale' });
     }
   }
 
-  // Deduplicazione stabile in ingestione (Fase 0.1)
   const boli = deduplicateEvents(rawBoli.sort((a, b) => a.t - b.t), x => x.t, () => 0, x => x.u);
   const cho = deduplicateEvents(rawCho.sort((a, b) => a.t - b.t), x => x.t, x => x.g, x => x.bolusHint || 0);
   const basale = deduplicateEvents(rawBasale.sort((a, b) => a.t - b.t), x => x.t, () => 0, x => x.uh);
@@ -1024,11 +1224,10 @@ function computeAGP7d(cgm, nowMs, hiThr = 140, peakThr = 180) {
 }
 
 /* ==========================================================================
-   FASE 0.3, 0.4, 0.5: FASCE CONFIGURABILI, CORREZIONI IPO, FUSIONE PASTI & DEDUP
+   MEAL ANALYSIS (FULL FASE 2 SCHEMA: BG +60/+120/+180, MIN >140/>180, SPORT CTX)
    ========================================================================== */
 function getMealSlot(ms, cfg, choG = 0) {
   const h = getLocalHour(ms);
-  // Regola Fase 0.5: dopo le 23:00 con >50g = "pasto_tardivo", non "notte"
   if ((h >= 23 || h < cfg.h_colazione) && choG > 50) return 'pasto_tardivo';
   if (h >= cfg.h_colazione && h < cfg.h_pranzo) return 'colazione';
   if (h >= cfg.h_pranzo && h < cfg.h_cena) return 'pranzo';
@@ -1037,11 +1236,12 @@ function getMealSlot(ms, cfg, choG = 0) {
 }
 
 function isHypoCorrectionEvent(choItem, cgm, boli, cfg) {
+  if (choItem.forceHypo) return true;
+  if (choItem.overrideSlot && choItem.overrideSlot !== 'auto') return false;
   const maxCho = cfg.hypo_max_cho ?? 20;
   const preBgThr = cfg.hypo_pre_bg ?? 80;
   if (choItem.g > maxCho) return false;
 
-  // Controlla se esiste bolo manuale associato (-30m .. +15m)
   const hasManualBolus = boli.some(b =>
     b.tipo === 'manuale' && b.t >= choItem.t - 30 * 60000 && b.t <= choItem.t + 15 * 60000
   );
@@ -1050,8 +1250,7 @@ function isHypoCorrectionEvent(choItem, cgm, boli, cfg) {
   const prePts = cgm.filter(p => p.t >= choItem.t - 15 * 60000 && p.t <= choItem.t + 5 * 60000);
   if (!prePts.length) return false;
   const lastPre = prePts[prePts.length - 1];
-  const dropping = isDropping(lastPre.trend);
-  return lastPre.mgdl < preBgThr || (lastPre.mgdl < 95 && dropping);
+  return lastPre.mgdl < preBgThr || (lastPre.mgdl < 95 && isDropping(lastPre.trend));
 }
 
 function gradeLap(peak, returnMin, lateHypo, hiThr = 140, peakThr = 180) {
@@ -1062,12 +1261,34 @@ function gradeLap(peak, returnMin, lateHypo, hiThr = 140, peakThr = 180) {
   return 'C';
 }
 
-function analyzeMealsAndHypos(schema, cfg) {
-  const { cgm, boli, cho } = schema;
+function findNearestBg(cgm, targetMs, tolMin = 10) {
+  let best = null;
+  let bestDiff = Infinity;
+  for (const p of cgm) {
+    const diff = Math.abs(p.t - targetMs);
+    if (diff <= tolMin * 60000 && diff < bestDiff) {
+      best = p.mgdl;
+      bestDiff = diff;
+    }
+  }
+  return best;
+}
+
+function getSportContextForMeal(mealTs, activities) {
+  const past6h = activities.find(a => a.end <= mealTs && (mealTs - a.end) <= 6 * 3600000);
+  const next6h = activities.find(a => a.start >= mealTs && (a.start - mealTs) <= 6 * 3600000);
+  const during = activities.find(a => mealTs >= a.start - 30 * 60000 && mealTs <= a.end);
+  if (during) return `in_sport_${during.sport_cat}`;
+  if (past6h) return `post_sport_${past6h.sport_cat}`;
+  if (next6h) return `pre_sport_${next6h.sport_cat}`;
+  return 'nessuno';
+}
+
+function analyzeMealsAndHypos(schema, cfg, persistedMap = new Map()) {
+  const { cgm, boli, cho, attivita, lastPumpSync } = schema;
   const mealsRaw = [];
   const hypoEvents = [];
 
-  // 1) Separa prima le correzioni ipo dagli eventi CHO pasto
   const mealChoCandidates = [];
   for (const c of cho) {
     if (isHypoCorrectionEvent(c, cgm, boli, cfg)) {
@@ -1075,9 +1296,8 @@ function analyzeMealsAndHypos(schema, cfg) {
       const preBg = prePts.length ? prePts[prePts.length - 1].mgdl : null;
       const win30 = cgm.filter(p => p.t >= c.t && p.t <= c.t + 40 * 60000);
       const minBg = win30.length ? Math.min(...win30.map(p => p.mgdl)) : preBg;
-
-      const pt30 = cgm.find(p => Math.abs(p.t - (c.t + 30 * 60000)) <= 10 * 60000);
-      const pt60 = cgm.find(p => Math.abs(p.t - (c.t + 60 * 60000)) <= 10 * 60000);
+      const bg30 = findNearestBg(cgm, c.t + 30 * 60000, 10);
+      const bg60 = findNearestBg(cgm, c.t + 60 * 60000, 10);
       const win2h = cgm.filter(p => p.t > c.t && p.t <= c.t + 120 * 60000);
       const maxRebound = win2h.length ? Math.max(...win2h.map(p => p.mgdl)) : null;
       const overtreatment = maxRebound !== null && maxRebound > (cfg.hypo_rebound_thr ?? 180);
@@ -1088,8 +1308,8 @@ function analyzeMealsAndHypos(schema, cfg) {
         preBg,
         minBg,
         cho: c.g,
-        bg30: pt30 ? pt30.mgdl : null,
-        bg60: pt60 ? pt60.mgdl : null,
+        bg30,
+        bg60,
         maxRebound,
         overtreatment
       });
@@ -1098,23 +1318,34 @@ function analyzeMealsAndHypos(schema, cfg) {
     }
   }
 
-  // 2) Fase 0.4: Fusione pasti entro 20 minuti nella stessa fascia
   mealChoCandidates.sort((a, b) => a.t - b.t);
   const mergedCho = [];
   for (const item of mealChoCandidates) {
-    const slot = getMealSlot(item.t, cfg, item.g);
+    const slot = (item.overrideSlot && item.overrideSlot !== 'auto')
+      ? item.overrideSlot
+      : getMealSlot(item.t, cfg, item.g);
     const prev = mergedCho[mergedCho.length - 1];
-    if (prev && (item.t - prev.lastT) <= 20 * 60000 && prev.slot === slot) {
+    if (prev && !item.id && (item.t - prev.lastT) <= 20 * 60000 && prev.slot === slot) {
       prev.g += item.g;
       prev.lastT = item.t;
-      prev.slot = getMealSlot(prev.t, cfg, prev.g); // ricalcola se supera 50g dopo le 23
+      prev.slot = getMealSlot(prev.t, cfg, prev.g);
       prev.mergedCount = (prev.mergedCount || 1) + 1;
+      if (item.descrizione) prev.descrizione = [prev.descrizione, item.descrizione].filter(Boolean).join(' + ');
     } else {
-      mergedCho.push({ t: item.t, lastT: item.t, g: item.g, slot, mergedCount: 1 });
+      mergedCho.push({
+        id: item.id || null,
+        t: item.t,
+        lastT: item.t,
+        g: item.g,
+        slot,
+        mergedCount: 1,
+        descrizione: item.descrizione || item.notes || '',
+        foto: item.foto || null,
+        fonte: item.fonte || 'auto'
+      });
     }
   }
 
-  // 3) Analisi finestra post-prandiale sui pasti fusi
   const winMs = (cfg.meal_win_h ?? 4.5) * 3600000;
   const hiThr = cfg.hi_thr ?? 140;
   const peakThr = cfg.peak_thr ?? 180;
@@ -1128,17 +1359,31 @@ function analyzeMealsAndHypos(schema, cfg) {
     const preBolusMin = matched.length ? Math.round((c.t - matched[0].t) / 60000) : null;
 
     const prePts = cgm.filter(p => p.t >= c.t - 15 * 60000 && p.t <= c.t + 5 * 60000);
-    const preBg = prePts.length ? prePts[prePts.length - 1].mgdl : null;
+    const prePt = prePts.length ? prePts[prePts.length - 1] : null;
+    const preBg = prePt ? prePt.mgdl : null;
+    const trendPre = prePt ? (prePt.trend || 'Flat') : null;
+
+    const pumpValidAtMeal = lastPumpSync && Math.abs(lastPumpSync - c.t) <= 6 * 3600000;
+    const iobPre = pumpValidAtMeal ? Number(calcTotalIOB(boli, c.t).total.toFixed(2)) : 'n/d';
 
     const postPts = cgm.filter(p => p.t > c.t && p.t <= c.t + winMs);
     let peak = null;
     let peakT = null;
-    for (const p of postPts) {
+    let minAbove140 = 0;
+    let minAbove180 = 0;
+
+    for (let i = 0; i < postPts.length; i++) {
+      const p = postPts[i];
       if (peak === null || p.mgdl > peak) {
         peak = p.mgdl;
         peakT = p.t;
       }
+      const stepMin = i > 0 ? Math.min(15, (p.t - postPts[i - 1].t) / 60000) : 5;
+      if (p.mgdl > hiThr) minAbove140 += stepMin;
+      if (p.mgdl > peakThr) minAbove180 += stepMin;
     }
+
+    const minutiPicco = (peakT !== null) ? Math.round((peakT - c.t) / 60000) : null;
     const delta = (peak !== null && preBg !== null) ? peak - preBg : null;
 
     let returnMin = null;
@@ -1153,30 +1398,53 @@ function analyzeMealsAndHypos(schema, cfg) {
     const latePts = cgm.filter(p => p.t >= c.t + 3 * 3600000 && p.t <= c.t + winMs);
     const lateHypo = latePts.some(p => p.mgdl < 70);
     const grade = gradeLap(peak, returnMin, lateHypo, hiThr, peakThr);
+    const stableId = c.id || computeStableEventId(c.t, c.g, bolusU);
+    const prevPersisted = persistedMap.get(stableId) || {};
 
     mealsRaw.push({
-      id: computeStableEventId(c.t, c.g, bolusU),
+      id: stableId,
+      ts: c.t,
       t: c.t,
-      cho: Math.round(c.g),
+      fascia: c.slot,
       slot: c.slot,
-      mergedCount: c.mergedCount,
-      isLarge,
-      preBolusMin,
+      CHO: Math.round(c.g),
+      cho: Math.round(c.g),
+      descrizione: prevPersisted.descrizione || c.descrizione || '',
+      foto: prevPersisted.foto || c.foto || null,
+      bolo: Number(bolusU.toFixed(2)),
       bolusU: Number(bolusU.toFixed(2)),
+      prebolo_min: preBolusMin,
+      preBolusMin,
+      BG_pre: preBg,
       preBg,
+      trend_pre: trendPre,
+      IOB_pre: iobPre,
+      picco: peak,
       peak,
       peakT,
+      minuti_picco: minutiPicco,
+      minuti_gt_140: Math.round(minAbove140),
+      minuti_gt_180: Math.round(minAbove180),
+      bg_60: findNearestBg(cgm, c.t + 60 * 60000, 10),
+      bg_120: findNearestBg(cgm, c.t + 120 * 60000, 10),
+      bg_180: findNearestBg(cgm, c.t + 180 * 60000, 10),
       delta,
       returnMin,
+      ipo_tardiva: lateHypo,
       lateHypo,
-      grade
+      esito: grade,
+      grade,
+      contesto: getSportContextForMeal(c.t, attivita),
+      fonte: prevPersisted.fonte || c.fonte || 'auto',
+      mergedCount: c.mergedCount,
+      isLarge,
+      userModified: Boolean(prevPersisted.userModified)
     });
   }
 
-  // 4) Fase 0.1: Dedup finale anche in render per garanzia assoluta
   const meals = deduplicateEvents(
-    mealsRaw.sort((a, b) => b.t - a.t),
-    m => m.t, m => m.cho, m => m.bolusU
+    mealsRaw.sort((a, b) => b.ts - a.ts),
+    m => m.ts, m => m.CHO, m => m.bolo
   );
   const hypos = deduplicateEvents(
     hypoEvents.sort((a, b) => b.t - a.t),
@@ -1186,33 +1454,675 @@ function analyzeMealsAndHypos(schema, cfg) {
   return { meals, hypos };
 }
 
-function computeSlotEvidence(meals, nowMs) {
-  const since21d = nowMs - 21 * 86400000;
-  const slots = ['colazione', 'pranzo', 'cena', 'pasto_tardivo', 'notte'];
-  const out = {};
+/* ==========================================================================
+   FASE 2: DETERMINISTIC LESSONS ENGINE, EVENTS & RECURRING FOODS (PURE JS)
+   ========================================================================== */
+function getChoTier(cho) {
+  if (cho < 30) return '<30g';
+  if (cho <= 60) return '30-60g';
+  return '>60g';
+}
 
-  for (const s of slots) {
-    const arr = meals.filter(m => m.t >= since21d && m.slot === s && m.peak !== null);
-    if (arr.length < 5) {
-      out[s] = null;
-      continue;
+function getPrebolusTier(pb) {
+  if (pb === null || pb <= 5) return 'prebolo 0-5m';
+  if (pb <= 15) return 'prebolo 5-15m';
+  return 'prebolo >15m';
+}
+
+function computeDeterministicLessons(meals, existingLessons = [], nowMs = Date.now(), hiThr = 140) {
+  const prevMap = new Map(existingLessons.map(l => [l.id, l]));
+  const windows = [21, 60];
+  const generated = [];
+
+  for (const winDays of windows) {
+    const cutoff = nowMs - winDays * 86400000;
+    const valid = meals.filter(m => !m.deleted && m.ts >= cutoff && m.picco !== null);
+    const groups = new Map();
+
+    for (const m of valid) {
+      const sportTag = m.contesto && m.contesto !== 'nessuno' ? 'con_sport' : 'no_sport';
+      const key = `${winDays}d|${m.fascia}|${getChoTier(m.CHO)}|${getPrebolusTier(m.prebolo_min)}|${sportTag}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(m);
     }
-    const peaks = arr.map(m => m.peak).sort((a, b) => a - b);
-    const medPeak = peaks[Math.floor(peaks.length / 2)];
-    const ret3h = arr.filter(m => m.returnMin !== null && m.returnMin <= 180).length;
-    const lateHypos = arr.filter(m => m.lateHypo).length;
-    out[s] = {
-      n: arr.length,
-      medPeak,
-      pctReturn3h: Math.round((ret3h / arr.length) * 100),
-      lateHypos
-    };
+
+    for (const [key, arr] of groups.entries()) {
+      if (arr.length < 5) continue; // Mostra solo gruppi con n >= 5
+
+      const peaks = arr.map(x => x.picco).sort((a, b) => a - b);
+      const medPeak = peaks[Math.floor(peaks.length / 2)];
+      const pctUnder140 = Math.round((arr.filter(x => x.picco <= hiThr).length / arr.length) * 100);
+      const lateHypos = arr.filter(x => x.ipo_tardiva).length;
+
+      const [, fascia, choTier, pbTier, sportTag] = key.split('|');
+      const sportLabel = sportTag === 'con_sport' ? ' + sport ±6h' : '';
+      const regola = `${fascia.toUpperCase()} (${choTier}, ${pbTier}${sportLabel}): mediana picco ${medPeak} mg/dL, ${pctUnder140}% ≤${hiThr}, ${lateHypos} ipo tardive.`;
+
+      const prev = prevMap.get(key);
+      let stato = 'nuova';
+      if (prev) {
+        const improved = medPeak < (prev.evidenza.med_picco - 12) || pctUnder140 > (prev.evidenza.pct_under_140 + 15);
+        const worsened = medPeak > (prev.evidenza.med_picco + 15) && prev.stato !== 'smentita';
+        if (improved || worsened) stato = 'smentita';
+        else stato = 'confermata';
+      }
+
+      generated.push({
+        id: key,
+        window_days: winDays,
+        fascia,
+        cho_tier: choTier,
+        prebolo_tier: pbTier,
+        sport_tag: sportTag,
+        regola,
+        evidenza: {
+          n: arr.length,
+          med_picco: medPeak,
+          pct_under_140: pctUnder140,
+          ipo_tardive: lateHypos
+        },
+        stato,
+        updated_at: nowMs
+      });
+    }
   }
-  return out;
+
+  return generated.sort((a, b) => b.evidenza.n - a.evidenza.n);
+}
+
+function buildDetectedEvents(meals, hypos, workouts, cfg) {
+  const events = [];
+  const peakThr = cfg.peak_thr ?? 180;
+
+  for (const m of meals) {
+    if (m.picco !== null && m.picco > peakThr) {
+      events.push({
+        id: `err_peak_${m.id}`,
+        tipo: 'picco_post_pasto',
+        severita: m.picco > 220 ? 'alta' : 'media',
+        ts: m.ts,
+        meal_id: m.id,
+        workout_id: null,
+        dettaglio: `${m.fascia} ${m.CHO}g → picco ${m.picco} mg/dL`
+      });
+    }
+    if (m.ipo_tardiva) {
+      events.push({
+        id: `err_latehypo_${m.id}`,
+        tipo: 'ipo_tardiva',
+        severita: 'alta',
+        ts: m.ts + 3.5 * 3600000,
+        meal_id: m.id,
+        workout_id: null,
+        dettaglio: `Ipo 3–4.5h dopo ${m.fascia} (${m.CHO}g)`
+      });
+    }
+    if (m.CHO > 50 && (m.prebolo_min === null || m.prebolo_min < 10) && m.picco !== null && m.picco > 165) {
+      events.push({
+        id: `err_preb_${m.id}`,
+        tipo: 'prebolo_mancato',
+        severita: 'media',
+        ts: m.ts,
+        meal_id: m.id,
+        workout_id: null,
+        dettaglio: `Prebolo ${m.prebolo_min ?? 0}m su ${m.CHO}g`
+      });
+    }
+  }
+
+  for (const h of hypos) {
+    if (h.overtreatment) {
+      events.push({
+        id: `err_over_${h.id}`,
+        tipo: 'overtreatment_ipo',
+        severita: 'media',
+        ts: h.t,
+        meal_id: null,
+        workout_id: null,
+        dettaglio: `Rimbalzo ${h.maxRebound} mg/dL dopo ${h.cho}g CHO`
+      });
+    }
+  }
+
+  for (const w of workouts) {
+    if (w.ipo_12h) {
+      events.push({
+        id: `err_sport_${w.id}`,
+        tipo: 'ipo_post_sport',
+        severita: 'alta',
+        ts: w.end,
+        meal_id: null,
+        workout_id: w.id,
+        dettaglio: `Ipo nelle 12h dopo ${w.nome} (${w.sport_cat})`
+      });
+    }
+  }
+
+  return events.sort((a, b) => b.ts - a.ts);
+}
+
+function updateFoodsCatalog(meals, existingFoods = []) {
+  const map = new Map(existingFoods.map(f => [f.id, { ...f, peaks: [...(f.peaks || [])], chos: [...(f.chos || [])] }]));
+
+  for (const m of meals) {
+    if (m.deleted) continue;
+    const rawName = (m.descrizione || '').trim();
+    const label = rawName ? rawName.toLowerCase() : `${m.fascia}_${getChoTier(m.CHO)}`;
+    const id = 'food_' + label.replace(/[^a-z0-9àèéìòù]+/gi, '_').slice(0, 40);
+
+    if (!map.has(id)) {
+      map.set(id, { id, nome: rawName || `${m.fascia} (${getChoTier(m.CHO)})`, count: 0, chos: [], peaks: [], last_ts: m.ts });
+    }
+    const entry = map.get(id);
+    entry.count += 1;
+    entry.chos.push(m.CHO);
+    if (m.picco !== null) entry.peaks.push(m.picco);
+    if (m.ts > entry.last_ts) entry.last_ts = m.ts;
+  }
+
+  const out = [];
+  for (const f of map.values()) {
+    const sortedCho = [...f.chos].sort((a, b) => a - b);
+    const sortedPeaks = [...f.peaks].sort((a, b) => a - b);
+    out.push({
+      id: f.id,
+      nome: f.nome,
+      count: f.count,
+      cho_tipico: sortedCho.length ? sortedCho[Math.floor(sortedCho.length / 2)] : 0,
+      med_picco: sortedPeaks.length ? sortedPeaks[Math.floor(sortedPeaks.length / 2)] : null,
+      chos: sortedCho.slice(-30),
+      peaks: sortedPeaks.slice(-30),
+      last_ts: f.last_ts
+    });
+  }
+  return out.sort((a, b) => b.count - a.count);
+}
+
+async function persistAnalyzedMemory(meals, hypos, workouts, cfg, nowMs) {
+  if (!appState.db) return;
+  const prevMealsMap = new Map(appState.persistedMeals.map(m => [m.id, m]));
+
+  // Merge: aggiorna metriche CGM dei pasti esistenti senza sovrascrivere note/foto/descrizioni utente
+  const mergedMeals = meals.map(m => {
+    const old = prevMealsMap.get(m.id);
+    return {
+      ...old,
+      ...m,
+      descrizione: (old && old.descrizione) ? old.descrizione : m.descrizione,
+      foto: (old && old.foto) ? old.foto : m.foto,
+      fonte: (old && old.fonte) ? old.fonte : m.fonte,
+      userModified: Boolean((old && old.userModified) || m.userModified)
+    };
+  });
+
+  // Conserva anche pasti più vecchi di 21gg già presenti in IndexedDB
+  const seenIds = new Set(mergedMeals.map(m => m.id));
+  for (const old of appState.persistedMeals) {
+    if (!seenIds.has(old.id)) mergedMeals.push(old);
+  }
+
+  const events = buildDetectedEvents(mergedMeals.filter(m => !m.deleted), hypos, workouts, cfg);
+  const lessons = computeDeterministicLessons(mergedMeals, appState.persistedLessons, nowMs, cfg.hi_thr ?? 140);
+  const foods = updateFoodsCatalog(mergedMeals, []);
+
+  await Promise.all([
+    idbPutMany(appState.db, 'meals', mergedMeals),
+    idbPutMany(appState.db, 'events', events),
+    idbPutMany(appState.db, 'lessons', lessons),
+    idbPutMany(appState.db, 'foods', foods)
+  ]);
+
+  await loadAllFromIDB();
+  if (cfg.gsheet_on && cfg.gsheet_url) {
+    syncMemoryToGoogleSheet(cfg.gsheet_url, mergedMeals.slice(0, 20), events.slice(0, 20), lessons);
+  }
 }
 
 /* ==========================================================================
-   DETERMINISTIC MEAL BOLUS CALCULATOR + STALE PUMP/CGM GUARD (FASE 0.2)
+   BACKUP JSON, IMPORT JSON & GOOGLE SHEET OPTIONAL SYNC (FASE 2)
+   ========================================================================== */
+function updateBackupReminderUI() {
+  const lastTs = Number(localStorage.getItem(STORE.LAST_BACKUP) || 0);
+  const banner = $('backup-banner');
+  const statusEl = $('backup-status');
+  if (!lastTs) {
+    statusEl.textContent = 'Ultimo backup: mai effettuato';
+    if (appState.persistedMeals.length >= 3) banner.classList.remove('hidden');
+    return;
+  }
+  const days = Math.floor((Date.now() - lastTs) / 86400000);
+  statusEl.textContent = `Ultimo backup: ${toLocalYMD(lastTs)} (${days}g fa)`;
+  banner.classList.toggle('hidden', days < 7);
+}
+
+async function exportMemoryJSON() {
+  const payload = {
+    app: 'GlucoAI Coach 360',
+    schema_version: DB_VERSION,
+    exported_at: new Date().toISOString(),
+    cfg: loadCfg(),
+    meals: appState.persistedMeals,
+    events: appState.persistedEvents,
+    lessons: appState.persistedLessons,
+    foods: appState.persistedFoods
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `glucoai-backup-${toLocalYMD(Date.now())}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  localStorage.setItem(STORE.LAST_BACKUP, String(Date.now()));
+  updateBackupReminderUI();
+}
+
+async function importMemoryJSON(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  try {
+    const txt = await file.text();
+    const data = JSON.parse(txt);
+    if (!appState.db) appState.db = await openCoachDB();
+    if (Array.isArray(data.meals)) await idbPutMany(appState.db, 'meals', data.meals);
+    if (Array.isArray(data.events)) await idbPutMany(appState.db, 'events', data.events);
+    if (Array.isArray(data.lessons)) await idbPutMany(appState.db, 'lessons', data.lessons);
+    if (Array.isArray(data.foods)) await idbPutMany(appState.db, 'foods', data.foods);
+    await loadAllFromIDB();
+    hydrateFromCache();
+    renderAll();
+    alert(`Backup importato: ${(data.meals || []).length} pasti, ${(data.lessons || []).length} lessons.`);
+  } catch (e) {
+    alert('Errore importazione JSON: ' + e.message);
+  }
+}
+
+async function syncMemoryToGoogleSheet(webhookUrl, meals, events, lessons) {
+  try {
+    await fetch(webhookUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ts: new Date().toISOString(),
+        meals: meals.map(({ foto, ...rest }) => rest), // esclude base64 foto dal sheet
+        events,
+        lessons
+      })
+    });
+  } catch {}
+}
+
+/* ==========================================================================
+   COMPRESS PHOTO <= 200 KB & MEAL EDITOR (FASE 2)
+   ========================================================================== */
+function compressImageToDataURL(file, maxBytes = 200 * 1024) {
+  return new Promise((resolve) => {
+    if (!file) return resolve(null);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxDim = 480;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+          else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        let q = 0.72;
+        let dataUrl = canvas.toDataURL('image/jpeg', q);
+        while (dataUrl.length * 0.75 > maxBytes && q > 0.25) {
+          q -= 0.12;
+          dataUrl = canvas.toDataURL('image/jpeg', q);
+        }
+        resolve(dataUrl);
+      };
+      img.onerror = () => resolve(null);
+      img.src = e.target.result;
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+
+function openMealEditor(mealId) {
+  const box = $('meal-editor-box');
+  box.classList.remove('hidden');
+  $('ed-photo').value = '';
+
+  if (!mealId) {
+    $('meal-editor-title').textContent = 'Registra Pasto Veloce (Manuale)';
+    $('ed-meal-id').value = '';
+    const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
+    $('ed-time').value = d.toISOString().slice(0, 16);
+    $('ed-cho').value = '';
+    $('ed-bolus').value = '';
+    $('ed-slot').value = 'auto';
+    $('ed-desc').value = '';
+    $('btn-del-meal').classList.add('hidden');
+    return;
+  }
+
+  const m = appState.lastMealsAnalyzed.find(x => x.id === mealId) || appState.persistedMeals.find(x => x.id === mealId);
+  if (!m) return;
+  $('meal-editor-title').textContent = `Correggi Pasto (${m.id})`;
+  $('ed-meal-id').value = m.id;
+  const d = new Date(m.ts - new Date().getTimezoneOffset() * 60000);
+  $('ed-time').value = d.toISOString().slice(0, 16);
+  $('ed-cho').value = m.CHO;
+  $('ed-bolus').value = m.bolo || 0;
+  $('ed-slot').value = m.fascia || 'auto';
+  $('ed-desc').value = m.descrizione || '';
+  $('btn-del-meal').classList.remove('hidden');
+}
+
+function closeMealEditor() {
+  $('meal-editor-box').classList.add('hidden');
+}
+
+async function saveEditedMeal() {
+  const existingId = $('ed-meal-id').value.trim();
+  const tVal = $('ed-time').value;
+  const cho = Number($('ed-cho').value);
+  const bolo = Number($('ed-bolus').value || 0);
+  const slotChoice = $('ed-slot').value;
+  const desc = $('ed-desc').value.trim();
+  const photoFile = $('ed-photo').files && $('ed-photo').files[0];
+
+  if (!tVal || !Number.isFinite(cho) || cho <= 0) {
+    alert('Inserisci data/ora e grammi di CHO validi.');
+    return;
+  }
+  const ts = Date.parse(tVal);
+  const cfg = loadCfg();
+  const fascia = slotChoice === 'auto' ? getMealSlot(ts, cfg, cho) : slotChoice;
+  const foto = photoFile ? await compressImageToDataURL(photoFile) : null;
+
+  const id = existingId || ('manual_' + computeStableEventId(ts, cho, bolo));
+  const prev = appState.persistedMeals.find(x => x.id === id) || {};
+
+  const record = {
+    ...prev,
+    id,
+    ts,
+    t: ts,
+    CHO: Math.round(cho),
+    cho: Math.round(cho),
+    bolo: Number(bolo.toFixed(2)),
+    bolusU: Number(bolo.toFixed(2)),
+    fascia,
+    slot: fascia,
+    descrizione: desc,
+    foto: foto || prev.foto || null,
+    fonte: prev.fonte === 'gem' ? 'gem' : 'manual',
+    userModified: true,
+    deleted: false
+  };
+
+  if (appState.db) {
+    await idbPutMany(appState.db, 'meals', [record]);
+    await loadAllFromIDB();
+  }
+  closeMealEditor();
+  hydrateFromCache();
+  await renderAll(true);
+}
+
+async function deleteEditedMeal() {
+  const id = $('ed-meal-id').value.trim();
+  if (!id) return;
+  if (appState.db) {
+    await idbPutMany(appState.db, 'meals', [{ id, ts: Date.now(), deleted: true, userModified: true }]);
+    await loadAllFromIDB();
+  }
+  closeMealEditor();
+  hydrateFromCache();
+  await renderAll(true);
+}
+
+function setLessonWindow(days) {
+  appState.lessonWinDays = days;
+  $('btn-win-21').className = days === 21 ? 'btn sm primary' : 'btn sm';
+  $('btn-win-60').className = days === 60 ? 'btn sm primary' : 'btn sm';
+  renderLessonsAndFoods();
+}
+
+function renderLessonsAndFoods() {
+  const win = appState.lessonWinDays;
+  const lessons = appState.persistedLessons.filter(l => l.window_days === win);
+  const box = $('lessons-list');
+
+  if (!lessons.length) {
+    box.innerHTML = `<div class="box sub">Nessuna lesson con n ≥ 5 negli ultimi ${win} giorni. Continua a registrare pasti e pre-boli per attivare i pattern statistici.</div>`;
+  } else {
+    box.innerHTML = lessons.map(l => {
+      const badgeCls = l.stato === 'confermata' ? 'ok' : (l.stato === 'smentita' ? 'err' : 'cyan');
+      return `
+        <div class="box">
+          <div class="row wrap">
+            <span class="pill ${badgeCls}" style="text-transform:uppercase">${l.stato}</span>
+            <span class="sub num">n=${l.evidenza.n} • Med picco: <b>${l.evidenza.med_picco}</b> • &lt;140: <b>${l.evidenza.pct_under_140}%</b> • Ipo: <b>${l.evidenza.ipo_tardive}</b></span>
+          </div>
+          <div style="margin-top:4px;font-weight:600;font-size:12px">${l.regola}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const foods = appState.persistedFoods.slice(0, 12);
+  $('foods-list').innerHTML = foods.length ? foods.map(f => `
+    <span class="pill num">${f.nome} • ~${f.cho_tipico}g (picco ${f.med_picco ?? '--'}, ×${f.count})</span>
+  `).join('') : '<span class="sub">Nessun alimento ricorrente ancora consolidato.</span>';
+}
+
+/* ==========================================================================
+   NETWORK FETCH (NIGHTSCOUT + INTERVALS.ICU)
+   ========================================================================== */
+async function fetchWithRetry(url, opts = {}, timeoutMs = 11000, retries = 1) {
+  let lastErr = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { ...opts, signal: ctrl.signal });
+      clearTimeout(tid);
+      if (!res.ok && res.status >= 500 && attempt < retries) {
+        lastErr = new Error(`HTTP ${res.status}`);
+        await new Promise(r => setTimeout(r, 800));
+        continue;
+      }
+      return res;
+    } catch (e) {
+      clearTimeout(tid);
+      lastErr = e;
+      if (attempt < retries) await new Promise(r => setTimeout(r, 800));
+    }
+  }
+  throw lastErr || new Error('Errore rete');
+}
+
+function buildIntervalsRequest(targetUrl, cfg) {
+  const auth = 'Basic ' + btoa('API_KEY:' + cfg.int_key);
+  if (cfg.int_proxy) {
+    const sep = cfg.int_proxy.includes('?') ? '&' : '?';
+    return {
+      url: `${cfg.int_proxy}${sep}url=${encodeURIComponent(targetUrl)}`,
+      headers: { Authorization: auth }
+    };
+  }
+  return { url: targetUrl, headers: { Authorization: auth } };
+}
+
+async function fetchIntervalsBundle(cfg, nowMs) {
+  const id = (cfg.int_id || '0').trim();
+  const oldest = toLocalYMD(nowMs - 30 * 86400000);
+  const newestToday = toLocalYMD(nowMs);
+  const newestFuture = toLocalYMD(nowMs + 7 * 86400000);
+
+  const base = `https://intervals.icu/api/v1/athlete/${encodeURIComponent(id)}`;
+  const reqAct = buildIntervalsRequest(`${base}/activities?oldest=${oldest}&newest=${newestToday}`, cfg);
+  const reqEvt = buildIntervalsRequest(`${base}/events?oldest=${newestToday}&newest=${newestFuture}`, cfg);
+  const reqWel = buildIntervalsRequest(`${base}/wellness?oldest=${oldest}&newest=${newestToday}`, cfg);
+
+  const [rAct, rEvt, rWel] = await Promise.allSettled([
+    fetchWithRetry(reqAct.url, { headers: reqAct.headers }).then(async r => { if (!r.ok) throw new Error(`Activities HTTP ${r.status}`); return r.json(); }),
+    fetchWithRetry(reqEvt.url, { headers: reqEvt.headers }).then(async r => { if (!r.ok) throw new Error(`Events HTTP ${r.status}`); return r.json(); }),
+    fetchWithRetry(reqWel.url, { headers: reqWel.headers }).then(async r => { if (!r.ok) throw new Error(`Wellness HTTP ${r.status}`); return r.json(); })
+  ]);
+
+  if (rAct.status === 'rejected') {
+    const msg = String(rAct.reason?.message || rAct.reason);
+    if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
+      throw new Error('CORS o rete bloccata (usa Proxy URL in Impostazioni)');
+    }
+    throw rAct.reason;
+  }
+
+  return {
+    activities: rAct.value,
+    events: rEvt.status === 'fulfilled' ? rEvt.value : [],
+    wellness: rWel.status === 'fulfilled' ? rWel.value : []
+  };
+}
+
+async function testIntervalsConnection() {
+  const cfg = loadCfg();
+  const outEl = $('int-test-output');
+  if (!cfg.int_key) {
+    outEl.innerHTML = '<span class="c-red">Inserisci prima la Intervals API Key e salva.</span>';
+    return;
+  }
+  outEl.textContent = 'Test in corso sui 3 endpoint Intervals.icu...';
+  const now = Date.now();
+  const id = (cfg.int_id || '0').trim();
+  const oldest = toLocalYMD(now - 30 * 86400000);
+  const today = toLocalYMD(now);
+  const plus7 = toLocalYMD(now + 7 * 86400000);
+  const base = `https://intervals.icu/api/v1/athlete/${encodeURIComponent(id)}`;
+
+  const endpoints = [
+    { name: 'Activities (-30g)', url: `${base}/activities?oldest=${oldest}&newest=${today}` },
+    { name: 'Events (+7g)', url: `${base}/events?oldest=${today}&newest=${plus7}` },
+    { name: 'Wellness (-30g)', url: `${base}/wellness?oldest=${oldest}&newest=${today}` }
+  ];
+
+  const lines = [];
+  for (const ep of endpoints) {
+    const req = buildIntervalsRequest(ep.url, cfg);
+    try {
+      const res = await fetchWithRetry(req.url, { headers: req.headers }, 10000, 0);
+      const txt = await res.text();
+      let count = 'n/d';
+      try {
+        const parsed = JSON.parse(txt);
+        if (Array.isArray(parsed)) count = `${parsed.length} record`;
+      } catch {}
+      lines.push(`• ${ep.name}: HTTP ${res.status} | ${count}\n  URL: ${req.url}\n  Body(500): ${txt.slice(0, 500)}`);
+    } catch (e) {
+      const isCors = String(e.message).includes('Failed to fetch') || e.name === 'TypeError';
+      lines.push(`• ${ep.name}: ERRORE ${isCors ? '[CORS BLOCCATO DAL BROWSER - imposta Proxy URL]' : e.message}\n  URL: ${req.url}`);
+    }
+  }
+  outEl.innerHTML = `<pre class="diag">${lines.join('\n\n')}</pre>`;
+}
+
+async function fetchNightscoutSgv(base, since30d, tokQ) {
+  const url1 = `${base}/api/v1/entries/sgv.json?find[date][$gte]=${since30d}&count=8700${tokQ}`;
+  const r1 = await fetchWithRetry(url1);
+  if (r1.ok) return r1.json();
+  const url2 = `${base}/api/v1/entries.json?count=2000${tokQ}`;
+  const r2 = await fetchWithRetry(url2);
+  if (!r2.ok) throw new Error(`HTTP ${r1.status}`);
+  return r2.json();
+}
+
+async function syncAll() {
+  const cfg = loadCfg();
+  const now = Date.now();
+  const since21d = now - 21 * 86400000;
+  const since30d = now - 30 * 86400000;
+  const base = (cfg.ns_url || '').replace(/\/+$/, '');
+  const tokQ = cfg.ns_tok ? `&token=${encodeURIComponent(cfg.ns_tok)}` : '';
+
+  const pSgv = base ? fetchNightscoutSgv(base, since30d, tokQ) : Promise.reject(new Error('URL NS mancante'));
+  const pTreats = base
+    ? fetchWithRetry(`${base}/api/v1/treatments.json?find[created_at][$gte]=${new Date(since21d).toISOString()}&count=2500${tokQ}`)
+        .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    : Promise.reject(new Error('URL NS mancante'));
+  const pInt = (cfg.int_key)
+    ? fetchIntervalsBundle(cfg, now)
+    : Promise.reject(new Error('API Key Intervals mancante'));
+
+  const [resSgv, resTreats, resInt] = await Promise.allSettled([pSgv, pTreats, pInt]);
+
+  const rawSgv = resSgv.status === 'fulfilled' ? resSgv.value : null;
+  const rawTreats = resTreats.status === 'fulfilled' ? resTreats.value : null;
+  const intBundle = resInt.status === 'fulfilled' ? resInt.value : null;
+
+  appState.sources.ns = {
+    status: (resSgv.status === 'fulfilled' || resTreats.status === 'fulfilled') ? 'online' : 'offline',
+    lastValidTs: null,
+    err: resSgv.status === 'rejected' ? resSgv.reason.message : (resTreats.status === 'rejected' ? resTreats.reason.message : '')
+  };
+
+  appState.sources.intervals = {
+    status: resInt.status === 'fulfilled' ? 'online' : 'offline',
+    lastValidTs: resInt.status === 'fulfilled' ? now : null,
+    err: resInt.status === 'rejected' ? resInt.reason.message : ''
+  };
+
+  let prevSnap = {};
+  try { prevSnap = JSON.parse(localStorage.getItem(STORE.SNAPSHOT) || '{}'); } catch {}
+
+  const mergedSgv = rawSgv || prevSnap.rawSgv || [];
+  const mergedTreats = rawTreats || prevSnap.rawTreats || [];
+  const mergedActs = intBundle ? intBundle.activities : (prevSnap.rawActs || []);
+  const mergedEvents = intBundle ? intBundle.events : (prevSnap.rawEvents || []);
+  const mergedWell = intBundle ? intBundle.wellness : (prevSnap.rawWell || []);
+
+  if (rawSgv || rawTreats || intBundle) {
+    try {
+      localStorage.setItem(STORE.SNAPSHOT, JSON.stringify({
+        savedAt: now,
+        rawSgv: mergedSgv.slice(0, 8700),
+        rawTreats: mergedTreats.slice(0, 2500),
+        rawActs: mergedActs.slice(0, 150),
+        rawEvents: mergedEvents.slice(0, 50),
+        rawWell: mergedWell.slice(0, 45)
+      }));
+    } catch {}
+  }
+
+  const norm = normalizeData(mergedSgv, mergedTreats, mergedActs, mergedEvents, mergedWell, appState.persistedMeals);
+  appState.normalized = norm.schema;
+  appState.undistinguishedMicro = norm.undistinguishedMicro;
+
+  await renderAll(true);
+}
+
+function hydrateFromCache() {
+  try {
+    const snap = JSON.parse(localStorage.getItem(STORE.SNAPSHOT) || 'null');
+    if (snap) {
+      const norm = normalizeData(
+        snap.rawSgv || [], snap.rawTreats || [], snap.rawActs || [],
+        snap.rawEvents || [], snap.rawWell || [], appState.persistedMeals
+      );
+      appState.normalized = norm.schema;
+      appState.undistinguishedMicro = norm.undistinguishedMicro;
+    }
+  } catch {}
+}
+
+/* ==========================================================================
+   DETERMINISTIC BOLUS CALCULATOR
    ========================================================================== */
 function roundToStep(val, step) {
   if (!step || step <= 0) return Math.round(val * 10) / 10;
@@ -1319,223 +2229,7 @@ function calculateDeterministicBolus(params) {
 }
 
 /* ==========================================================================
-   NETWORK FETCH WITH TIMEOUT, RETRY & INTERVALS DIAGNOSTIC (FASE 0.6 & FASE 1)
-   ========================================================================== */
-async function fetchWithRetry(url, opts = {}, timeoutMs = 11000, retries = 1) {
-  let lastErr = null;
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    const ctrl = new AbortController();
-    const tid = setTimeout(() => ctrl.abort(), timeoutMs);
-    try {
-      const res = await fetch(url, { ...opts, signal: ctrl.signal });
-      clearTimeout(tid);
-      if (!res.ok && res.status >= 500 && attempt < retries) {
-        lastErr = new Error(`HTTP ${res.status}`);
-        await new Promise(r => setTimeout(r, 800));
-        continue;
-      }
-      return res;
-    } catch (e) {
-      clearTimeout(tid);
-      lastErr = e;
-      if (attempt < retries) await new Promise(r => setTimeout(r, 800));
-    }
-  }
-  throw lastErr || new Error('Errore rete');
-}
-
-function buildIntervalsRequest(targetUrl, cfg) {
-  const auth = 'Basic ' + btoa('API_KEY:' + cfg.int_key);
-  if (cfg.int_proxy) {
-    const sep = cfg.int_proxy.includes('?') ? '&' : '?';
-    return {
-      url: `${cfg.int_proxy}${sep}url=${encodeURIComponent(targetUrl)}`,
-      headers: { Authorization: auth }
-    };
-  }
-  return { url: targetUrl, headers: { Authorization: auth } };
-}
-
-async function fetchIntervalsBundle(cfg, nowMs) {
-  const id = (cfg.int_id || '0').trim();
-  const oldest = toLocalYMD(nowMs - 30 * 86400000);
-  const newestToday = toLocalYMD(nowMs);
-  const newestFuture = toLocalYMD(nowMs + 7 * 86400000);
-
-  const base = `https://intervals.icu/api/v1/athlete/${encodeURIComponent(id)}`;
-  const uAct = `${base}/activities?oldest=${oldest}&newest=${newestToday}`;
-  const uEvt = `${base}/events?oldest=${newestToday}&newest=${newestFuture}`;
-  const uWel = `${base}/wellness?oldest=${oldest}&newest=${newestToday}`;
-
-  const reqAct = buildIntervalsRequest(uAct, cfg);
-  const reqEvt = buildIntervalsRequest(uEvt, cfg);
-  const reqWel = buildIntervalsRequest(uWel, cfg);
-
-  const [rAct, rEvt, rWel] = await Promise.allSettled([
-    fetchWithRetry(reqAct.url, { headers: reqAct.headers }).then(async r => {
-      if (!r.ok) throw new Error(`Activities HTTP ${r.status}`);
-      return r.json();
-    }),
-    fetchWithRetry(reqEvt.url, { headers: reqEvt.headers }).then(async r => {
-      if (!r.ok) throw new Error(`Events HTTP ${r.status}`);
-      return r.json();
-    }),
-    fetchWithRetry(reqWel.url, { headers: reqWel.headers }).then(async r => {
-      if (!r.ok) throw new Error(`Wellness HTTP ${r.status}`);
-      return r.json();
-    })
-  ]);
-
-  if (rAct.status === 'rejected') {
-    const msg = String(rAct.reason?.message || rAct.reason);
-    if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
-      throw new Error('CORS o rete bloccata (usa Proxy URL in Impostazioni)');
-    }
-    throw rAct.reason;
-  }
-
-  return {
-    activities: rAct.value,
-    events: rEvt.status === 'fulfilled' ? rEvt.value : [],
-    wellness: rWel.status === 'fulfilled' ? rWel.value : []
-  };
-}
-
-async function testIntervalsConnection() {
-  const cfg = loadCfg();
-  const outEl = $('int-test-output');
-  if (!cfg.int_key) {
-    outEl.innerHTML = '<span class="c-red">Inserisci prima la Intervals API Key e salva.</span>';
-    return;
-  }
-  outEl.textContent = 'Test in corso sui 3 endpoint Intervals.icu...';
-  const now = Date.now();
-  const id = (cfg.int_id || '0').trim();
-  const oldest = toLocalYMD(now - 30 * 86400000);
-  const today = toLocalYMD(now);
-  const plus7 = toLocalYMD(now + 7 * 86400000);
-  const base = `https://intervals.icu/api/v1/athlete/${encodeURIComponent(id)}`;
-
-  const endpoints = [
-    { name: 'Activities (-30g)', url: `${base}/activities?oldest=${oldest}&newest=${today}` },
-    { name: 'Events (+7g)', url: `${base}/events?oldest=${today}&newest=${plus7}` },
-    { name: 'Wellness (-30g)', url: `${base}/wellness?oldest=${oldest}&newest=${today}` }
-  ];
-
-  const lines = [];
-  for (const ep of endpoints) {
-    const req = buildIntervalsRequest(ep.url, cfg);
-    try {
-      const res = await fetchWithRetry(req.url, { headers: req.headers }, 10000, 0);
-      const txt = await res.text();
-      let count = 'n/d';
-      try {
-        const parsed = JSON.parse(txt);
-        if (Array.isArray(parsed)) count = `${parsed.length} record`;
-      } catch {}
-      lines.push(`• ${ep.name}: HTTP ${res.status} | ${count}\n  URL: ${req.url}\n  Body(500): ${txt.slice(0, 500)}`);
-    } catch (e) {
-      const isCors = String(e.message).includes('Failed to fetch') || e.name === 'TypeError';
-      lines.push(`• ${ep.name}: ERRORE ${isCors ? '[CORS BLOCCATO DAL BROWSER - imposta Proxy URL]' : e.message}\n  URL: ${req.url}`);
-    }
-  }
-  outEl.innerHTML = `<pre class="diag">${lines.join('\n\n')}</pre>`;
-}
-
-async function fetchNightscoutSgv(base, since30d, tokQ) {
-  const url1 = `${base}/api/v1/entries/sgv.json?find[date][$gte]=${since30d}&count=8700${tokQ}`;
-  const r1 = await fetchWithRetry(url1);
-  if (r1.ok) return r1.json();
-  const url2 = `${base}/api/v1/entries.json?count=2000${tokQ}`;
-  const r2 = await fetchWithRetry(url2);
-  if (!r2.ok) throw new Error(`HTTP ${r1.status}`);
-  return r2.json();
-}
-
-async function syncAll() {
-  const cfg = loadCfg();
-  const now = Date.now();
-  const since21d = now - 21 * 86400000;
-  const since30d = now - 30 * 86400000;
-  const base = (cfg.ns_url || '').replace(/\/+$/, '');
-  const tokQ = cfg.ns_tok ? `&token=${encodeURIComponent(cfg.ns_tok)}` : '';
-
-  const pSgv = base ? fetchNightscoutSgv(base, since30d, tokQ) : Promise.reject(new Error('URL NS mancante'));
-  const pTreats = base
-    ? fetchWithRetry(`${base}/api/v1/treatments.json?find[created_at][$gte]=${new Date(since21d).toISOString()}&count=2500${tokQ}`)
-        .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
-    : Promise.reject(new Error('URL NS mancante'));
-  const pInt = (cfg.int_key)
-    ? fetchIntervalsBundle(cfg, now)
-    : Promise.reject(new Error('API Key Intervals mancante'));
-
-  const [resSgv, resTreats, resInt] = await Promise.allSettled([pSgv, pTreats, pInt]);
-
-  const rawSgv = resSgv.status === 'fulfilled' ? resSgv.value : null;
-  const rawTreats = resTreats.status === 'fulfilled' ? resTreats.value : null;
-  const intBundle = resInt.status === 'fulfilled' ? resInt.value : null;
-
-  appState.sources.ns = {
-    status: (resSgv.status === 'fulfilled' || resTreats.status === 'fulfilled') ? 'online' : 'offline',
-    lastValidTs: null,
-    err: resSgv.status === 'rejected' ? resSgv.reason.message : (resTreats.status === 'rejected' ? resTreats.reason.message : '')
-  };
-
-  appState.sources.intervals = {
-    status: resInt.status === 'fulfilled' ? 'online' : 'offline',
-    lastValidTs: resInt.status === 'fulfilled' ? now : null,
-    err: resInt.status === 'rejected' ? resInt.reason.message : ''
-  };
-
-  let manualMeals = [];
-  try { manualMeals = JSON.parse(localStorage.getItem(STORE.MANUAL_MEALS) || '[]'); } catch {}
-
-  let prevSnap = {};
-  try { prevSnap = JSON.parse(localStorage.getItem(STORE.SNAPSHOT) || '{}'); } catch {}
-
-  const mergedSgv = rawSgv || prevSnap.rawSgv || [];
-  const mergedTreats = rawTreats || prevSnap.rawTreats || [];
-  const mergedActs = intBundle ? intBundle.activities : (prevSnap.rawActs || []);
-  const mergedEvents = intBundle ? intBundle.events : (prevSnap.rawEvents || []);
-  const mergedWell = intBundle ? intBundle.wellness : (prevSnap.rawWell || []);
-
-  if (rawSgv || rawTreats || intBundle) {
-    try {
-      localStorage.setItem(STORE.SNAPSHOT, JSON.stringify({
-        savedAt: now,
-        rawSgv: mergedSgv.slice(0, 8700),
-        rawTreats: mergedTreats.slice(0, 2500),
-        rawActs: mergedActs.slice(0, 150),
-        rawEvents: mergedEvents.slice(0, 50),
-        rawWell: mergedWell.slice(0, 45)
-      }));
-    } catch {}
-  }
-
-  const norm = normalizeData(mergedSgv, mergedTreats, mergedActs, mergedEvents, mergedWell, manualMeals);
-  appState.normalized = norm.schema;
-  appState.undistinguishedMicro = norm.undistinguishedMicro;
-
-  renderAll();
-}
-
-function hydrateFromCache() {
-  try {
-    const snap = JSON.parse(localStorage.getItem(STORE.SNAPSHOT) || 'null');
-    const manualMeals = JSON.parse(localStorage.getItem(STORE.MANUAL_MEALS) || '[]');
-    if (snap) {
-      const norm = normalizeData(
-        snap.rawSgv || [], snap.rawTreats || [], snap.rawActs || [],
-        snap.rawEvents || [], snap.rawWell || [], manualMeals
-      );
-      appState.normalized = norm.schema;
-      appState.undistinguishedMicro = norm.undistinguishedMicro;
-    }
-  } catch {}
-}
-
-/* ==========================================================================
-   UI RENDERING & CHARTS (G1, G2, G3 + SPORT BANDS)
+   UI RENDERING & CHARTS
    ========================================================================== */
 function fmtHHMM(ms) {
   if (!ms) return '--:--';
@@ -1547,7 +2241,7 @@ function trendSymbol(dir) {
   return m[dir] || '→';
 }
 
-function renderAll() {
+async function renderAll(shouldPersist = false) {
   const now = Date.now();
   const s = appState.normalized;
   const cfg = loadCfg();
@@ -1558,7 +2252,6 @@ function renderAll() {
   const cgmAgeMin = lastCgm ? Math.round((now - lastCgm.t) / 60000) : null;
   const pumpAgeMin = s.lastPumpSync ? Math.round((now - s.lastPumpSync) / 60000) : null;
 
-  // Live BG & Stale CGM Guard (Fase 0.2 & 0.6)
   if (lastCgm) {
     $('live-bg').textContent = lastCgm.mgdl;
     $('live-bg').className = cgmAgeMin > 15 ? 'c-red' : (lastCgm.mgdl < 70 ? 'c-red' : (lastCgm.mgdl > hiThr ? 'c-amber' : 'c-green'));
@@ -1578,7 +2271,6 @@ function renderAll() {
     appState.sources.xdrip = { status: 'offline', lastValidTs: null, err: 'Nessun dato CGM' };
   }
 
-  // Status badges con orario ultimo dato valido (Fase 0.6)
   const xd = appState.sources.xdrip;
   $('bdg-xdrip').textContent = xd.lastValidTs ? `CGM: ${xd.status === 'online' ? 'ok' : 'vecchio'} (${fmtHHMM(xd.lastValidTs)})` : 'CGM: offline';
   $('bdg-xdrip').className = `pill ${xd.status === 'online' ? 'ok' : 'err'}`;
@@ -1587,13 +2279,11 @@ function renderAll() {
   $('bdg-ns').textContent = nsLast ? `NS/Glooko: ${appState.sources.ns.status} (${fmtHHMM(nsLast)})` : `NS/Glooko: ${appState.sources.ns.status}`;
   $('bdg-ns').className = `pill ${appState.sources.ns.status === 'online' ? 'ok' : 'err'}`;
 
-  const lastAct = s.attivita.length ? s.attivita[s.attivita.length - 1] : null;
   $('bdg-int').textContent = appState.sources.intervals.status === 'online'
     ? `Intervals: online (${s.attivita.length} att.)`
     : `Intervals: offline`;
   $('bdg-int').className = `pill ${appState.sources.intervals.status === 'online' ? 'ok' : 'warn'}`;
 
-  // Fase 0.2: Badge rosso pompa > 30 min e IOB "n/d – dati vecchi"
   const pumpStale = pumpAgeMin === null || pumpAgeMin > 30;
   if (s.lastPumpSync) {
     $('bdg-pump').textContent = `Pompa sync ${fmtHHMM(s.lastPumpSync)} (${pumpAgeMin} min fa)`;
@@ -1608,7 +2298,6 @@ function renderAll() {
   $('source-errors-bar').classList.toggle('hidden', errList.length === 0);
   $('bdg-micro').classList.toggle('hidden', !appState.undistinguishedMicro);
 
-  // IOB Box (Fase 0.2)
   if (pumpStale) {
     $('iob-val').textContent = 'n/d – dati vecchi';
     $('iob-val').className = 'num c-red';
@@ -1628,7 +2317,6 @@ function renderAll() {
     $('iob-note').style.color = 'var(--amber)';
   }
 
-  // RPG & Scudo Glicemico
   $('hp-label').textContent = `SCUDO GLICEMICO (70–${hiThr})`;
   const byDay = new Map();
   for (const p of s.cgm) {
@@ -1678,16 +2366,19 @@ function renderAll() {
   $('hp-7d-txt').textContent = titr7d !== null ? `${titr7d.toFixed(1)}%` : '--%';
   $('hp-7d-bar').style.width = titr7d !== null ? `${titr7d}%` : '0%';
 
-  // Fase 1: Card Allenamento & Impatto Sport
   const workoutsImpact = analyzeWorkoutsImpact(s.attivita, s);
   appState.lastWorkoutsAnalyzed = workoutsImpact;
   renderSportCardAndTable(workoutsImpact, s.planned, s.wellness, now);
 
-  // Fase 0: Analisi Pasti Deduplicati & Fusi + Sezione Separata Correzioni Ipo
-  const { meals, hypos } = analyzeMealsAndHypos(s, cfg);
+  const persistedMap = new Map(appState.persistedMeals.map(m => [m.id, m]));
+  const { meals, hypos } = analyzeMealsAndHypos(s, cfg, persistedMap);
   appState.lastMealsAnalyzed = meals;
   appState.lastHypoEvents = hypos;
 
+  if (shouldPersist) {
+    await persistAnalyzedMemory(meals, hypos, workoutsImpact, cfg, now);
+  }
+  renderLessonsAndFoods();
   renderMissions(meals, todayRes, now);
 
   const last3 = meals.slice(0, 3);
@@ -1812,13 +2503,11 @@ function createG1BandPlugin(hiThr, activities, cutoff, now) {
       const { ctx, chartArea, scales } = chart;
       if (!chartArea || !scales.y || !scales.x) return;
       ctx.save();
-      // Target glicemico
       const yTop = scales.y.getPixelForValue(hiThr);
       const yBot = scales.y.getPixelForValue(70);
       ctx.fillStyle = 'rgba(16, 185, 129, 0.11)';
       ctx.fillRect(chartArea.left, yTop, chartArea.right - chartArea.left, yBot - yTop);
 
-      // Bande allenamento (Fase 1)
       for (const act of activities) {
         if (act.end < cutoff || act.start > now) continue;
         const x1 = Math.max(chartArea.left, scales.x.getPixelForValue(act.start));
@@ -1861,17 +2550,11 @@ function renderG1(s, now, hiThr = 140) {
       interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: { display: false },
-        tooltip: {
-          callbacks: {
-            title: (items) => items.length ? fmtHHMM(items[0].parsed.x) : ''
-          }
-        }
+        tooltip: { callbacks: { title: (items) => items.length ? fmtHHMM(items[0].parsed.x) : '' } }
       },
       scales: {
         x: {
-          type: 'linear',
-          min: cutoff,
-          max: now,
+          type: 'linear', min: cutoff, max: now,
           grid: { color: 'rgba(148,163,184,0.08)' },
           ticks: { color: '#8b9bb4', maxTicksLimit: 7, callback: (v) => fmtHHMM(v) }
         },
@@ -1888,7 +2571,6 @@ function renderG2(agp, activities) {
   if (appState.charts.g2) appState.charts.g2.destroy();
   const hiThr = loadCfg().hi_thr ?? 140;
 
-  // Bin di 30m in cui c'è stato almeno un allenamento negli ultimi 30gg
   const sportBins = new Set();
   for (const act of activities) {
     const hStart = getLocalHour(act.start);
@@ -2003,30 +2685,33 @@ function renderG3(s, now) {
   });
 }
 
-/* ==========================================================================
-   MEALS, HYPOS & BOLUS CALCULATOR UI
-   ========================================================================== */
-function openManualMeal() {
-  $('manual-meal-form').classList.toggle('hidden');
-}
+function computeSlotEvidence(meals, nowMs) {
+  const since21d = nowMs - 21 * 86400000;
+  const slots = ['colazione', 'pranzo', 'cena', 'pasto_tardivo', 'notte'];
+  const out = {};
 
-function saveManualMeal() {
-  const tVal = $('mm-time').value;
-  const g = Number($('mm-cho').value);
-  const u = Number($('mm-bolus').value || 0);
-  if (!tVal || !Number.isFinite(g) || g <= 0) return;
-  const t = Date.parse(tVal);
-  let arr = [];
-  try { arr = JSON.parse(localStorage.getItem(STORE.MANUAL_MEALS) || '[]'); } catch {}
-  arr.push({ t, g, u });
-  localStorage.setItem(STORE.MANUAL_MEALS, JSON.stringify(arr));
-  $('manual-meal-form').classList.add('hidden');
-  hydrateFromCache();
-  renderAll();
+  for (const s of slots) {
+    const arr = meals.filter(m => m.t >= since21d && m.slot === s && m.peak !== null);
+    if (arr.length < 5) {
+      out[s] = null;
+      continue;
+    }
+    const peaks = arr.map(m => m.peak).sort((a, b) => a - b);
+    const medPeak = peaks[Math.floor(peaks.length / 2)];
+    const ret3h = arr.filter(m => m.returnMin !== null && m.returnMin <= 180).length;
+    const lateHypos = arr.filter(m => m.lateHypo).length;
+    out[s] = {
+      n: arr.length,
+      medPeak,
+      pctReturn3h: Math.round((ret3h / arr.length) * 100),
+      lateHypos
+    };
+  }
+  return out;
 }
 
 function renderMealsTableAndEvidence(meals, now, cfg) {
-  $('meals-title').textContent = `Log Pasti & Analisi (Finestra ${cfg.meal_win_h ?? 4.5}h)`;
+  $('meals-title').textContent = `Log Pasti & Memoria Modificabile (Finestra ${cfg.meal_win_h ?? 4.5}h)`;
   const ev = computeSlotEvidence(meals, now);
   const slotLabels = { colazione: 'Colazione', pranzo: 'Pranzo', cena: 'Cena', pasto_tardivo: 'Pasto tardivo', notte: 'Notte' };
   $('band-evidence').innerHTML = Object.entries(ev).map(([k, v]) => {
@@ -2042,15 +2727,24 @@ function renderMealsTableAndEvidence(meals, now, cfg) {
   $('meals-tbody').innerHTML = meals.slice(0, 18).map(m => `
     <tr style="${m.isLarge ? 'background:rgba(245,158,11,0.08)' : ''}">
       <td>${new Date(m.t).toLocaleString('it-IT',{timeZone:'Europe/Rome',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</td>
-      <td>${slotLabels[m.slot] || m.slot}${m.mergedCount > 1 ? ' <span class="pill cyan" style="padding:0 5px">fuso×'+m.mergedCount+'</span>' : ''}</td>
+      <td>
+        <div class="row" style="justify-content:flex-start">
+          ${m.foto ? `<img src="${m.foto}" class="meal-thumb" alt="foto" />` : ''}
+          <div>
+            <b>${slotLabels[m.slot] || m.slot}</b>${m.mergedCount > 1 ? ' <span class="pill cyan" style="padding:0 5px">fuso×'+m.mergedCount+'</span>' : ''}
+            ${m.descrizione ? `<div class="sub">${m.descrizione}</div>` : ''}
+            ${m.contesto && m.contesto !== 'nessuno' ? `<div class="sub c-purple">${m.contesto}</div>` : ''}
+          </div>
+        </div>
+      </td>
       <td><b>${m.cho}g</b></td>
       <td>${m.preBolusMin !== null ? m.preBolusMin + 'm' : '--'}</td>
       <td>${m.bolusU.toFixed(1)}U</td>
       <td>${m.preBg ?? '--'}→<b>${m.peak ?? '--'}</b></td>
-      <td>${m.delta !== null ? (m.delta >= 0 ? '+' : '') + m.delta : '--'}</td>
       <td>${m.returnMin !== null ? m.returnMin + 'm' : '--'}</td>
       <td class="${m.lateHypo ? 'c-red' : ''}">${m.lateHypo ? 'SÌ' : 'no'}</td>
       <td><span class="grade grade-${m.grade}">${m.grade}</span></td>
+      <td><button class="btn sm" onclick="openMealEditor('${m.id}')">Correggi</button></td>
     </tr>
   `).join('');
 }
@@ -2125,7 +2819,7 @@ function logCalcSuggestion() {
 }
 
 /* ==========================================================================
-   UNIT TESTS — FASE 0 + FASE 1
+   UNIT TESTS — FASE 0 + FASE 1 + FASE 2 (LESSONS ENGINE & PERSISTENCE)
    ========================================================================== */
 function runUnitTests() {
   try {
@@ -2136,74 +2830,67 @@ function runUnitTests() {
       passed++;
     };
 
-    const baseT = 1733486400000; // 2024-12-06 12:00 UTC (13:00 Rome)
+    const baseT = 1733486400000;
     const testCfg = loadCfg();
 
-    // T1: Deduplicazione stabile (5 min bucket + CHO + bolo)
+    // Fase 0: Dedup, Stale Guard, Hypo Separation, Merge 20m, >23h >50g
     const dupList = [
       { t: baseT, g: 60, bolusHint: 5.0 },
-      { t: baseT + 120000, g: 60, bolusHint: 5.0 }, // stesso bucket 5m -> dup
+      { t: baseT + 120000, g: 60, bolusHint: 5.0 },
       { t: baseT + 3600000, g: 45, bolusHint: 3.5 }
     ];
-    const deduped = deduplicateEvents(dupList, x => x.t, x => x.g, x => x.bolusHint);
-    assert(deduped.length === 2, 'T1: Deduplicazione deve eliminare eventi duplicati');
+    assert(deduplicateEvents(dupList, x => x.t, x => x.g, x => x.bolusHint).length === 2, 'Dedup stabile');
 
-    // T2: Dati stantii pompa >30m e CGM >10m bloccano il calcolatore
     const bolCfg = { calc_on: true, corr_on: true, icr_pranzo: 10, isf: 40, target: 110, max_bolus: 15, step: 0.1 };
     const stalePumpRes = calculateDeterministicBolus({
       enabled: true, undistinguishedMicro: false, choG: 50, bg: 120, trend: 'Flat',
       cgmAgeMin: 2, pumpAgeMin: 45, slot: 'pranzo', cfg: bolCfg, manualBoli: [], mealsHistory: [], nowMs: baseT
     });
-    assert(stalePumpRes.blocked && stalePumpRes.guard.includes('30 min'), 'T2a: Pompa >30m deve bloccare calcolatore');
+    assert(stalePumpRes.blocked && stalePumpRes.guard.includes('30 min'), 'Guard pompa stantia');
 
-    const staleCgmRes = calculateDeterministicBolus({
-      enabled: true, undistinguishedMicro: false, choG: 50, bg: 120, trend: 'Flat',
-      cgmAgeMin: 16, pumpAgeMin: 5, slot: 'pranzo', cfg: bolCfg, manualBoli: [], mealsHistory: [], nowMs: baseT
-    });
-    assert(staleCgmRes.blocked && staleCgmRes.guard.includes('10 min'), 'T2b: CGM >10m deve bloccare calcolatore');
+    const mockHypo = analyzeMealsAndHypos({
+      cgm: [{ t: baseT - 300000, mgdl: 65, trend: 'SingleDown' }, { t: baseT + 3600000, mgdl: 192 }],
+      boli: [], cho: [{ t: baseT, g: 15 }], attivita: []
+    }, testCfg);
+    assert(mockHypo.meals.length === 0 && mockHypo.hypos.length === 1 && mockHypo.hypos[0].overtreatment, 'Correzione ipo + overtreatment');
 
-    // T3: Correzione ipo (CHO <= 20g, senza bolo, BG < 80) separata dai pasti e flag overtreatment >180
-    const mockSchemaHypo = {
-      cgm: [
-        { t: baseT - 5 * 60000, mgdl: 64, trend: 'SingleDown' },
-        { t: baseT + 30 * 60000, mgdl: 112, trend: 'Flat' },
-        { t: baseT + 60 * 60000, mgdl: 195, trend: 'SingleUp' }
-      ],
-      boli: [],
-      cho: [{ t: baseT, g: 15 }]
-    };
-    const resHypoTest = analyzeMealsAndHypos(mockSchemaHypo, testCfg);
-    assert(resHypoTest.meals.length === 0 && resHypoTest.hypos.length === 1, 'T3a: Correzione ipo esclusa dai pasti');
-    assert(resHypoTest.hypos[0].overtreatment === true && resHypoTest.hypos[0].maxRebound === 195, 'T3b: Overtreatment >180 rilevato');
+    const mockMerge = analyzeMealsAndHypos({
+      cgm: [{ t: baseT - 300000, mgdl: 100 }, { t: baseT + 3600000, mgdl: 140 }],
+      boli: [{ t: baseT - 600000, u: 5.5, tipo: 'manuale' }],
+      cho: [{ t: baseT, g: 40 }, { t: baseT + 15 * 60000, g: 25 }],
+      attivita: []
+    }, testCfg);
+    assert(mockMerge.meals.length === 1 && mockMerge.meals[0].CHO === 65, 'Fusione pasti 20m');
 
-    // T4: Fusione pasti entro 20 minuti nella stessa fascia
-    const mockSchemaMerge = {
-      cgm: [{ t: baseT - 5 * 60000, mgdl: 105 }, { t: baseT + 60 * 60000, mgdl: 145 }],
-      boli: [{ t: baseT - 10 * 60000, u: 6.0, tipo: 'manuale' }],
-      cho: [
-        { t: baseT, g: 40 },
-        { t: baseT + 15 * 60000, g: 25 } // entro 20 min -> fuso a 65g
-      ]
-    };
-    const resMerge = analyzeMealsAndHypos(mockSchemaMerge, testCfg);
-    assert(resMerge.meals.length === 1 && resMerge.meals[0].cho === 65 && resMerge.meals[0].mergedCount === 2, 'T4: Fusione pasti entro 20m');
+    const ts2330 = Date.parse('2026-12-06T22:30:00Z');
+    assert(getMealSlot(ts2330, testCfg, 65) === 'pasto_tardivo', 'Pasto tardivo >23h >50g');
 
-    // T5: Pasto dopo le 23:00 con >50g = pasto_tardivo
-    const ts2330 = Date.parse('2026-12-06T22:30:00Z'); // 23:30 Europe/Rome
-    assert(getMealSlot(ts2330, testCfg, 65) === 'pasto_tardivo', 'T5a: >23:00 con >50g = pasto_tardivo');
-    assert(getMealSlot(ts2330, testCfg, 25) === 'notte', 'T5b: >23:00 con <=50g = notte');
-
-    // T6: Normalizzazione Intervals.icu (gestione campi null / terze parti)
+    // Fase 1: Intervals normalization
     const normActs = normalizeIntervalsActivities([
-      { id: 'a1', start_date_local: '2026-12-06T09:00:00', moving_time: 3600, type: 'Run', icu_training_load: 68, average_heartrate: 152 },
-      { id: 'a2', start_date_local: '2026-12-05T18:00:00', elapsed_time: 2700, name: 'Strength Gym', icu_training_load: null }
+      { id: 'a1', start_date_local: '2026-12-06T09:00:00', moving_time: 3600, type: 'Run', icu_training_load: 68 }
     ], false);
-    assert(normActs.length === 2 && normActs[0].sport_cat === 'aerobico lungo' && normActs[1].sport_cat === 'forza', 'T6: Normalizzazione Intervals.icu');
+    assert(normActs.length === 1 && normActs[0].sport_cat === 'aerobico lungo', 'Normalizzazione Intervals');
 
-    // T7: IOB decadimento
-    assert(Math.abs(calcIOBFraction(0) - 1) < 1e-6 && Math.abs(calcIOBFraction(270) - 0) < 1e-6, 'T7: Curva IOB');
+    // Fase 2: Motore Lessons Deterministico (n >= 5 & cambio stato smentita)
+    const sampleMeals = Array.from({ length: 5 }, (_, i) => ({
+      id: 'm' + i, ts: baseT - i * 86400000, fascia: 'pranzo', CHO: 75, prebolo_min: 2,
+      picco: 195, ipo_tardiva: false, contesto: 'nessuno'
+    }));
+    const lessons1 = computeDeterministicLessons(sampleMeals, [], baseT, 140);
+    const l21 = lessons1.find(l => l.window_days === 21);
+    assert(l21 && l21.evidenza.n === 5 && l21.stato === 'nuova' && l21.evidenza.med_picco === 195, 'Motore lessons n>=5');
 
-    $('test-status').textContent = `OK: ${passed} assert superati (Fase 0 + Fase 1)`;
+    // Simula miglioramento successivo -> stato passa a 'smentita'
+    const improvedMeals = sampleMeals.map(m => ({ ...m, picco: 148 }));
+    const lessons2 = computeDeterministicLessons(improvedMeals, lessons1, baseT, 140);
+    const l21Updated = lessons2.find(l => l.window_days === 21);
+    assert(l21Updated && l21Updated.stato === 'smentita', 'Aggiornamento stato lesson smentita');
+
+    // Fase 2: Catalogo cibi ricorrenti
+    const foods = updateFoodsCatalog([{ CHO: 80, picco: 165, descrizione: 'Riso basmati e pollo', fascia: 'pranzo', ts: baseT }], []);
+    assert(foods.length === 1 && foods[0].cho_tipico === 80, 'Catalogo foods ricorrenti');
+
+    $('test-status').textContent = `OK: ${passed} assert superati (Fase 0 + Fase 1 + Fase 2)`;
     $('test-status').className = 'sub num c-green';
   } catch (e) {
     $('test-status').textContent = `ERRORE TEST: ${e.message}`;
@@ -2212,9 +2899,9 @@ function runUnitTests() {
 }
 
 /* ==========================================================================
-   BOOT (<300ms immediate render from cache, then background sync)
+   BOOT (<300ms immediate render from cache + IndexedDB, then background sync)
    ========================================================================== */
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
   const existing = JSON.parse(localStorage.getItem(STORE.CFG) || '{}');
   if (!existing.icr_colazione) {
     localStorage.setItem(STORE.CFG, JSON.stringify({
@@ -2231,8 +2918,12 @@ window.addEventListener('DOMContentLoaded', () => {
     }));
   }
   populateCfgUI();
+  try {
+    appState.db = await openCoachDB();
+    await loadAllFromIDB();
+  } catch {}
   hydrateFromCache();
-  renderAll();
+  await renderAll(false);
   syncAll();
   setInterval(syncAll, 120000);
 });

@@ -201,7 +201,6 @@
       border-radius: 7px;
       padding: 8px 9px;
     }
-    .kpi-head { display: flex; justify-content: space-between; align-items: baseline; }
     .kpi-name { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; }
     .kpi-val { font-family: var(--mono); font-size: 19px; font-weight: 700; margin: 3px 0 2px; }
     .kpi-exp { font-size: 10px; color: var(--dim); line-height: 1.25; }
@@ -330,7 +329,7 @@
     <div class="card span-2">
       <div class="label"><span>AI_MEMORY (ULTIMI PATTERN)</span><span id="memUpdated">--</span></div>
       <div id="memList" class="list">
-        <div class="item-sub">Collega l'URL /exec da ⚙ per caricare GlucoAI_DB.</div>
+        <div class="item-sub">Caricamento dati da GlucoAI_DB...</div>
       </div>
     </div>
   </section>
@@ -474,7 +473,7 @@
 
     <div class="card">
       <div class="label"><span>DISTRIBUZIONE ZONE FC</span></div>
-      <div id="zonesBox"><div class="item-sub">Disponibile dopo aggiornamento Code.gs</div></div>
+      <div id="zonesBox"><div class="item-sub">Nessun dato zone FC disponibile</div></div>
     </div>
 
     <div class="card">
@@ -515,6 +514,7 @@
 
 <script>
   const NS_URL = 'https://34.30.169.26.sslip.io';
+  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxmbF5gsfh2SMA7RR8OEIwF68zLtNTeEX9hCkMcVv-qIVhe-mv0zeBq5DD5fyuJpYkPwQ/exec';
   const CACHE_KEY = 'glucoai_db_cache_v2';
   let currentRange = '14';
   let currentTab = 'live';
@@ -528,7 +528,7 @@
   function toggleCfg() {
     const box = document.getElementById('cfgBox');
     box.classList.toggle('open');
-    document.getElementById('gasUrlInput').value = localStorage.getItem('glucoai_gas_url') || '';
+    document.getElementById('gasUrlInput').value = localStorage.getItem('glucoai_gas_url') || DEFAULT_GAS_URL;
   }
 
   function saveGasUrl() {
@@ -565,7 +565,6 @@
     return Number(String(v).replace(',', '.'));
   }
 
-  // Caricamento istantaneo da cache locale
   (function bootCache() {
     try {
       const cached = localStorage.getItem(CACHE_KEY);
@@ -600,7 +599,7 @@
   }
 
   async function loadDatabase() {
-    const gasUrl = localStorage.getItem('glucoai_gas_url') || '';
+    const gasUrl = localStorage.getItem('glucoai_gas_url') || DEFAULT_GAS_URL;
     if (!gasUrl) return;
     try {
       const res = await fetch(gasUrl);
@@ -647,7 +646,6 @@
       document.getElementById('tir24Label').textContent = `TIR24 ${Math.round((inRange / entries.length) * 100)}%`;
     }
 
-    // Stato Glooko
     const glkBadge = document.getElementById('glkBadge');
     if (state.treatments.length) {
       const lastMs = new Date(state.treatments[0].created_at).getTime();
@@ -672,7 +670,6 @@
       }
     }
 
-    // Riga minima Post-Forza <24h
     const forzaEl = document.getElementById('forzaNote');
     const sport = state.db?.sport || [];
     const lastForza = [...sport].reverse().find(s => (s.Profilo_Fisiologico || '').toLowerCase() === 'forza');
@@ -704,7 +701,6 @@
     const spanT = Math.max(1, maxT - minT);
     const xMap = t => ((t - minT) / spanT) * (w - 12) + 6;
 
-    // Fascia target 70-180
     ctx.fillStyle = 'rgba(0, 230, 118, 0.06)';
     ctx.fillRect(0, yMap(180), w, yMap(70) - yMap(180));
     ctx.strokeStyle = 'rgba(255,255,255,0.12)';
@@ -712,7 +708,6 @@
     [70, 180].forEach(lvl => { ctx.beginPath(); ctx.moveTo(0, yMap(lvl)); ctx.lineTo(w, yMap(lvl)); ctx.stroke(); });
     ctx.setLineDash([]);
 
-    // Marcatori Sport nelle ultime 24h
     (state.db?.sport || []).forEach(s => {
       const t0 = parseTs(s.Data_Ora);
       const dur = (num(s.Durata_min) || 45) * 60000;
@@ -723,7 +718,6 @@
       }
     });
 
-    // Marcatori Pasti nelle ultime 24h
     (state.db?.pasti || []).forEach(p => {
       const t = parseTs(p.Data_Ora);
       if (t >= minT && t <= maxT) {
@@ -735,7 +729,6 @@
       }
     });
 
-    // Punti CGM
     entries.forEach(e => {
       ctx.fillStyle = e.sgv < 70 ? '#ff3d00' : (e.sgv > 180 ? '#ffab00' : '#00e676');
       ctx.beginPath();
@@ -780,7 +773,6 @@
     document.getElementById('mGri').textContent = a?.gri != null ? a.gri : 'N/D';
     document.getElementById('mGmi').textContent = a?.gmi != null ? `${a.gmi}%` : 'N/D';
 
-    // Rimbalzi post-ipo
     const ipoTot = num(a?.ipoTotali ?? c?.Ipo_Totali);
     const overt = num(a?.overtreatment ?? c?.Overtreatment_Count);
     if (ipoTot > 0 && !isNaN(overt)) {
@@ -790,7 +782,6 @@
     }
     document.getElementById('mChoRise').textContent = a?.choRisePerG != null ? `+${a.choRisePerG}` : 'N/D';
 
-    // Giorno vs Notte
     if (a?.day && a?.night) {
       document.getElementById('splitDay').innerHTML = `TIR <strong>${a.day.tir}%</strong><br>TBR ${a.day.tbr}% · Media ${a.day.mean}`;
       document.getElementById('splitNight').innerHTML = `TIR <strong>${a.night.tir}%</strong><br>TBR ${a.night.tbr}% · Media ${a.night.mean}`;
@@ -807,20 +798,18 @@
     if (!agp || agp.length < 2) {
       ctx.fillStyle = '#555';
       ctx.font = '12px monospace';
-      ctx.fillText('AGP 24h attivo dopo patch Code.gs', 14, h / 2);
+      ctx.fillText('In attesa dati AGP da Apps Script', 14, h / 2);
       return;
     }
     const minBg = 40, maxBg = 260;
     const yMap = v => h - ((Math.min(maxBg, Math.max(minBg, v)) - minBg) / (maxBg - minBg)) * h;
     const xMap = i => (i / (agp.length - 1)) * (w - 16) + 8;
 
-    // Target 70-180
     ctx.strokeStyle = 'rgba(255,255,255,0.12)';
     ctx.setLineDash([3, 3]);
     [70, 180].forEach(l => { ctx.beginPath(); ctx.moveTo(0, yMap(l)); ctx.lineTo(w, yMap(l)); ctx.stroke(); });
     ctx.setLineDash([]);
 
-    // Banda 25-75
     ctx.fillStyle = 'rgba(0, 229, 255, 0.16)';
     ctx.beginPath();
     agp.forEach((b, i) => i === 0 ? ctx.moveTo(xMap(i), yMap(b.p75)) : ctx.lineTo(xMap(i), yMap(b.p75)));
@@ -828,7 +817,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Mediana
     ctx.strokeStyle = '#00e5ff';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -856,7 +844,6 @@
     document.getElementById('sHours').textContent = `${(totMin / 60).toFixed(1)}h`;
     document.getElementById('sElev').textContent = `${Math.round(totElev)}m`;
 
-    // Wellness (si mostra solo se Garmin/Intervals passa i dati)
     const wCard = document.getElementById('wellnessCard');
     if (iv.hrv != null || iv.rhr != null) {
       wCard.style.display = 'block';
@@ -866,7 +853,6 @@
       wCard.style.display = 'none';
     }
 
-    // Zone FC
     const zBox = document.getElementById('zonesBox');
     const zones = iv.zones?.[currentRange];
     if (zones && zones.length) {
@@ -879,7 +865,6 @@
         </div>`).join('');
     }
 
-    // Ultime 3 sessioni
     const list = document.getElementById('sportList');
     list.innerHTML = sessions.slice(-3).reverse().map(s => `
       <div class="item">
@@ -898,8 +883,7 @@
     const sport = (state.db?.sport || []).filter(s => parseTs(s.Data_Ora) >= cutoff);
     const pasti = (state.db?.pasti || []).filter(p => parseTs(p.Data_Ora) >= cutoff);
 
-    // 3 profili sport
-    const profiles = ['Forza', 'Aerobico Z1-Z2', 'Misto/Dislivello Z3-Z5'];
+    const profiles = ['Forza', 'Aerobico_Z1_Z2', 'Misto_Dislivello_Z3_Z5'];
     document.getElementById('sportCorrList').innerHTML = profiles.map(prof => {
       const rows = sport.filter(s => (s.Profilo_Fisiologico || '').toLowerCase() === prof.toLowerCase());
       const clean = rows.filter(r => r.Uscita_Pulita === 'SI');
@@ -922,7 +906,6 @@
         </div>`;
     }).join('');
 
-    // Pasti per fascia
     const fasce = ['Colazione', 'Pranzo', 'Cena'];
     document.getElementById('mealCorrList').innerHTML = fasce.map(f => {
       const rows = pasti.filter(p => (p.Fascia || '').toLowerCase() === f.toLowerCase());
@@ -947,7 +930,7 @@
     if (!curves) {
       ctx.fillStyle = '#555';
       ctx.font = '12px monospace';
-      ctx.fillText('Curve medie 0–4h attive dopo patch Code.gs', 14, h / 2);
+      ctx.fillText('In attesa curve post-pasto da Apps Script', 14, h / 2);
       return;
     }
     const minBg = 60, maxBg = 260;

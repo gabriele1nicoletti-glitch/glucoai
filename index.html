@@ -1,964 +1,246 @@
-<!DOCTYPE html>
-<html lang="it">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#000000" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>GlucoAI 360°</title>
-  <style>
-    :root {
-      --bg: #000000;
-      --card: #0a0a0a;
-      --card-2: #060606;
-      --border: #1c1c1c;
-      --text: #f2f2f2;
-      --muted: #7c7c7c;
-      --dim: #4c4c4c;
-      --green: #00e676;
-      --amber: #ffab00;
-      --red: #ff3d00;
-      --cyan: #00e5ff;
-      --purple: #b388ff;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
+function computeGlucoScore_(tir, titr, tbr, cv, reboundPct) {
+  const sSic = Math.max(0, 100 - (tbr * 8) - ((reboundPct || 0) * 0.25));
+  const sCv = cv <= 30 ? 100 : Math.max(0, 100 - (cv - 30) * 3);
+  const sQual = (Math.min(100, tir * 1.15) * 0.65) + (Math.min(100, titr * 1.5) * 0.35);
+  return Math.round(sSic * 0.45 + sCv * 0.25 + sQual * 0.30);
+}
 
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--sans);
-      padding: 10px 12px 74px;
-      max-width: 960px;
-      margin: 0 auto;
-      -webkit-font-smoothing: antialiased;
-    }
+function updateCheck14ggTab_(ss, entries14d, now) {
+  const sheet = ss.getSheetByName('Check_14gg');
+  const sportSheet = ss.getSheetByName('Sport');
+  if (!entries14d.length) return null;
 
-    /* Topbar */
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-      font-family: var(--mono);
-      font-size: 11px;
-    }
-    .brand { font-weight: 700; letter-spacing: 0.08em; color: var(--text); }
-    .top-right { display: flex; gap: 6px; align-items: center; }
-    .badge {
-      padding: 2px 6px;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-      font-size: 10px;
-      color: var(--muted);
-    }
-    .badge.ok { color: var(--green); border-color: rgba(0,230,118,0.35); }
-    .badge.warn { color: var(--amber); border-color: rgba(255,171,0,0.35); }
-    .badge.err { color: var(--red); border-color: rgba(255,61,0,0.35); }
-    .icon-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 4px;
-      padding: 2px 7px;
-      font-size: 11px;
-      cursor: pointer;
-    }
+  const total = entries14d.length;
+  const tirPct = Math.round((entries14d.filter(e => e.sgv >= 70 && e.sgv <= 180).length / total) * 1000) / 10;
+  const titrPct = Math.round((entries14d.filter(e => e.sgv >= 70 && e.sgv <= 140).length / total) * 1000) / 10;
+  const tbrPct = Math.round((entries14d.filter(e => e.sgv < 70).length / total) * 1000) / 10;
 
-    /* Config Drawer */
-    .cfg { display: none; gap: 6px; margin-bottom: 10px; }
-    .cfg.open { display: flex; }
-    .cfg input {
-      flex: 1;
-      background: #080808;
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-family: var(--mono);
-      font-size: 11px;
-    }
-    .cfg button {
-      background: #101f17;
-      border: 1px solid rgba(0,230,118,0.4);
-      color: var(--green);
-      padding: 8px 12px;
-      border-radius: 6px;
-      font-family: var(--mono);
-      font-size: 11px;
-      cursor: pointer;
-    }
+  const mean = entries14d.reduce((acc, e) => acc + e.sgv, 0) / total;
+  const cvPct = Math.round((Math.sqrt(entries14d.reduce((acc, e) => acc + Math.pow(e.sgv - mean, 2), 0) / total) / mean) * 1000) / 10;
 
-    /* Range Selector */
-    .range-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    .seg {
-      display: inline-flex;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 2px;
-      gap: 2px;
-    }
-    .seg button {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-family: var(--mono);
-      font-size: 11px;
-      padding: 5px 11px;
-      border-radius: 5px;
-      cursor: pointer;
-    }
-    .seg button.active {
-      background: #171717;
-      color: var(--text);
-      font-weight: 700;
-    }
-    .sync-meta {
-      font-family: var(--mono);
-      font-size: 10px;
-      color: var(--dim);
-    }
+  let ipoTotali = 0, overtreatmentCount = 0, inHypo = false;
+  for (let i = 0; i < entries14d.length; i++) {
+    const e = entries14d[i];
+    if (e.sgv < 70 && !inHypo) {
+      inHypo = true; ipoTotali++;
+      if (entries14d.some(f => f.date > e.date && f.date <= e.date + 2 * 3600000 && f.sgv > 200)) overtreatmentCount++;
+    } else if (e.sgv >= 75) inHypo = false;
+  }
 
-    /* Layout Grid */
-    .view { display: none; }
-    .view.active { display: grid; grid-template-columns: 1fr; gap: 8px; }
-    @media (min-width: 720px) {
-      .view.active { grid-template-columns: 1fr 1fr; }
-      .span-2 { grid-column: span 2; }
-    }
+  const from14Ms = now.getTime() - 14 * 86400000;
+  const sportRows = sportSheet.getDataRange().getValues().slice(1)
+    .filter(r => new Date(r[1]).getTime() >= from14Ms && (r[14] === 'SI' || r[14] === 'NO'));
+  const sportPulitiPct = sportRows.length
+    ? Math.round((sportRows.filter(r => r[14] === 'SI').length / sportRows.length) * 100)
+    : 100;
 
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 12px;
-    }
-    .label {
-      font-family: var(--mono);
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+  const reboundPct = ipoTotali > 0 ? Math.round((overtreatmentCount / ipoTotali) * 100) : 0;
+  const punteggio100 = computeGlucoScore_(tirPct, titrPct, tbrPct, cvPct, reboundPct);
 
-    /* Live Hero */
-    .hero { display: flex; justify-content: space-between; align-items: baseline; }
-    .bg-main { display: flex; align-items: baseline; gap: 8px; }
-    .bg-val { font-family: var(--mono); font-size: 52px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
-    .bg-arrow { font-size: 30px; color: var(--cyan); }
-    .bg-meta { text-align: right; font-family: var(--mono); font-size: 12px; line-height: 1.5; }
-    .bg-meta span { display: block; color: var(--muted); }
-    .bg-meta strong { color: var(--text); }
-    .forza-note {
-      margin-top: 8px;
-      padding-top: 6px;
-      border-top: 1px solid #151515;
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--amber);
-      display: none;
-    }
+  const prevScores = sheet.getDataRange().getValues().slice(-28).map(r => Number(r[8])).filter(n => !isNaN(n) && n > 0);
+  const avg4w = prevScores.length ? prevScores.reduce((a, b) => a + b, 0) / prevScores.length : punteggio100;
+  const delta4w = Math.round((punteggio100 - avg4w) * 10) / 10;
 
-    /* Canvas Charts */
-    canvas { width: 100%; height: 145px; display: block; }
-    .legend {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-top: 6px;
-      font-family: var(--mono);
-      font-size: 10px;
-      color: var(--muted);
-    }
-    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  let focus = 'Mantenimento stabilità';
+  if (tbrPct > 4) focus = 'Priorità: ridurre TBR (<4%) e IOB pre-sport';
+  else if (cvPct > 34) focus = 'Ridurre variabilità (timing pre-bolo)';
+  else if (tirPct < 70) focus = 'Alzare TIR (>70%) lavorando sui picchi pasti';
 
-    /* KPI Grid with micro-explanations */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 7px;
-    }
-    @media (min-width: 520px) {
-      .kpi-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
-    }
-    .kpi {
-      background: var(--card-2);
-      border: 1px solid #151515;
-      border-radius: 7px;
-      padding: 8px 9px;
-    }
-    .kpi-name { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; }
-    .kpi-val { font-family: var(--mono); font-size: 19px; font-weight: 700; margin: 3px 0 2px; }
-    .kpi-exp { font-size: 10px; color: var(--dim); line-height: 1.25; }
+  const todayStr = Utilities.formatDate(now, CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  const allChecks = sheet.getDataRange().getValues();
+  const rowValues = [
+    todayStr, 14, tirPct, tbrPct, cvPct, ipoTotali, overtreatmentCount,
+    sportPulitiPct, punteggio100, delta4w, focus
+  ];
+  const todayIdx = allChecks.findIndex((r, idx) => idx > 0 && String(r[0]).startsWith(todayStr));
+  if (todayIdx > 0) sheet.getRange(todayIdx + 1, 1, 1, rowValues.length).setValues([rowValues]);
+  else sheet.appendRow(rowValues);
 
-    /* Score Banner */
-    .score-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
-    .score-big { font-family: var(--mono); font-size: 32px; font-weight: 700; }
-    .score-delta { font-family: var(--mono); font-size: 12px; color: var(--cyan); }
-    .focus-text { font-family: var(--mono); font-size: 11px; color: var(--muted); line-height: 1.35; }
+  return { tirPct, tbrPct, cvPct, ipoTotali, overtreatmentCount, sportPulitiPct, punteggio100, delta4w, focus };
+}
 
-    /* Split Day / Night */
-    .split-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .split-box { background: var(--card-2); border: 1px solid #151515; border-radius: 7px; padding: 8px 10px; }
-    .split-title { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 4px; }
-    .split-nums { font-family: var(--mono); font-size: 12px; line-height: 1.5; }
+function buildIntervalsSummary_(activities, wellness, now) {
+  const latestW = wellness.length ? wellness[wellness.length - 1] : {};
+  const ctl = latestW.ctl != null ? Math.round(latestW.ctl * 10) / 10 : null;
+  const atl = latestW.atl != null ? Math.round(latestW.atl * 10) / 10 : null;
+  const tsb = (ctl != null && atl != null) ? Math.round((ctl - atl) * 10) / 10 : null;
+  const acwr = (ctl != null && ctl >= 5 && atl != null) ? Math.round((atl / ctl) * 100) / 100 : null;
 
-    /* HR Zones */
-    .z-row { display: grid; grid-template-columns: 28px 1fr 38px; align-items: center; gap: 8px; margin-bottom: 6px; font-family: var(--mono); font-size: 11px; }
-    .z-track { height: 8px; background: #141414; border-radius: 4px; overflow: hidden; }
-    .z-fill { height: 100%; border-radius: 4px; }
+  const avg = arr => arr.length ? Math.round((arr.reduce((a, b) => a + b, 0) / arr.length) * 10) / 10 : null;
+  const ctlAvg30 = avg(wellness.filter(w => w.ctl != null).map(w => w.ctl));
+  const rhrSeries = wellness.filter(w => w.restingHR != null).map(w => ({ d: String(w.id).slice(5), v: Math.round(w.restingHR) }));
+  const hrvSeries = wellness.filter(w => w.hrv != null).map(w => ({ d: String(w.id).slice(5), v: Math.round(w.hrv) }));
+  const rhrAvg30 = avg(rhrSeries.map(x => x.v));
+  const hrvAvg30 = avg(hrvSeries.map(x => x.v));
+  const lastRhr = rhrSeries.length ? rhrSeries[rhrSeries.length - 1].v : null;
+  const lastHrv = hrvSeries.length ? hrvSeries[hrvSeries.length - 1].v : null;
 
-    /* Lists & Correlation Cards */
-    .list { display: flex; flex-direction: column; gap: 7px; }
-    .item {
-      background: var(--card-2);
-      border: 1px solid #151515;
-      border-radius: 7px;
-      padding: 8px 10px;
-    }
-    .item-top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; font-weight: 700; margin-bottom: 3px; }
-    .item-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); line-height: 1.4; }
-    .cause { color: var(--amber); font-size: 10px; font-family: var(--mono); margin-top: 3px; }
+  // Carico giornaliero ultimi 30gg (Forza vs Endurance)
+  const loadMap = {};
+  for (let i = 29; i >= 0; i--) {
+    const key = Utilities.formatDate(new Date(now.getTime() - i * 86400000), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+    loadMap[key] = { d: key.slice(5), f: 0, e: 0 };
+  }
+  activities.forEach(a => {
+    const key = String(a.start_date_local || a.start_date || '').slice(0, 10);
+    if (!loadMap[key]) return;
+    const ld = Math.round(a.icu_training_load || 0);
+    if (/WeightTraining|Strength|Workout/i.test(String(a.type || ''))) loadMap[key].f += ld;
+    else loadMap[key].e += ld;
+  });
+  const dailyLoad = Object.values(loadMap);
 
-    /* Bottom Nav */
-    .nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(5, 5, 5, 0.96);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-      z-index: 20;
-    }
-    .nav button {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 600;
-      padding: 8px 4px;
-      border-radius: 6px;
-      cursor: pointer;
-      letter-spacing: 0.04em;
-    }
-    .nav button.active {
-      color: var(--green);
-      background: rgba(0, 230, 118, 0.08);
-    }
-  </style>
-</head>
-<body>
+  const zones = {};
+  [7, 14, 30].forEach(d => {
+    const cut = now.getTime() - d * 86400000;
+    const zSec = [0, 0, 0, 0, 0];
+    activities.filter(a => new Date(a.start_date_local || a.start_date).getTime() >= cut).forEach(a => {
+      if (Array.isArray(a.icu_hr_zone_times)) {
+        for (let i = 0; i < 5; i++) zSec[i] += Number(a.icu_hr_zone_times[i] || 0);
+      }
+    });
+    const tot = zSec.reduce((a, b) => a + b, 0);
+    zones[String(d)] = tot > 0 ? zSec.map(s => Math.round((s / tot) * 100)) : [];
+  });
 
-  <div class="topbar">
-    <span class="brand">GLUCOAI // 360°</span>
-    <div class="top-right">
-      <span id="glkBadge" class="badge warn">GLK --</span>
-      <span id="ageBadge" class="badge">--m</span>
-      <button class="icon-btn" onclick="toggleCfg()" title="Imposta URL Apps Script">⚙</button>
-    </div>
-  </div>
+  return { ctl, atl, tsb, acwr, ctlAvg30, hrv: lastHrv, hrvAvg30, rhr: lastRhr, rhrAvg30, rhrSeries, hrvSeries, dailyLoad, zones };
+}
 
-  <div id="cfgBox" class="cfg">
-    <input id="gasUrlInput" type="url" placeholder="Incolla URL WebApp Apps Script (.../exec)" />
-    <button onclick="saveGasUrl()">SALVA</button>
-  </div>
-
-  <div class="range-bar">
-    <div class="seg" id="rangeSeg">
-      <button data-days="7" onclick="setRange('7')">7G</button>
-      <button data-days="14" class="active" onclick="setRange('14')">14G</button>
-      <button data-days="30" onclick="setRange('30')">30G</button>
-    </div>
-    <span id="syncMeta" class="sync-meta">Cache locale</span>
-  </div>
-
-  <!-- TAB 1: LIVE -->
-  <section id="view-live" class="view active">
-    <div class="card span-2">
-      <div class="label">
-        <span>CGM LIVE (NIGHTSCOUT)</span>
-        <span id="lastTime">--:--</span>
-      </div>
-      <div class="hero">
-        <div class="bg-main">
-          <span id="bgVal" class="bg-val">---</span>
-          <span id="bgArrow" class="bg-arrow">→</span>
-        </div>
-        <div class="bg-meta">
-          <span>DELTA <strong id="bgDelta">--</strong></span>
-          <span>IOB <strong id="iobVal">N/D</strong></span>
-          <span>COB <strong id="cobVal">N/D</strong></span>
-        </div>
-      </div>
-      <div id="forzaNote" class="forza-note"></div>
-    </div>
-
-    <div class="card span-2">
-      <div class="label">
-        <span>CURVA 24H · PASTI &amp; SPORT</span>
-        <span id="tir24Label">TIR24 --%</span>
-      </div>
-      <canvas id="liveChart" width="640" height="165"></canvas>
-      <div class="legend">
-        <span><i class="dot" style="background:var(--green)"></i>70–180</span>
-        <span><i class="dot" style="background:var(--cyan)"></i>Pasto (CHO)</span>
-        <span><i class="dot" style="background:var(--purple)"></i>Sport</span>
-      </div>
-    </div>
-
-    <div class="card span-2">
-      <div class="label"><span>AI_MEMORY (ULTIMI PATTERN)</span><span id="memUpdated">--</span></div>
-      <div id="memList" class="list">
-        <div class="item-sub">Caricamento dati da GlucoAI_DB...</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 2: GLICEMIA -->
-  <section id="view-glicemia" class="view">
-    <div class="card span-2">
-      <div class="label"><span>SCORE SICUREZZA &amp; STABILITÀ</span><span id="scoreWindow">14G</span></div>
-      <div class="score-row">
-        <span id="gScore" class="score-big">--/100</span>
-        <span id="gDelta" class="score-delta">Δ4W --</span>
-      </div>
-      <div id="gFocus" class="focus-text">Focus: --</div>
-    </div>
-
-    <div class="card span-2">
-      <div class="label"><span>METRICHE AVANZATE</span><span id="gSamples">--</span></div>
-      <div class="kpi-grid cols-3">
-        <div class="kpi">
-          <div class="kpi-name">TIR (70–180)</div>
-          <div id="mTir" class="kpi-val">--%</div>
-          <div class="kpi-exp">Tempo in range · target &gt;70%</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-name">TITR (70–140)</div>
-          <div id="mTitr" class="kpi-val">--%</div>
-          <div class="kpi-exp">Range stretto · target &gt;50%</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-name">TBR (&lt;70)</div>
-          <div id="mTbr" class="kpi-val">--%</div>
-          <div class="kpi-exp">Tempo in ipo · target &lt;4%</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-name">CV%</div>
-          <div id="mCv" class="kpi-val">--%</div>
-          <div class="kpi-exp">Variabilità · ottimale &lt;32%</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-name">GRI</div>
-          <div id="mGri" class="kpi-val">--</div>
-          <div class="kpi-exp">Rischio ipo/iper pesato · &lt;20</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-name">GMI</div>
-          <div id="mGmi" class="kpi-val">--%</div>
-          <div class="kpi-exp">HbA1c stimata da CGM</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="label"><span>GESTIONE IPO &amp; CORREZIONI</span></div>
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div class="kpi-name">Rimbalzi &gt;180</div>
-          <div id="mRebound" class="kpi-val">--%</div>
-          <div class="kpi-exp">Ipo finite in overtreatment (2h)</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-name">Effetto CHO</div>
-          <div id="mChoRise" class="kpi-val">N/D</div>
-          <div class="kpi-exp">+mg/dL per 1g CHO (correzioni pulite)</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="label"><span>GIORNO VS NOTTE</span></div>
-      <div class="split-row">
-        <div class="split-box">
-          <div class="split-title">GIORNO (06–24)</div>
-          <div id="splitDay" class="split-nums">TIR --%<br>TBR --% · Media --</div>
-        </div>
-        <div class="split-box">
-          <div class="split-title">NOTTE (00–06)</div>
-          <div id="splitNight" class="split-nums">TIR --%<br>TBR --% · Media --</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card span-2">
-      <div class="label"><span>AGP 24H SEMPLIFICATO (MEDIANA + 25–75°)</span><span>00:00 → 24:00</span></div>
-      <canvas id="agpChart" width="640" height="150"></canvas>
-    </div>
-  </section>
-
-  <!-- TAB 3: SPORT -->
-  <section id="view-sport" class="view">
-    <div class="card span-2">
-      <div class="label"><span>FITNESS &amp; FORMA (INTERVALS.ICU)</span><span id="sportPeriod">14G</span></div>
-      <div class="kpi-grid cols-3">
-        <div class="kpi">
-          <div class="kpi-name">CTL (Fitness)</div>
-          <div id="sCtl" class="kpi-val">--</div>
-          <div class="kpi-exp">Carico cronico 42 giorni</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-name">ATL (Fatica)</div>
-          <div id="sAtl" class="kpi-val">--</div>
-          <div class="kpi-exp">Carico acuto ultimi 7 giorni</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-name">TSB (Forma)</div>
-          <div id="sTsb" class="kpi-val">--</div>
-          <div class="kpi-exp">CTL − ATL · fresco se &gt;0</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-name">Load Periodo</div>
-          <div id="sLoad" class="kpi-val">--</div>
-          <div class="kpi-exp">Carico totale nella finestra</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-name">Ore Totali</div>
-          <div id="sHours" class="kpi-val">--h</div>
-          <div class="kpi-exp">Volume allenamento effettivo</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-name">Dislivello D+</div>
-          <div id="sElev" class="kpi-val">--m</div>
-          <div class="kpi-exp">Salita cumulata nel periodo</div>
-        </div>
-      </div>
-    </div>
-
-    <div id="wellnessCard" class="card span-2" style="display:none;">
-      <div class="label"><span>WELLNESS GARMIN (INTERVALS.ICU)</span></div>
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div class="kpi-name">HRV (rMSSD)</div>
-          <div id="sHrv" class="kpi-val">--</div>
-          <div class="kpi-exp">Recupero autonomico · più alto = meglio</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-name">FC Riposo</div>
-          <div id="sRhr" class="kpi-val">-- bpm</div>
-          <div class="kpi-exp">Rialzo +4/5 bpm = fatica o stress</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="label"><span>DISTRIBUZIONE ZONE FC</span></div>
-      <div id="zonesBox"><div class="item-sub">Nessun dato zone FC disponibile</div></div>
-    </div>
-
-    <div class="card">
-      <div class="label"><span>ULTIME SESSIONI</span></div>
-      <div id="sportList" class="list"></div>
-    </div>
-  </section>
-
-  <!-- TAB 4: CORRELAZIONI -->
-  <section id="view-correlazioni" class="view">
-    <div class="card span-2">
-      <div class="label"><span>SPORT ↔ GLICEMIA (3 PROFILI FISIOLOGICI)</span><span>PULITE VS SPORCHE</span></div>
-      <div id="sportCorrList" class="list"></div>
-    </div>
-
-    <div class="card span-2">
-      <div class="label"><span>CURVA MEDIA POST-PASTO (0 → +4H)</span><span>COLAZIONE · PRANZO · CENA</span></div>
-      <canvas id="mealCurveChart" width="640" height="155"></canvas>
-      <div class="legend">
-        <span><i class="dot" style="background:var(--amber)"></i>Colazione</span>
-        <span><i class="dot" style="background:var(--cyan)"></i>Pranzo</span>
-        <span><i class="dot" style="background:var(--green)"></i>Cena</span>
-      </div>
-    </div>
-
-    <div class="card span-2">
-      <div class="label"><span>PASTI ↔ GLICEMIA PER FASCIA</span><span>PICCO · RIENTRO &lt;140</span></div>
-      <div id="mealCorrList" class="list"></div>
-    </div>
-  </section>
-
-  <nav class="nav">
-    <button class="active" onclick="setTab('live', this)">LIVE</button>
-    <button onclick="setTab('glicemia', this)">GLICEMIA</button>
-    <button onclick="setTab('sport', this)">SPORT</button>
-    <button onclick="setTab('correlazioni', this)">CORREL.</button>
-  </nav>
-
-<script>
-  const NS_URL = 'https://34.30.169.26.sslip.io';
-  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxmbF5gsfh2SMA7RR8OEIwF68zLtNTeEX9hCkMcVv-qIVhe-mv0zeBq5DD5fyuJpYkPwQ/exec';
-  const CACHE_KEY = 'glucoai_db_cache_v2';
-  let currentRange = '14';
-  let currentTab = 'live';
-  let state = { entries: [], treatments: [], db: null };
-
-  const ARROWS = {
-    DoubleUp: '⇈', SingleUp: '↑', FortyFiveUp: '↗',
-    Flat: '→', FortyFiveDown: '↘', SingleDown: '↓', DoubleDown: '⇊'
+function buildHudAnalytics_(ss, entries30d, treatments30d, latestCheck, now) {
+  const pastiRows = ss.getSheetByName('Pasti').getDataRange().getValues().slice(1);
+  const out = {};
+  const pct = (arr, p) => {
+    if (!arr.length) return 0;
+    const s = [...arr].sort((a, b) => a - b);
+    return Math.round(s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))]);
   };
 
-  function toggleCfg() {
-    const box = document.getElementById('cfgBox');
-    box.classList.toggle('open');
-    document.getElementById('gasUrlInput').value = localStorage.getItem('glucoai_gas_url') || DEFAULT_GAS_URL;
-  }
+  [7, 14, 30].forEach(days => {
+    const cut = now.getTime() - days * 86400000;
+    const ent = entries30d.filter(e => e.date >= cut);
+    if (!ent.length) return;
 
-  function saveGasUrl() {
-    const val = document.getElementById('gasUrlInput').value.trim();
-    localStorage.setItem('glucoai_gas_url', val);
-    document.getElementById('cfgBox').classList.remove('open');
-    loadDatabase();
-  }
+    const n = ent.length;
+    const tir = Math.round((ent.filter(e => e.sgv >= 70 && e.sgv <= 180).length / n) * 1000) / 10;
+    const titr = Math.round((ent.filter(e => e.sgv >= 70 && e.sgv <= 140).length / n) * 1000) / 10;
+    const tbr = Math.round((ent.filter(e => e.sgv < 70).length / n) * 1000) / 10;
+    const vLow = (ent.filter(e => e.sgv < 54).length / n) * 100;
+    const low = (ent.filter(e => e.sgv >= 54 && e.sgv < 70).length / n) * 100;
+    const high = (ent.filter(e => e.sgv > 180 && e.sgv <= 250).length / n) * 100;
+    const vHigh = (ent.filter(e => e.sgv > 250).length / n) * 100;
+    const gri = Math.min(100, Math.round(3.0 * (vLow + 0.8 * low) + 1.6 * (vHigh + 0.5 * high)));
 
-  function setTab(tab, btn) {
-    currentTab = tab;
-    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-    document.getElementById(`view-${tab}`).classList.add('active');
-    document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    renderAll();
-  }
+    const mean = ent.reduce((a, e) => a + e.sgv, 0) / n;
+    const sd = Math.sqrt(ent.reduce((a, e) => a + Math.pow(e.sgv - mean, 2), 0) / n);
+    const cv = Math.round((sd / mean) * 1000) / 10;
+    const gmi = Math.round((3.31 + 0.02392 * mean) * 10) / 10;
 
-  function setRange(days) {
-    currentRange = days;
-    document.querySelectorAll('#rangeSeg button').forEach(b => {
-      b.classList.toggle('active', b.dataset.days === days);
-    });
-    renderAll();
-  }
-
-  function parseTs(str) {
-    if (!str) return 0;
-    return new Date(String(str).replace(' ', 'T')).getTime() || 0;
-  }
-
-  function num(v) {
-    if (v === null || v === undefined || v === '') return NaN;
-    return Number(String(v).replace(',', '.'));
-  }
-
-  (function bootCache() {
-    try {
-      const cached = localStorage.getItem(CACHE_KEY);
-      if (cached) {
-        state.db = JSON.parse(cached);
-        document.getElementById('syncMeta').textContent = 'Cache · aggiornamento...';
-        renderAll();
-      }
-    } catch (_) {}
-  })();
-
-  async function refreshAll() {
-    await Promise.all([loadNightscout(), loadDatabase()]);
-  }
-
-  async function loadNightscout() {
-    try {
-      const [entRes, trtRes] = await Promise.all([
-        fetch(`${NS_URL}/api/v1/entries/sgv.json?count=288`),
-        fetch(`${NS_URL}/api/v1/treatments.json?count=20`)
-      ]);
-      state.entries = (await entRes.json())
-        .filter(d => typeof d.sgv === 'number')
-        .sort((a, b) => a.date - b.date);
-      state.treatments = await trtRes.json();
-      renderLive();
-    } catch (e) {
-      const b = document.getElementById('ageBadge');
-      b.textContent = 'NS ERR';
-      b.className = 'badge err';
-    }
-  }
-
-  async function loadDatabase() {
-    const gasUrl = localStorage.getItem('glucoai_gas_url') || DEFAULT_GAS_URL;
-    if (!gasUrl) return;
-    try {
-      const res = await fetch(gasUrl);
-      const db = await res.json();
-      state.db = db;
-      localStorage.setItem(CACHE_KEY, JSON.stringify(db));
-      document.getElementById('syncMeta').textContent = 'Sync ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-      renderAll();
-    } catch (e) {
-      document.getElementById('syncMeta').textContent = 'Offline (uso cache)';
-    }
-  }
-
-  function renderAll() {
-    renderLive();
-    if (!state.db) return;
-    renderMemory();
-    renderGlicemia();
-    renderSport();
-    renderCorrelazioni();
-  }
-
-  /* ---------------- TAB 1: LIVE ---------------- */
-  function renderLive() {
-    const entries = state.entries;
-    if (entries.length) {
-      const last = entries[entries.length - 1];
-      const prev = entries.length > 1 ? entries[entries.length - 2] : last;
-      const diff = last.sgv - prev.sgv;
-      const ageMin = Math.max(0, Math.round((Date.now() - last.date) / 60000));
-
-      const bgEl = document.getElementById('bgVal');
-      bgEl.textContent = last.sgv;
-      bgEl.style.color = last.sgv < 70 ? 'var(--red)' : (last.sgv > 180 ? 'var(--amber)' : 'var(--green)');
-      document.getElementById('bgArrow').textContent = ARROWS[last.direction] || '→';
-      document.getElementById('bgDelta').textContent = `${diff >= 0 ? '+' : ''}${diff} mg/dL`;
-      document.getElementById('lastTime').textContent = new Date(last.date).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-
-      const ageBadge = document.getElementById('ageBadge');
-      ageBadge.textContent = `${ageMin}m`;
-      ageBadge.className = ageMin <= 10 ? 'badge ok' : 'badge warn';
-
-      const inRange = entries.filter(e => e.sgv >= 70 && e.sgv <= 180).length;
-      document.getElementById('tir24Label').textContent = `TIR24 ${Math.round((inRange / entries.length) * 100)}%`;
-    }
-
-    const glkBadge = document.getElementById('glkBadge');
-    if (state.treatments.length) {
-      const lastMs = new Date(state.treatments[0].created_at).getTime();
-      const hrs = (Date.now() - lastMs) / 3600000;
-      if (hrs > 4) {
-        glkBadge.textContent = 'GLK OFFLINE';
-        glkBadge.className = 'badge warn';
-        document.getElementById('iobVal').textContent = 'N/D';
-        document.getElementById('cobVal').textContent = 'N/D';
-      } else {
-        glkBadge.textContent = 'GLK LIVE';
-        glkBadge.className = 'badge ok';
-        let iob = 0;
-        state.treatments.forEach(t => {
-          const u = Number(t.insulin);
-          const el = Date.now() - new Date(t.created_at).getTime();
-          if (u > 0 && el >= 0 && el < 4 * 3600000) iob += u * (1 - el / (4 * 3600000));
+    // Rimbalzi >200 entro 2h da ipo <70 (esclusi pasti reali >=30g o bolo)
+    let ipoTotali = 0, overtreatment = 0, inHypo = false;
+    ent.forEach(e => {
+      if (e.sgv < 70 && !inHypo) {
+        inHypo = true; ipoTotali++;
+        const hasMeal = treatments30d.some(t => {
+          const tm = new Date(t.created_at).getTime();
+          return tm >= e.date - 10 * 60000 && tm <= e.date + 2 * 3600000 && (Number(t.carbs) >= 30 || Number(t.insulin) > 0);
         });
-        document.getElementById('iobVal').textContent = `${iob.toFixed(2)}U`;
-        const rc = state.treatments.find(t => Number(t.carbs) > 0 && (Date.now() - new Date(t.created_at).getTime()) < 3 * 3600000);
-        document.getElementById('cobVal').textContent = rc ? `${rc.carbs}g` : '0g';
-      }
-    }
+        if (!hasMeal && ent.some(f => f.date > e.date && f.date <= e.date + 2 * 3600000 && f.sgv > 200)) overtreatment++;
+      } else if (e.sgv >= 75) inHypo = false;
+    });
+    const reboundPct = ipoTotali > 0 ? Math.round((overtreatment / ipoTotali) * 100) : 0;
 
-    const forzaEl = document.getElementById('forzaNote');
-    const sport = state.db?.sport || [];
-    const lastForza = [...sport].reverse().find(s => (s.Profilo_Fisiologico || '').toLowerCase() === 'forza');
-    if (lastForza) {
-      const hrs = (Date.now() - parseTs(lastForza.Data_Ora)) / 3600000;
-      if (hrs >= 0 && hrs <= 24) {
-        forzaEl.style.display = 'block';
-        forzaEl.textContent = `Post-Forza · ${Math.round(hrs)}h fa (sensibilità aumentata fino a 24h)`;
-      } else {
-        forzaEl.style.display = 'none';
-      }
-    }
+    // Score e Focus calcolati sulla finestra reale (7/14/30G)
+    const score = computeGlucoScore_(tir, titr, tbr, cv, reboundPct);
+    let focus = 'Mantenimento stabilità';
+    if (tbr > 4) focus = 'Priorità: ridurre TBR (<4%) e IOB pre-sport';
+    else if (cv > 34) focus = 'Ridurre variabilità (timing pre-bolo)';
+    else if (tir < 70) focus = 'Alzare TIR (>70%) lavorando sui picchi pasti';
 
-    drawLiveChart();
-  }
-
-  function drawLiveChart() {
-    const canvas = document.getElementById('liveChart');
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width, h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-    const entries = state.entries;
-    if (entries.length < 2) return;
-
-    const minBg = 40, maxBg = 260;
-    const yMap = v => h - ((Math.min(maxBg, Math.max(minBg, v)) - minBg) / (maxBg - minBg)) * h;
-    const minT = entries[0].date;
-    const maxT = entries[entries.length - 1].date;
-    const spanT = Math.max(1, maxT - minT);
-    const xMap = t => ((t - minT) / spanT) * (w - 12) + 6;
-
-    ctx.fillStyle = 'rgba(0, 230, 118, 0.06)';
-    ctx.fillRect(0, yMap(180), w, yMap(70) - yMap(180));
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.setLineDash([3, 3]);
-    [70, 180].forEach(lvl => { ctx.beginPath(); ctx.moveTo(0, yMap(lvl)); ctx.lineTo(w, yMap(lvl)); ctx.stroke(); });
-    ctx.setLineDash([]);
-
-    (state.db?.sport || []).forEach(s => {
-      const t0 = parseTs(s.Data_Ora);
-      const dur = (num(s.Durata_min) || 45) * 60000;
-      if (t0 >= minT && t0 <= maxT) {
-        const x0 = xMap(t0), x1 = xMap(Math.min(maxT, t0 + dur));
-        ctx.fillStyle = 'rgba(179, 136, 255, 0.16)';
-        ctx.fillRect(x0, 0, Math.max(6, x1 - x0), h);
+    // Effetto correzione normalizzato a 20g CHO (correzioni pulite 5-30g senza bolo, BG pre <85)
+    const rises20 = [];
+    treatments30d.filter(t => new Date(t.created_at).getTime() >= cut && Number(t.carbs) >= 5 && Number(t.carbs) <= 30 && !(Number(t.insulin) > 0)).forEach(t => {
+      const ms = new Date(t.created_at).getTime();
+      const pre = getClosestBg_(ent, ms, 15);
+      if (!pre || pre >= 85) return;
+      const other = treatments30d.some(o => o !== t && (Number(o.carbs) > 0 || Number(o.insulin) > 0) && Math.abs(new Date(o.created_at).getTime() - ms) <= 90 * 60000);
+      if (other) return;
+      const post = ent.filter(e => e.date >= ms + 15 * 60000 && e.date <= ms + 90 * 60000).map(e => e.sgv);
+      if (post.length >= 3) {
+        const delta = Math.max(...post) - pre;
+        if (delta > 0) rises20.push((delta / Number(t.carbs)) * 20);
       }
     });
+    const choRise20g = rises20.length ? { val: Math.round(pct(rises20, 50)), n: rises20.length } : null;
 
-    (state.db?.pasti || []).forEach(p => {
-      const t = parseTs(p.Data_Ora);
-      if (t >= minT && t <= maxT) {
-        const x = xMap(t);
-        ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
-        ctx.beginPath(); ctx.moveTo(x, h - 18); ctx.lineTo(x, h); ctx.stroke();
-        ctx.fillStyle = '#00e5ff';
-        ctx.beginPath(); ctx.arc(x, h - 18, 3, 0, Math.PI * 2); ctx.fill();
-      }
+    // Barre giornaliere TIR/TBR/TAR + 4 fasce orarie
+    const dayMap = {};
+    const slotArr = [[], [], [], []];
+    ent.forEach(e => {
+      const dt = new Date(e.date);
+      const dk = Utilities.formatDate(dt, CONFIG.TIMEZONE, 'yyyy-MM-dd');
+      if (!dayMap[dk]) dayMap[dk] = [];
+      dayMap[dk].push(e.sgv);
+      const h = Number(Utilities.formatDate(dt, CONFIG.TIMEZONE, 'H'));
+      slotArr[Math.floor(h / 6)].push(e.sgv);
     });
-
-    entries.forEach(e => {
-      ctx.fillStyle = e.sgv < 70 ? '#ff3d00' : (e.sgv > 180 ? '#ffab00' : '#00e676');
-      ctx.beginPath();
-      ctx.arc(xMap(e.date), yMap(e.sgv), 2.2, 0, Math.PI * 2);
-      ctx.fill();
+    const dailyBars = Object.keys(dayMap).sort().map(k => {
+      const a = dayMap[k], tot = a.length;
+      return {
+        d: k.slice(8) + '/' + k.slice(5, 7),
+        b: Math.round((a.filter(v => v < 70).length / tot) * 100),
+        i: Math.round((a.filter(v => v >= 70 && v <= 180).length / tot) * 100),
+        a: Math.round((a.filter(v => v > 180).length / tot) * 100)
+      };
     });
-  }
+    const slotLabels = ['Notte 00–06', 'Mattina 06–12', 'Pom 12–18', 'Sera 18–24'];
+    const slots = slotArr.map((a, idx) => a.length ? {
+      l: slotLabels[idx],
+      tir: Math.round((a.filter(v => v >= 70 && v <= 180).length / a.length) * 100),
+      tbr: Math.round((a.filter(v => v < 70).length / a.length) * 1000) / 10,
+      tar: Math.round((a.filter(v => v > 180).length / a.length) * 100),
+      mean: Math.round(a.reduce((x, y) => x + y, 0) / a.length)
+    } : { l: slotLabels[idx], tir: 0, tbr: 0, tar: 0, mean: 0 });
 
-  function renderMemory() {
-    const mem = state.db?.aiMemory || [];
-    const box = document.getElementById('memList');
-    if (!mem.length) return;
-    box.innerHTML = '';
-    mem.filter(m => m.Chiave && m.Valore_Pattern && !String(m.Valore_Pattern).includes('In attesa')).slice(0, 6).forEach(m => {
-      const el = document.createElement('div');
-      el.className = 'item';
-      el.innerHTML = `<div class="item-top"><span>${m.Chiave}</span><span style="color:var(--dim);font-weight:400">${m.Affidabilita || ''}</span></div><div class="item-sub">${m.Valore_Pattern}</div>`;
-      box.appendChild(el);
-    });
-    document.getElementById('memUpdated').textContent = mem[0].Ultimo_Aggiornamento || '';
-  }
-
-  /* ---------------- TAB 2: GLICEMIA ---------------- */
-  function renderGlicemia() {
-    const a = state.db?.analytics?.[currentRange];
-    const c = state.db?.check14gg?.[state.db.check14gg.length - 1];
-    document.getElementById('scoreWindow').textContent = `${currentRange}G`;
-
-    const score = a?.score ?? c?.Punteggio_Sicurezza_100 ?? '--';
-    const d4 = num(a?.delta4w ?? c?.Delta_vs_Media_4sett ?? 0);
-    document.getElementById('gScore').textContent = `${score}/100`;
-    document.getElementById('gDelta').textContent = `Δ4W ${d4 >= 0 ? '+' : ''}${isNaN(d4) ? '--' : d4}`;
-    document.getElementById('gFocus').textContent = `Focus: ${a?.focus || c?.Focus_Settimana || '--'}`;
-
-    const tir = a?.tir ?? c?.TIR_pct ?? '--';
-    const tbr = a?.tbr ?? c?.TBR_70_pct ?? '--';
-    const cv = a?.cv ?? c?.CV_pct ?? '--';
-    document.getElementById('mTir').textContent = `${tir}%`;
-    document.getElementById('mTitr').textContent = a?.titr != null ? `${a.titr}%` : 'N/D';
-    document.getElementById('mTbr').textContent = `${tbr}%`;
-    document.getElementById('mCv').textContent = `${cv}%`;
-    document.getElementById('mGri').textContent = a?.gri != null ? a.gri : 'N/D';
-    document.getElementById('mGmi').textContent = a?.gmi != null ? `${a.gmi}%` : 'N/D';
-
-    const ipoTot = num(a?.ipoTotali ?? c?.Ipo_Totali);
-    const overt = num(a?.overtreatment ?? c?.Overtreatment_Count);
-    if (ipoTot > 0 && !isNaN(overt)) {
-      document.getElementById('mRebound').textContent = `${Math.round((overt / ipoTot) * 100)}%`;
-    } else {
-      document.getElementById('mRebound').textContent = '--%';
-    }
-    document.getElementById('mChoRise').textContent = a?.choRisePerG != null ? `+${a.choRisePerG}` : 'N/D';
-
-    if (a?.day && a?.night) {
-      document.getElementById('splitDay').innerHTML = `TIR <strong>${a.day.tir}%</strong><br>TBR ${a.day.tbr}% · Media ${a.day.mean}`;
-      document.getElementById('splitNight').innerHTML = `TIR <strong>${a.night.tir}%</strong><br>TBR ${a.night.tbr}% · Media ${a.night.mean}`;
-    }
-
-    drawAgp(a?.agp || null);
-  }
-
-  function drawAgp(agp) {
-    const canvas = document.getElementById('agpChart');
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width, h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-    if (!agp || agp.length < 2) {
-      ctx.fillStyle = '#555';
-      ctx.font = '12px monospace';
-      ctx.fillText('In attesa dati AGP da Apps Script', 14, h / 2);
-      return;
-    }
-    const minBg = 40, maxBg = 260;
-    const yMap = v => h - ((Math.min(maxBg, Math.max(minBg, v)) - minBg) / (maxBg - minBg)) * h;
-    const xMap = i => (i / (agp.length - 1)) * (w - 16) + 8;
-
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.setLineDash([3, 3]);
-    [70, 180].forEach(l => { ctx.beginPath(); ctx.moveTo(0, yMap(l)); ctx.lineTo(w, yMap(l)); ctx.stroke(); });
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = 'rgba(0, 229, 255, 0.16)';
-    ctx.beginPath();
-    agp.forEach((b, i) => i === 0 ? ctx.moveTo(xMap(i), yMap(b.p75)) : ctx.lineTo(xMap(i), yMap(b.p75)));
-    for (let i = agp.length - 1; i >= 0; i--) ctx.lineTo(xMap(i), yMap(agp[i].p25));
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = '#00e5ff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    agp.forEach((b, i) => i === 0 ? ctx.moveTo(xMap(i), yMap(b.p50)) : ctx.lineTo(xMap(i), yMap(b.p50)));
-    ctx.stroke();
-    ctx.lineWidth = 1;
-  }
-
-  /* ---------------- TAB 3: SPORT ---------------- */
-  function renderSport() {
-    const days = Number(currentRange);
-    const cutoff = Date.now() - days * 86400000;
-    const sessions = (state.db?.sport || []).filter(s => parseTs(s.Data_Ora) >= cutoff);
-    const iv = state.db?.intervals || {};
-
-    document.getElementById('sportPeriod').textContent = `${currentRange}G`;
-    document.getElementById('sCtl').textContent = iv.ctl != null ? Math.round(iv.ctl) : 'N/D';
-    document.getElementById('sAtl').textContent = iv.atl != null ? Math.round(iv.atl) : 'N/D';
-    document.getElementById('sTsb').textContent = iv.tsb != null ? `${iv.tsb >= 0 ? '+' : ''}${Math.round(iv.tsb)}` : 'N/D';
-
-    const totLoad = sessions.reduce((a, s) => a + (num(s.Load) || 0), 0);
-    const totMin = sessions.reduce((a, s) => a + (num(s.Durata_min) || 0), 0);
-    const totElev = sessions.reduce((a, s) => a + (num(s.Dislivello_m) || 0), 0);
-    document.getElementById('sLoad').textContent = Math.round(totLoad);
-    document.getElementById('sHours').textContent = `${(totMin / 60).toFixed(1)}h`;
-    document.getElementById('sElev').textContent = `${Math.round(totElev)}m`;
-
-    const wCard = document.getElementById('wellnessCard');
-    if (iv.hrv != null || iv.rhr != null) {
-      wCard.style.display = 'block';
-      document.getElementById('sHrv').textContent = iv.hrv != null ? `${Math.round(iv.hrv)} ms` : 'N/D';
-      document.getElementById('sRhr').textContent = iv.rhr != null ? `${Math.round(iv.rhr)} bpm` : 'N/D';
-    } else {
-      wCard.style.display = 'none';
-    }
-
-    const zBox = document.getElementById('zonesBox');
-    const zones = iv.zones?.[currentRange];
-    if (zones && zones.length) {
-      const colors = ['#78909c', '#00e676', '#00e5ff', '#ffab00', '#ff3d00'];
-      zBox.innerHTML = zones.map((pct, i) => `
-        <div class="z-row">
-          <span>Z${i + 1}</span>
-          <div class="z-track"><div class="z-fill" style="width:${pct}%;background:${colors[i]}"></div></div>
-          <span>${pct}%</span>
-        </div>`).join('');
-    }
-
-    const list = document.getElementById('sportList');
-    list.innerHTML = sessions.slice(-3).reverse().map(s => `
-      <div class="item">
-        <div class="item-top">
-          <span>${s.Profilo_Fisiologico || s.Disciplina} · ${s.Durata_min}m</span>
-          <span style="color:${s.Uscita_Pulita === 'SI' ? 'var(--green)' : 'var(--amber)'}">${s.Uscita_Pulita === 'SI' ? 'PULITA' : 'SPORCA'}</span>
-        </div>
-        <div class="item-sub">${s.Data_Ora} · FC ${s.FC_Media || '--'} · IOB ${s.IOB_Pre || 0}U · BG ${s.BG_Min_6h || '--'}–${s.BG_Picco_Durante || '--'}</div>
-      </div>`).join('') || '<div class="item-sub">Nessuna sessione nella finestra.</div>';
-  }
-
-  /* ---------------- TAB 4: CORRELAZIONI ---------------- */
-  function renderCorrelazioni() {
-    const days = Number(currentRange);
-    const cutoff = Date.now() - days * 86400000;
-    const sport = (state.db?.sport || []).filter(s => parseTs(s.Data_Ora) >= cutoff);
-    const pasti = (state.db?.pasti || []).filter(p => parseTs(p.Data_Ora) >= cutoff);
-
-    const profiles = ['Forza', 'Aerobico_Z1_Z2', 'Misto_Dislivello_Z3_Z5'];
-    document.getElementById('sportCorrList').innerHTML = profiles.map(prof => {
-      const rows = sport.filter(s => (s.Profilo_Fisiologico || '').toLowerCase() === prof.toLowerCase());
-      const clean = rows.filter(r => r.Uscita_Pulita === 'SI');
-      const dirty = rows.filter(r => r.Uscita_Pulita !== 'SI');
-      const avgIobClean = clean.length ? (clean.reduce((a, r) => a + (num(r.IOB_Pre) || 0), 0) / clean.length).toFixed(1) : '--';
-      const avgChoClean = clean.length ? Math.round(clean.reduce((a, r) => a + (num(r.CHO_h) || 0), 0) / clean.length) : '--';
-      let cause = '';
-      if (dirty.length) {
-        const highIob = dirty.filter(r => num(r.IOB_Pre) > 1.5).length;
-        const low6h = dirty.filter(r => num(r.BG_Min_6h) < 70).length;
-        cause = highIob ? `Causa probabile: IOB pre-sport alto (${highIob}/${dirty.length})`
-              : low6h ? `Causa probabile: calo tardivo <70 nelle 6h (${low6h}/${dirty.length})`
-              : 'Picco >200 durante sessione';
-      }
-      return `
-        <div class="item">
-          <div class="item-top"><span>${prof}</span><span>${clean.length}/${rows.length} pulite</span></div>
-          <div class="item-sub">Range ok: IOB pre ~${avgIobClean}U · CHO/h ~${avgChoClean}g</div>
-          ${cause ? `<div class="cause">${cause}</div>` : ''}
-        </div>`;
-    }).join('');
-
-    const fasce = ['Colazione', 'Pranzo', 'Cena'];
-    document.getElementById('mealCorrList').innerHTML = fasce.map(f => {
-      const rows = pasti.filter(p => (p.Fascia || '').toLowerCase() === f.toLowerCase());
-      const clean = rows.filter(r => r.Esito === 'Pulito').length;
-      const avgPeak = rows.length ? Math.round(rows.reduce((a, r) => a + (num(r.BG_Picco) || 0), 0) / rows.length) : '--';
-      const avgCho = rows.length ? Math.round(rows.reduce((a, r) => a + (num(r.CHO_g) || 0), 0) / rows.length) : '--';
-      return `
-        <div class="item">
-          <div class="item-top"><span>${f}</span><span>${clean}/${rows.length} puliti</span></div>
-          <div class="item-sub">Picco medio ${avgPeak} mg/dL · CHO medi ${avgCho}g</div>
-        </div>`;
-    }).join('');
-
-    drawMealCurves(state.db?.analytics?.[currentRange]?.mealCurves || null);
-  }
-
-  function drawMealCurves(curves) {
-    const canvas = document.getElementById('mealCurveChart');
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width, h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-    if (!curves) {
-      ctx.fillStyle = '#555';
-      ctx.font = '12px monospace';
-      ctx.fillText('In attesa curve post-pasto da Apps Script', 14, h / 2);
-      return;
-    }
-    const minBg = 60, maxBg = 260;
-    const yMap = v => h - ((Math.min(maxBg, Math.max(minBg, v)) - minBg) / (maxBg - minBg)) * h;
-    const colors = { Colazione: '#ffab00', Pranzo: '#00e5ff', Cena: '#00e676' };
-
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.setLineDash([3, 3]);
-    [70, 140, 180].forEach(l => { ctx.beginPath(); ctx.moveTo(0, yMap(l)); ctx.lineTo(w, yMap(l)); ctx.stroke(); });
-    ctx.setLineDash([]);
-
-    Object.keys(colors).forEach(k => {
-      const pts = curves[k];
-      if (!pts || pts.length < 2) return;
-      ctx.strokeStyle = colors[k];
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      pts.forEach((v, i) => {
-        const x = (i / (pts.length - 1)) * (w - 16) + 8;
-        i === 0 ? ctx.moveTo(x, yMap(v)) : ctx.lineTo(x, yMap(v));
+    // Curve medie post-pasto 0->4h + statistiche avanzate pasti (Δ salita, minuto picco, rientro)
+    const mealCurves = {}, mealStats = {};
+    ['Colazione', 'Pranzo', 'Cena'].forEach(f => {
+      const steps = Array.from({ length: 17 }, () => []);
+      const rows = pastiRows.filter(r => r[2] === f && new Date(r[1]).getTime() >= cut);
+      const deltas = [], peakMins = [], returns = [];
+      rows.forEach(r => {
+        const t0 = new Date(r[1]).getTime();
+        const pre = Number(r[7]), pk = Number(r[8]), ret = Number(r[10]);
+        if (!isNaN(pre) && !isNaN(pk) && pk > 0) deltas.push(pk - pre);
+        if (!isNaN(ret) && ret > 0) returns.push(ret);
+        const postE = ent.filter(e => e.date >= t0 && e.date <= t0 + 4 * 3600000);
+        if (postE.length >= 4) {
+          let maxE = postE[0];
+          postE.forEach(e => { if (e.sgv > maxE.sgv) maxE = e; });
+          peakMins.push(Math.round((maxE.date - t0) / 60000));
+        }
+        for (let s = 0; s < 17; s++) {
+          const v = getClosestBg_(ent, t0 + s * 15 * 60000, 10);
+          if (v) steps[s].push(v);
+        }
       });
-      ctx.stroke();
+      if (steps[0].length >= 2) mealCurves[f] = steps.map(arr => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null);
+      mealStats[f] = {
+        n: rows.length,
+        clean: rows.filter(r => r[12] === 'Pulito').length,
+        avgCho: rows.length ? Math.round(rows.reduce((a, r) => a + Number(r[4] || 0), 0) / rows.length) : null,
+        avgPeak: rows.length ? Math.round(rows.reduce((a, r) => a + Number(r[8] || 0), 0) / rows.length) : null,
+        avgDelta: deltas.length ? Math.round(deltas.reduce((a, b) => a + b, 0) / deltas.length) : null,
+        avgPeakMin: peakMins.length ? Math.round(peakMins.reduce((a, b) => a + b, 0) / peakMins.length) : null,
+        avgRet: returns.length ? Math.round(returns.reduce((a, b) => a + b, 0) / returns.length) : null
+      };
     });
-    ctx.lineWidth = 1;
-  }
 
-  refreshAll();
-  setInterval(loadNightscout, 60000);
-</script>
-</body>
-</html>
+    out[String(days)] = {
+      actualDays: dailyBars.length,
+      tir, titr, tbr, cv, gri, gmi, ipoTotali, overtreatment, reboundPct, choRise20g,
+      dailyBars, slots, mealCurves, mealStats,
+      score, delta4w: days === 14 ? latestCheck?.delta4w : null, focus
+    };
+  });
+  return out;
+}

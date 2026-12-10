@@ -419,18 +419,11 @@
     </div>
 
     <div class="card">
-      <div class="label"><span>GESTIONE IPO &amp; CORREZIONI</span></div>
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div class="kpi-name">Rimbalzi &gt;200</div>
-          <div id="mRebound" class="kpi-val">--%</div>
-          <div id="mReboundExp" class="kpi-exp">Target &lt;15% · esclusi pasti reali</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-name">Effetto 20g CHO</div>
-          <div id="mCho20" class="kpi-val">N/D</div>
-          <div id="mCho20Exp" class="kpi-exp">Atteso +60/+80 · correzioni pulite</div>
-        </div>
+      <div class="label"><span>RIMBALZI POST-IPO</span></div>
+      <div class="kpi">
+        <div class="kpi-name">Rimbalzi &gt;200</div>
+        <div id="mRebound" class="kpi-val">--%</div>
+        <div id="mReboundExp" class="kpi-exp">Target &lt;15% · esclusi pasti reali</div>
       </div>
     </div>
 
@@ -542,12 +535,13 @@
     </div>
 
     <div class="card span-2">
-      <div class="label"><span>CURVA MEDIA POST-PASTO (0 → +4H)</span><span>COLAZIONE · PRANZO · CENA</span></div>
+      <div class="label"><span>CURVA MEDIA POST-PASTO (0 → +4H)</span><span>COLAZIONE · PRANZO · CENA · SPUNTINO</span></div>
       <canvas id="mealCurveChart" style="height:175px"></canvas>
       <div class="legend">
         <span><i class="dot" style="background:var(--amber)"></i>Colazione</span>
         <span><i class="dot" style="background:var(--cyan)"></i>Pranzo</span>
         <span><i class="dot" style="background:var(--green)"></i>Cena</span>
+        <span><i class="dot" style="background:var(--purple)"></i>Spuntino</span>
       </div>
     </div>
 
@@ -567,7 +561,7 @@
 <script>
   const NS_URL = 'https://34.30.169.26.sslip.io';
   const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxmbF5gsfh2SMA7RR8OEIwF68zLtNTeEX9hCkMcVv-qIVhe-mv0zeBq5DD5fyuJpYkPwQ/exec';
-  const CACHE_KEY = 'glucoai_db_cache_v3';
+  const CACHE_KEY = 'glucoai_db_cache_v4';
 
   let currentRange = '14';
   let currentTab = 'live';
@@ -583,6 +577,8 @@
     Aerobico_Z1_Z2: 'Aerobico Z1–Z2',
     Misto_Dislivello_Z3_Z5: 'Misto / Dislivello Z3–Z5'
   };
+
+  const FASCE_LIST = ['Colazione', 'Pranzo', 'Cena', 'Spuntino'];
 
   function toggleCfg() {
     const box = document.getElementById('cfgBox');
@@ -679,10 +675,14 @@
     try {
       const res = await fetch(gasUrl);
       const db = await res.json();
-      state.db = db;
-      localStorage.setItem(CACHE_KEY, JSON.stringify(db));
-      document.getElementById('syncMeta').textContent = 'Sync ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-      renderActiveTab();
+      if (db && !db.error) {
+        state.db = db;
+        localStorage.setItem(CACHE_KEY, JSON.stringify(db));
+        document.getElementById('syncMeta').textContent = 'Sync ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        renderActiveTab();
+      } else {
+        document.getElementById('syncMeta').textContent = 'Errore script';
+      }
     } catch (e) {
       document.getElementById('syncMeta').textContent = 'Offline (cache)';
     }
@@ -778,11 +778,9 @@
     const spanT = Math.max(1, maxT - minT);
     const xMap = t => padL + ((t - minT) / spanT) * plotW;
 
-    // Fascia target 70-180
     ctx.fillStyle = 'rgba(0, 230, 118, 0.06)';
     ctx.fillRect(padL, yMap(180), plotW, yMap(70) - yMap(180));
 
-    // Linee e tacche Y
     ctx.font = '10px ui-monospace, monospace';
     ctx.fillStyle = '#5a5a5a';
     ctx.strokeStyle = 'rgba(255,255,255,0.1)';
@@ -794,7 +792,6 @@
     });
     ctx.setLineDash([]);
 
-    // Orari asse X (4 tacche)
     for (let i = 0; i <= 4; i++) {
       const t = minT + (spanT * i) / 4;
       const x = xMap(t);
@@ -802,7 +799,6 @@
       ctx.fillText(lbl, i === 4 ? x - 28 : Math.max(padL, x - 14), h - 4);
     }
 
-    // Bande Sport
     (state.db?.sport || []).forEach(s => {
       const t0 = parseTs(s.Data_Ora);
       const dur = (num(s.Durata_min) || 45) * 60000;
@@ -813,7 +809,6 @@
       }
     });
 
-    // Marcatori Pasti
     (state.db?.pasti || []).forEach(p => {
       const t = parseTs(p.Data_Ora);
       if (t >= minT && t <= maxT) {
@@ -825,7 +820,6 @@
       }
     });
 
-    // Punti CGM
     entries.forEach(e => {
       ctx.fillStyle = e.sgv < 70 ? '#ff3d00' : (e.sgv > 180 ? '#ffab00' : '#00e676');
       ctx.beginPath();
@@ -928,7 +922,6 @@
     setKpi('mGri', gri != null ? gri : 'N/D', gri != null ? (gri < 20 ? 'var(--green)' : (gri <= 40 ? 'var(--amber)' : 'var(--red)')) : 'var(--muted)');
     setKpi('mGmi', gmi != null ? `${gmi}%` : 'N/D', 'var(--text)');
 
-    // Rimbalzi >200
     const ipoTot = a?.ipoTotali ?? num(c?.Ipo_Totali);
     const overt = a?.overtreatment ?? num(c?.Overtreatment_Count);
     const reb = a?.reboundPct ?? (ipoTot > 0 ? Math.round((overt / ipoTot) * 100) : null);
@@ -937,17 +930,6 @@
       ? `${overt}/${ipoTot} ipo >200 · target <15%`
       : 'Target <15% · esclusi pasti reali';
 
-    // Effetto 20g CHO
-    const c20 = a?.choRise20g;
-    if (c20 && c20.val != null) {
-      setKpi('mCho20', `+${c20.val}`, 'var(--cyan)');
-      document.getElementById('mCho20Exp').textContent = `mg/dL per 20g (n=${c20.n}) · atteso +60/+80`;
-    } else {
-      setKpi('mCho20', 'N/D', 'var(--muted)');
-      document.getElementById('mCho20Exp').textContent = 'Atteso +60/+80 · inserisci CHO ipo';
-    }
-
-    // 4 Fasce Orarie
     const slotsBox = document.getElementById('slotsBox');
     const slots = a?.slots || [];
     if (slots.length) {
@@ -964,7 +946,7 @@
           </div>
         </div>`).join('');
     } else {
-      slotsBox.innerHTML = '<div class="item-sub">Aggiorna Code.gs ed esegui syncGlucoAI.</div>';
+      slotsBox.innerHTML = '<div class="item-sub">Esegui syncGlucoAI su Apps Script.</div>';
     }
 
     document.getElementById('dailyBarsMeta').textContent = a?.dailyBars?.length ? `${a.dailyBars.length} giorni` : '--';
@@ -983,7 +965,7 @@
     const { ctx, w, h } = c;
     if (!bars.length) {
       ctx.fillStyle = '#555'; ctx.font = '11px monospace';
-      ctx.fillText('Esegui syncGlucoAI dopo aggiornamento Code.gs', 12, h / 2);
+      ctx.fillText('Esegui syncGlucoAI per caricare il grafico giornaliero', 12, h / 2);
       return;
     }
 
@@ -992,7 +974,6 @@
     const gap = bars.length > 18 ? 2 : 4;
     const barW = Math.max(4, (plotW - gap * (bars.length - 1)) / bars.length);
 
-    // Linea target 70%
     const y70 = padT + plotH * 0.3;
     ctx.strokeStyle = 'rgba(255,255,255,0.16)';
     ctx.setLineDash([3, 3]);
@@ -1031,7 +1012,6 @@
     document.getElementById('sportPeriod').textContent = `${currentRange}G`;
     document.getElementById('volPeriod').textContent = `${currentRange}G`;
 
-    // TSB con stato e colore
     const tsb = iv.tsb;
     const tsbPill = document.getElementById('tsbPill');
     if (tsb != null) {
@@ -1046,7 +1026,6 @@
       tsbPill.textContent = '--';
     }
 
-    // ACWR con soglie
     const acwr = iv.acwr;
     const acwrPill = document.getElementById('acwrPill');
     if (acwr != null) {
@@ -1074,36 +1053,31 @@
     document.getElementById('sHours').textContent = `${(totMin / 60).toFixed(1)}h`;
     document.getElementById('sElev').textContent = `${Math.round(totElev)}m`;
 
-    // Grafico Carico Giornaliero
-    const loadSeries = (iv.dailyLoad || []).slice(-days);
-    drawLoadChart(loadSeries);
+    drawLoadChart((iv.dailyLoad || []).slice(-days));
 
-    // FC Riposo nel tempo
     const rhrSeries = (iv.rhrSeries || []).slice(-days);
     const rhrCard = document.getElementById('rhrCard');
     if (rhrSeries.length) {
       rhrCard.style.display = 'block';
       const deltaRhr = (iv.rhr != null && iv.rhrAvg30 != null) ? Math.round((iv.rhr - iv.rhrAvg30) * 10) / 10 : null;
       document.getElementById('rhrMeta').textContent = `${iv.rhr} bpm · Ø30g ${iv.rhrAvg30}${deltaRhr != null ? ` (${deltaRhr >= 0 ? '+' : ''}${deltaRhr})` : ''}`;
-      drawTrendChart('rhrChart', rhrSeries, iv.rhrAvg30, '#ffab00', 'bpm');
+      drawTrendChart('rhrChart', rhrSeries, iv.rhrAvg30, '#ffab00');
     } else {
       rhrCard.style.display = 'block';
       document.getElementById('rhrMeta').textContent = 'Nessun dato Wellness';
-      drawTrendChart('rhrChart', [], null, '#ffab00', 'bpm');
+      drawTrendChart('rhrChart', [], null, '#ffab00');
     }
 
-    // HRV nel tempo (solo se presente)
     const hrvSeries = (iv.hrvSeries || []).slice(-days);
     const hrvCard = document.getElementById('hrvCard');
     if (hrvSeries.length) {
       hrvCard.style.display = 'block';
       document.getElementById('hrvMeta').textContent = `${iv.hrv} ms · Ø30g ${iv.hrvAvg30}`;
-      drawTrendChart('hrvChart', hrvSeries, iv.hrvAvg30, '#00e676', 'ms');
+      drawTrendChart('hrvChart', hrvSeries, iv.hrvAvg30, '#00e676');
     } else {
       hrvCard.style.display = 'none';
     }
 
-    // Zone FC
     const zBox = document.getElementById('zonesBox');
     const zones = iv.zones?.[currentRange];
     if (zones && zones.length) {
@@ -1118,7 +1092,6 @@
       zBox.innerHTML = '<div class="item-sub">Nessun dato zone FC nella finestra.</div>';
     }
 
-    // Ultime 4 sessioni
     const list = document.getElementById('sportList');
     list.innerHTML = sessions.slice(-4).reverse().map(s => {
       const prof = PROFILE_LABELS[s.Profilo_Fisiologico] || s.Profilo_Fisiologico || s.Disciplina;
@@ -1198,7 +1171,6 @@
     ctx.fillText(String(maxV), 2, padT + 6);
     ctx.fillText(String(minV), 2, padT + plotH);
 
-    // Media personale 30g
     if (baseline != null) {
       const yb = yMap(baseline);
       ctx.strokeStyle = 'rgba(255,255,255,0.28)';
@@ -1207,7 +1179,6 @@
       ctx.setLineDash([]);
     }
 
-    // Curva
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1218,7 +1189,6 @@
     ctx.stroke();
     ctx.lineWidth = 1;
 
-    // Punti + date estremi
     series.forEach((p, i) => {
       ctx.fillStyle = color;
       ctx.beginPath(); ctx.arc(xMap(i), yMap(p.v), 2.5, 0, Math.PI * 2); ctx.fill();
@@ -1243,7 +1213,6 @@
       return dec ? m.toFixed(dec) : Math.round(m);
     };
 
-    // 3 profili sport (nomi puliti, medie sempre visibili anche su 0 pulite)
     const profiles = ['Forza', 'Aerobico_Z1_Z2', 'Misto_Dislivello_Z3_Z5'];
     document.getElementById('sportCorrList').innerHTML = profiles.map(prof => {
       const label = PROFILE_LABELS[prof] || prof;
@@ -1279,11 +1248,9 @@
         </div>`;
     }).join('');
 
-    // Pasti per fascia con Δ salita, minuto picco, rientro <140 e micro-diagnosi
-    const fasce = ['Colazione', 'Pranzo', 'Cena'];
-    document.getElementById('mealCorrList').innerHTML = fasce.map(f => {
+    document.getElementById('mealCorrList').innerHTML = FASCE_LIST.map(f => {
       const ms = a?.mealStats?.[f];
-      const rows = pasti.filter(p => (p.Fascia || '').toLowerCase() === f.toLowerCase());
+      const rows = pasti.filter(p => String(p.Fascia || '').trim().toLowerCase() === f.toLowerCase());
       const n = ms ? ms.n : rows.length;
       if (!n) {
         return `<div class="item empty"><div class="item-top"><span>${f}</span><span>0 pasti</span></div></div>`;
@@ -1331,7 +1298,6 @@
     const yMap = v => padT + plotH - ((Math.min(maxBg, Math.max(minBg, v)) - minBg) / (maxBg - minBg)) * plotH;
     const xMap = i => padL + (i / 16) * plotW;
 
-    // Griglia Y + etichette
     ctx.font = '10px ui-monospace, monospace';
     ctx.fillStyle = '#5a5a5a';
     ctx.strokeStyle = 'rgba(255,255,255,0.12)';
@@ -1343,13 +1309,12 @@
     });
     ctx.setLineDash([]);
 
-    // Asse X: 0h, 1h, 2h, 3h, 4h
     [0, 4, 8, 12, 16].forEach((step, idx) => {
       const x = xMap(step);
       ctx.fillText(`${idx}h`, idx === 4 ? x - 14 : x - 5, h - 4);
     });
 
-    const colors = { Colazione: '#ffab00', Pranzo: '#00e5ff', Cena: '#00e676' };
+    const colors = { Colazione: '#ffab00', Pranzo: '#00e5ff', Cena: '#00e676', Spuntino: '#b388ff' };
     Object.keys(colors).forEach(k => {
       const pts = curves[k];
       if (!pts || pts.length < 2) return;

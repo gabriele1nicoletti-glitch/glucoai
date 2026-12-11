@@ -6,12 +6,12 @@
   <title>GlucoAI // 360°</title>
   <style>
     :root {
-      --bg: #080b0f;
-      --panel: #0e141c;
-      --panel-2: #131b26;
+      --bg: #070a0e;
+      --panel: #0d131b;
+      --panel-2: #121a25;
       --border: #1e2a3a;
       --text: #e6edf5;
-      --muted: #8a99ad;
+      --muted: #8898ac;
       --green: #16c784;
       --amber: #f59e0b;
       --red: #ef4444;
@@ -30,7 +30,7 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(8, 11, 15, 0.92);
+      background: rgba(7, 10, 14, 0.94);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
@@ -40,8 +40,8 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .brand { font-weight: 700; letter-spacing: 0.08em; font-size: 14px; }
-    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand { font-weight: 800; letter-spacing: 0.08em; font-size: 14px; }
+    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     button, .pill {
       background: var(--panel-2);
       color: var(--text);
@@ -53,15 +53,13 @@
     }
     button.active { background: var(--blue); color: #051018; border-color: var(--blue); font-weight: 700; }
     .pill { cursor: default; font-size: 11px; color: var(--muted); }
-    .pill.ok { color: var(--green); border-color: rgba(22, 199, 132, 0.4); }
-    .pill.warn { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); }
-    .container { max-width: 1120px; margin: 16px auto; padding: 0 16px; }
+    .container { max-width: 1120px; margin: 14px auto; padding: 0 14px; }
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 16px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .card-title {
       font-size: 11px;
@@ -80,6 +78,15 @@
     .kpi .l { font-size: 11px; color: var(--muted); }
     .kpi .v { font-size: 20px; font-weight: 700; margin-top: 2px; }
     .kpi .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .live-hero { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+    .live-val { font-size: 48px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+    .c-green { color: var(--green); }
+    .c-amber { color: var(--amber); }
+    .c-red { color: var(--red); }
+    .chart-wrap { width: 100%; overflow: hidden; }
+    .chart-wrap svg { width: 100%; height: 220px; display: block; }
+    .legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
     .badge {
       display: inline-block;
       padding: 2px 8px;
@@ -89,12 +96,10 @@
       border: 1px solid var(--border);
       background: var(--panel-2);
     }
-    .b-alta { color: var(--green); border-color: rgba(22,199,132,0.45); }
+    .b-alta, .b-tiera { color: var(--green); border-color: rgba(22,199,132,0.45); }
     .b-media { color: var(--blue); border-color: rgba(56,189,248,0.45); }
-    .b-bassa { color: var(--amber); border-color: rgba(245,158,11,0.45); }
+    .b-bassa, .b-tierb { color: var(--amber); border-color: rgba(245,158,11,0.45); }
     .b-insuff, .b-nocgm { color: var(--muted); }
-    .b-tierb { color: var(--amber); border-color: rgba(245,158,11,0.45); }
-    .b-tiera { color: var(--green); border-color: rgba(22,199,132,0.45); }
     .row-item {
       border-top: 1px solid var(--border);
       padding: 10px 0;
@@ -105,11 +110,11 @@
     }
     .row-item:first-child { border-top: none; padding-top: 0; }
     .meta { font-size: 12px; color: var(--muted); }
-    .err { color: var(--red); font-size: 12px; white-space: pre-wrap; }
+    .err { color: var(--red); font-size: 12px; white-space: pre-wrap; margin-bottom: 10px; }
     .bottom-nav {
       position: fixed;
       bottom: 0; left: 0; right: 0;
-      background: rgba(8, 11, 15, 0.96);
+      background: rgba(7, 10, 14, 0.96);
       border-top: 1px solid var(--border);
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -123,8 +128,8 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
@@ -157,7 +162,7 @@
 
   <div class="container">
     <div id="cfgBox" class="settings-box hidden">
-      <input id="apiUrlInput" type="text" placeholder="URL WebApp Google Apps Script (/exec)" />
+      <input id="apiUrlInput" type="text" placeholder="URL WebApp Apps Script (/exec)" />
       <button id="saveApiUrlBtn" class="active">Salva</button>
     </div>
     <div id="errBox" class="err"></div>
@@ -165,16 +170,36 @@
     <!-- TAB LIVE -->
     <section id="tab-live">
       <div class="card">
-        <div class="card-title"><span>CGM LIVE (NIGHTSCOUT)</span><span id="liveTs">--:--</span></div>
+        <div class="card-title"><span>CGM LIVE (NIGHTSCOUT · XDRIP)</span><span id="liveTs">--:--</span></div>
+        <div class="live-hero">
+          <div id="liveBg" class="live-val c-green">--</div>
+          <div style="text-align:right">
+            <div id="liveDelta" class="meta">Delta --</div>
+            <div id="liveBasalRef" class="meta">Basale media 30G: -- U/h</div>
+          </div>
+        </div>
         <div class="grid-4">
-          <div class="kpi"><div class="l">GLICEMIA</div><div id="liveBg" class="v">--</div><div id="liveDelta" class="s">Delta --</div></div>
           <div class="kpi"><div class="l">TIR 24H</div><div id="liveTir24" class="v">--%</div><div class="s">Target 70–180</div></div>
           <div class="kpi"><div class="l">SCORE 14G</div><div id="liveScore" class="v">--/100</div><div id="liveFocus" class="s">--</div></div>
-          <div class="kpi"><div class="l">CAMAPS BASALE MED</div><div id="liveBasalRef" class="v">--</div><div class="s">U/h (30G)</div></div>
+          <div class="kpi"><div class="l">CTL / TSB</div><div id="liveCtl" class="v">--</div><div class="s">Intervals.icu</div></div>
+          <div class="kpi"><div class="l">HRV / RHR</div><div id="liveHrv" class="v">--</div><div class="s">Recovery</div></div>
         </div>
       </div>
+
       <div class="card">
-        <div class="card-title"><span>EVENTI RECENTI (PASTI & SPORT)</span></div>
+        <div class="card-title"><span>CURVA 24H · LINEA UNICA (XDRIP)</span><span id="chartMeta">-- punti</span></div>
+        <div id="chart24h" class="chart-wrap"></div>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--green)"></span>70–180</span>
+          <span><span class="dot" style="background:var(--amber)"></span>&gt;180</span>
+          <span><span class="dot" style="background:var(--red)"></span>&lt;70</span>
+          <span><span class="dot" style="background:var(--blue)"></span>Pasto</span>
+          <span><span class="dot" style="background:var(--purple)"></span>Sport</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>EVENTI RECENTI (PASTI &amp; SPORT)</span></div>
         <div id="liveEvents"></div>
       </div>
     </section>
@@ -227,7 +252,7 @@
         <div id="correlProfiles" class="grid-3"></div>
       </div>
       <div class="card">
-        <div class="card-title"><span>PASTI ↔ GLICEMIA PER FASCIA (MEDIANA)</span></div>
+        <div class="card-title"><span>PASTI ↔ GLICEMIA PER FASCIA (MEDIANA · SOLO CON CGM)</span></div>
         <div id="correlMeals" class="grid-4"></div>
       </div>
     </section>
@@ -241,13 +266,30 @@
   </nav>
 
   <script>
-    const DEFAULT_API_URL = localStorage.getItem('glucoai_webapp_url') || '';
-    let state = { period: '14', tab: 'live', data: null };
+    const NS_URL = 'https://34.30.169.26.sslip.io';
+    const HARDCODED_API_URL = 'https://script.google.com/macros/s/AKfycbxmbF5gsfh2SMA7RR8OElwF68zLtNTeEX9hCkMcVv-qIVhe-mv0zeBq5DD5fyuJpYkPwQ/exec';
+    const ARROWS = {
+      DoubleUp: '⇈', SingleUp: '↑', FortyFiveUp: '↗',
+      Flat: '→', FortyFiveDown: '↘', SingleDown: '↓', DoubleDown: '⇊'
+    };
+    let state = { period: '14', tab: 'live', data: null, live: null };
 
     const $ = id => document.getElementById(id);
 
     function esc(v) {
       return String(v ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function bgColor(v) {
+      if (v < 70) return 'var(--red)';
+      if (v > 180) return 'var(--amber)';
+      return 'var(--green)';
+    }
+
+    function bgClass(v) {
+      if (v < 70) return 'c-red';
+      if (v > 180) return 'c-amber';
+      return 'c-green';
     }
 
     function relBadgeClass(aff) {
@@ -265,7 +307,94 @@
       return (n > 0 ? '+' : '') + n + ' mg/dL';
     }
 
+    function parseSheetDate(str) {
+      if (!str) return null;
+      const m = String(str).match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+      if (!m) return null;
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5])).getTime();
+    }
+
+    function renderChart24h(series, pastiRows, sportRows) {
+      const box = $('chart24h');
+      if (!Array.isArray(series) || series.length < 2) {
+        $('chartMeta').textContent = 'Nessun dato 24h';
+        box.innerHTML = '<div class="meta">Nessun punto 24h disponibile.</div>';
+        return;
+      }
+
+      const pts = series.slice().sort((a, b) => a.t - b.t);
+      const tMax = pts[pts.length - 1].t;
+      const tMin = tMax - 24 * 3600000;
+      const inRange = pts.filter(p => p.v >= 70 && p.v <= 180).length;
+      const tir24 = Math.round((inRange / pts.length) * 100);
+      $('liveTir24').textContent = tir24 + '%';
+      $('chartMeta').textContent = `${pts.length} punti · 24h`;
+
+      const W = 760, H = 220, padL = 34, padR = 12, padT = 14, padB = 26;
+      const maxV = Math.max(260, Math.min(350, Math.max(...pts.map(p => p.v)) + 15));
+      const minV = 40;
+      const x = t => padL + ((t - tMin) / (tMax - tMin)) * (W - padL - padR);
+      const y = v => padT + (1 - (Math.max(minV, Math.min(maxV, v)) - minV) / (maxV - minV)) * (H - padT - padB);
+
+      let paths = '';
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        if (b.t - a.t > 20 * 60000) continue;
+        paths += `<line x1="${x(a.t).toFixed(1)}" y1="${y(a.v).toFixed(1)}" x2="${x(b.t).toFixed(1)}" y2="${y(b.v).toFixed(1)}" stroke="${bgColor(b.v)}" stroke-width="2.4" stroke-linecap="round" />`;
+      }
+
+      let markers = '';
+      (pastiRows || []).forEach(r => {
+        const tm = parseSheetDate(r.Data_Ora);
+        if (tm && tm >= tMin && tm <= tMax) {
+          markers += `<circle cx="${x(tm).toFixed(1)}" cy="${H - padB - 6}" r="4" fill="var(--blue)" />`;
+        }
+      });
+      (sportRows || []).forEach(r => {
+        const tm = parseSheetDate(r.Data_Ora);
+        if (tm && tm >= tMin && tm <= tMax) {
+          markers += `<circle cx="${x(tm).toFixed(1)}" cy="${H - padB - 14}" r="4" fill="var(--purple)" />`;
+        }
+      });
+
+      let ticks = '';
+      for (let h = 0; h <= 24; h += 4) {
+        const t = tMin + h * 3600000;
+        const dt = new Date(t);
+        const lbl = String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+        ticks += `<text x="${x(t).toFixed(1)}" y="${H - 6}" fill="#8898ac" font-size="10" text-anchor="middle">${lbl}</text>`;
+      }
+
+      const y70 = y(70).toFixed(1), y180 = y(180).toFixed(1), y240 = y(240).toFixed(1);
+      box.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+          <rect x="${padL}" y="${y180}" width="${W - padL - padR}" height="${(y(70) - y(180)).toFixed(1)}" fill="rgba(22,199,132,0.08)" />
+          <line x1="${padL}" y1="${y70}" x2="${W - padR}" y2="${y70}" stroke="rgba(239,68,68,0.35)" stroke-dasharray="3 3" />
+          <line x1="${padL}" y1="${y180}" x2="${W - padR}" y2="${y180}" stroke="rgba(245,158,11,0.35)" stroke-dasharray="3 3" />
+          <text x="4" y="${y70}" fill="#8898ac" font-size="10" dominant-baseline="middle">70</text>
+          <text x="4" y="${y180}" fill="#8898ac" font-size="10" dominant-baseline="middle">180</text>
+          <text x="4" y="${y240}" fill="#8898ac" font-size="10" dominant-baseline="middle">240</text>
+          ${paths}
+          ${markers}
+          ${ticks}
+        </svg>
+      `;
+    }
+
+    function renderLiveBox() {
+      const lv = state.live;
+      if (!lv) return;
+      const el = $('liveBg');
+      el.className = 'live-val ' + bgClass(lv.sgv);
+      el.textContent = `${lv.sgv} ${ARROWS[lv.direction] || ''}`.trim();
+      const dStr = lv.delta != null ? ((lv.delta > 0 ? '+' : '') + Math.round(lv.delta) + ' mg/dL') : '--';
+      $('liveDelta').textContent = `Delta ${dStr}`;
+      const dt = new Date(lv.date);
+      $('liveTs').textContent = String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+    }
+
     function renderAll() {
+      renderLiveBox();
       const d = state.data;
       if (!d) return;
 
@@ -276,25 +405,29 @@
       const p = state.period;
       const an = (d.analytics && (d.analytics[p] || d.analytics['14'] || d.analytics['30'])) || {};
       const iv = d.intervals || {};
-      const sportRows = Array.isArray(d.sport) ? d.sport : [];
-      const pastiRows = Array.isArray(d.pasti) ? d.pasti : [];
+      const sportRows = (Array.isArray(d.sport) ? d.sport : []).slice().sort((a, b) => String(b.Data_Ora || '').localeCompare(String(a.Data_Ora || '')));
+      const pastiRows = (Array.isArray(d.pasti) ? d.pasti : []).slice().sort((a, b) => String(b.Data_Ora || '').localeCompare(String(a.Data_Ora || '')));
 
-      // LIVE
-      const lastPasti = pastiRows[pastiRows.length - 1];
-      const approxBg = lastPasti && lastPasti.BG_Picco ? lastPasti.BG_Picco : '--';
-      $('liveBg').textContent = approxBg;
-      $('liveDelta').textContent = 'Pasti ' + pastiRows.length + ' · Sport ' + sportRows.length;
-      $('liveTir24').textContent = (an.tir ?? '--') + (an.tir != null ? '%' : '');
+      if (!state.live && Array.isArray(d.cgm24h) && d.cgm24h.length) {
+        const last = d.cgm24h[d.cgm24h.length - 1];
+        const prev = d.cgm24h.length > 1 ? d.cgm24h[d.cgm24h.length - 2] : null;
+        state.live = { sgv: last.v, date: last.t, delta: prev ? last.v - prev.v : null, direction: '' };
+        renderLiveBox();
+      }
+
+      $('liveBasalRef').textContent = `Basale media 30G: ${an.basalRef ?? '--'} U/h`;
       $('liveScore').textContent = (an.score ?? '--') + '/100';
       $('liveFocus').textContent = an.focus || '--';
-      $('liveBasalRef').textContent = (iv.ctl != null ? iv.ctl : '--');
-      $('liveTs').textContent = d.updatedAt ? String(d.updatedAt).slice(11, 19) : '--:--';
+      $('liveCtl').textContent = `${iv.ctl ?? '--'} / ${iv.tsb ?? '--'}`;
+      $('liveHrv').textContent = `${iv.hrv ?? '--'} / ${iv.rhr ?? '--'}`;
+
+      renderChart24h(d.cgm24h, pastiRows, sportRows);
 
       const combined = []
-        .concat(sportRows.slice(-6).map(r => ({ ts: String(r.Data_Ora || ''), txt: `${r.Profilo_Fisiologico || r.Disciplina} (${r.Durata_min || '?'}m) · Tier: ${r.Tier_Dato || '?'} · Δ ${fmtDelta(r.Delta_Durante)} · Ins: ${r.Insulina_Durante_U ?? '--'}U` })))
-        .concat(pastiRows.slice(-6).map(r => ({ ts: String(r.Data_Ora || ''), txt: `${r.Fascia || 'Pasto'} (${r.CHO_g || 0}g CHO, bolo ${r.Bolo_U || 0}U) · Esito: ${r.Esito || '--'}` })))
-        .sort((a, b) => a.ts.localeCompare(b.ts))
-        .slice(-8);
+        .concat(sportRows.slice(0, 6).map(r => ({ ts: String(r.Data_Ora || ''), txt: `⚡ ${r.Profilo_Fisiologico || r.Disciplina} (${r.Durata_min || '?'}m) · ${r.Tier_Dato || '?'} · Δ ${fmtDelta(r.Delta_Durante)} · Ins ${r.Insulina_Durante_U ?? '--'}U` })))
+        .concat(pastiRows.slice(0, 6).map(r => ({ ts: String(r.Data_Ora || ''), txt: `🍽 ${r.Fascia || 'Pasto'} (${r.CHO_g || 0}g CHO, bolo ${r.Bolo_U || 0}U) · ${r.Esito || '--'}` })))
+        .sort((a, b) => b.ts.localeCompare(a.ts))
+        .slice(0, 8);
 
       $('liveEvents').innerHTML = combined.length
         ? combined.map(x => `<div class="row-item"><div>${esc(x.txt)}</div><div class="meta">${esc(x.ts)}</div></div>`).join('')
@@ -331,7 +464,7 @@
       $('sRhr').textContent = iv.rhr ?? '--';
       $('sRhrAvg').textContent = `Media 30G ${iv.rhrAvg30 ?? '--'}`;
 
-      const recentSport = sportRows.slice().reverse().slice(0, 15);
+      const recentSport = sportRows.slice(0, 15);
       $('sportList').innerHTML = recentSport.length ? recentSport.map(r => {
         const tier = String(r.Tier_Dato || 'No_CGM');
         const tClass = tier === 'Tier_A' ? 'b-tiera' : (tier === 'Tier_B' ? 'b-tierb' : 'b-nocgm');
@@ -400,13 +533,26 @@
       }).join('');
     }
 
+    async function loadLiveNightscout() {
+      try {
+        const res = await fetch(`${NS_URL}/api/v1/entries/sgv.json?count=15`, { cache: 'no-store' });
+        const arr = await res.json();
+        const clean = (Array.isArray(arr) ? arr : []).filter(x => !/glooko|connect/i.test(String(x.device || '')));
+        if (clean.length) {
+          state.live = {
+            sgv: clean[0].sgv,
+            date: clean[0].date,
+            delta: clean[0].delta != null ? clean[0].delta : (clean[1] ? clean[0].sgv - clean[1].sgv : null),
+            direction: clean[0].direction || ''
+          };
+          renderLiveBox();
+        }
+      } catch (_) {}
+    }
+
     async function loadData() {
-      const url = ($('apiUrlInput').value || DEFAULT_API_URL).trim();
-      if (!url) {
-        $('cfgBox').classList.remove('hidden');
-        $('errBox').textContent = 'Inserisci l’URL WebApp (/exec) di Google Apps Script.';
-        return;
-      }
+      loadLiveNightscout();
+      const url = ($('apiUrlInput').value || localStorage.getItem('glucoai_webapp_url') || HARDCODED_API_URL).trim();
       $('errBox').textContent = '';
       try {
         const res = await fetch(url, { cache: 'no-store' });
@@ -447,8 +593,9 @@
       loadData();
     });
 
-    $('apiUrlInput').value = DEFAULT_API_URL;
+    $('apiUrlInput').value = localStorage.getItem('glucoai_webapp_url') || HARDCODED_API_URL;
     loadData();
+    setInterval(loadLiveNightscout, 60000);
   </script>
 </body>
 </html>

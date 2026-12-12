@@ -1,601 +1,599 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GlucoAI // 360°</title>
-  <style>
-    :root {
-      --bg: #070a0e;
-      --panel: #0d131b;
-      --panel-2: #121a25;
-      --border: #1e2a3a;
-      --text: #e6edf5;
-      --muted: #8898ac;
-      --green: #16c784;
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --blue: #38bdf8;
-      --purple: #a855f7;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      padding-bottom: 84px;
-    }
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(7, 10, 14, 0.94);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .brand { font-weight: 800; letter-spacing: 0.08em; font-size: 14px; }
-    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    button, .pill {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    button.active { background: var(--blue); color: #051018; border-color: var(--blue); font-weight: 700; }
-    .pill { cursor: default; font-size: 11px; color: var(--muted); }
-    .container { max-width: 1120px; margin: 14px auto; padding: 0 14px; }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 12px;
-    }
-    .card-title {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-    .kpi { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-    .kpi .l { font-size: 11px; color: var(--muted); }
-    .kpi .v { font-size: 20px; font-weight: 700; margin-top: 2px; }
-    .kpi .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .live-hero { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
-    .live-val { font-size: 48px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
-    .c-green { color: var(--green); }
-    .c-amber { color: var(--amber); }
-    .c-red { color: var(--red); }
-    .chart-wrap { width: 100%; overflow: hidden; }
-    .chart-wrap svg { width: 100%; height: 220px; display: block; }
-    .legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
-    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      background: var(--panel-2);
-    }
-    .b-alta, .b-tiera { color: var(--green); border-color: rgba(22,199,132,0.45); }
-    .b-media { color: var(--blue); border-color: rgba(56,189,248,0.45); }
-    .b-bassa, .b-tierb { color: var(--amber); border-color: rgba(245,158,11,0.45); }
-    .b-insuff, .b-nocgm { color: var(--muted); }
-    .row-item {
-      border-top: 1px solid var(--border);
-      padding: 10px 0;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 13px;
-    }
-    .row-item:first-child { border-top: none; padding-top: 0; }
-    .meta { font-size: 12px; color: var(--muted); }
-    .err { color: var(--red); font-size: 12px; white-space: pre-wrap; margin-bottom: 10px; }
-    .bottom-nav {
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      background: rgba(7, 10, 14, 0.96);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      padding: 8px;
-      gap: 6px;
-      z-index: 25;
-    }
-    .bottom-nav button { padding: 10px 6px; font-weight: 600; }
-    .hidden { display: none; }
-    .settings-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 12px;
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    input {
-      flex: 1;
-      min-width: 240px;
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 12px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GlucoAI // 360°</title>
+<style>
+  :root {
+    --bg: #070b12;
+    --card: #0e1522;
+    --card-2: #121b2b;
+    --border: #1e293b;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    font-size: 14px; line-height: 1.4;
+    padding-bottom: 78px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(7, 11, 18, 0.94); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .brand { font-weight: 800; letter-spacing: .6px; font-size: 14px; margin-right: auto; }
+  .pill-group { display: flex; gap: 4px; background: var(--card); padding: 3px; border-radius: 9px; border: 1px solid var(--border); }
+  .pill {
+    border: none; background: transparent; color: var(--muted); font-weight: 700; font-size: 12px;
+    padding: 5px 9px; border-radius: 6px; cursor: pointer;
+  }
+  .pill.active { background: var(--accent); color: #04121f; }
+  .chip-sync {
+    font-size: 11px; color: var(--muted); background: var(--card);
+    border: 1px solid var(--border); padding: 5px 8px; border-radius: 8px;
+  }
+  .icon-btn {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 14px;
+    display: grid; place-items: center;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .kpi {
+    background: var(--card-2); border: 1px solid var(--border);
+    border-radius: 11px; padding: 11px 12px;
+  }
+  .kpi .lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .kpi .val { font-size: 22px; font-weight: 800; margin-top: 3px; }
+  .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .live-hero { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .live-bg { font-size: 46px; font-weight: 900; letter-spacing: -1px; line-height: 1; }
+  .live-meta { text-align: right; font-size: 12px; color: var(--muted); }
+  .c-green { color: var(--green); }
+  .c-amber { color: var(--amber); }
+  .c-red { color: var(--red); }
+  .c-accent { color: var(--accent); }
+  .c-purple { color: var(--purple); }
+  .err-banner {
+    display: none; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #fca5a5; padding: 10px 12px; border-radius: 10px; font-size: 12px;
+  }
+  .settings-box { display: none; gap: 8px; flex-direction: column; }
+  .settings-box.open { display: flex; }
+  .url-row { display: flex; gap: 6px; }
+  input[type="url"], input[type="text"] {
+    flex: 1; min-width: 0; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  }
+  .btn-primary {
+    background: var(--accent); color: #04121f; border: none; border-radius: 8px;
+    padding: 8px 12px; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .btn-ghost {
+    background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-weight: 600; font-size: 12px; cursor: pointer;
+  }
+  .chart-wrap { width: 100%; overflow: hidden; margin-top: 6px; }
+  svg { width: 100%; height: auto; display: block; }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .item {
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .item-title { font-weight: 700; font-size: 13px; }
+  .item-sub { font-size: 12px; color: var(--muted); }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+    border: 1px solid transparent; white-space: nowrap;
+  }
+  .b-ok { background: rgba(34,197,94,.14); color: var(--green); border-color: rgba(34,197,94,.3); }
+  .b-warn { background: rgba(245,158,11,.14); color: var(--amber); border-color: rgba(245,158,11,.3); }
+  .b-bad { background: rgba(239,68,68,.14); color: var(--red); border-color: rgba(239,68,68,.3); }
+  .b-info { background: rgba(56,189,248,.14); color: var(--accent); border-color: rgba(56,189,248,.3); }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 12px; }
+  .bar-lbl { width: 86px; color: var(--muted); font-size: 11px; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; display: flex; }
+  .bar-b { background: var(--red); }
+  .bar-i { background: var(--green); }
+  .bar-a { background: var(--amber); }
+  .bar-stat { width: 72px; text-align: right; font-size: 11px; color: var(--muted); flex-shrink: 0; }
+  .tab-panel { display: none; flex-direction: column; gap: 12px; }
+  .tab-panel.active { display: flex; }
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+    background: rgba(7, 11, 18, 0.96); backdrop-filter: blur(8px);
+    border-top: 1px solid var(--border);
+    padding: 8px 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    max-width: 720px; margin: 0 auto;
+  }
+  .nav-btn {
+    border: 1px solid var(--border); background: var(--card); color: var(--muted);
+    font-weight: 800; font-size: 11px; letter-spacing: .5px; padding: 10px 4px;
+    border-radius: 10px; cursor: pointer;
+  }
+  .nav-btn.active { background: var(--accent); color: #04121f; border-color: var(--accent); }
+</style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="brand">GLUCOAI // 360°</div>
-    <div class="controls">
-      <button data-period="7" class="period-btn">7G</button>
-      <button data-period="14" class="period-btn active">14G</button>
-      <button data-period="30" class="period-btn">30G</button>
-      <span id="syncLabel" class="pill">Sync --:--</span>
-      <button id="refreshBtn" title="Aggiorna">↻</button>
-      <button id="cfgBtn" title="URL WebApp">⚙</button>
+
+<header>
+  <div class="brand">GLUCOAI // 360°</div>
+  <div class="pill-group">
+    <button class="pill" data-win="7">7G</button>
+    <button class="pill active" data-win="14">14G</button>
+    <button class="pill" data-win="30">30G</button>
+  </div>
+  <div class="chip-sync" id="syncBadge">Sync --:--</div>
+  <button class="icon-btn" id="btnRefresh" title="Aggiorna">↻</button>
+  <button class="icon-btn" id="btnSettings" title="Impostazioni">⚙</button>
+</header>
+
+<main>
+  <div class="card settings-box" id="settingsBox">
+    <div class="card-title"><span>URL WebApp Apps Script</span></div>
+    <div class="url-row">
+      <input id="urlInput" type="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+      <button class="btn-primary" id="btnSaveUrl">Salva</button>
+      <button class="btn-ghost" id="btnResetUrl">Reset</button>
     </div>
   </div>
 
-  <div class="container">
-    <div id="cfgBox" class="settings-box hidden">
-      <input id="apiUrlInput" type="text" placeholder="URL WebApp Apps Script (/exec)" />
-      <button id="saveApiUrlBtn" class="active">Salva</button>
+  <div class="err-banner" id="errBanner"></div>
+
+  <!-- TAB 1: LIVE -->
+  <section class="tab-panel active" id="tab-live">
+    <div class="card">
+      <div class="card-title">
+        <span>CGM LIVE (xDRIP)</span>
+        <span id="liveAge">--</span>
+      </div>
+      <div class="live-hero">
+        <div class="live-bg" id="liveBg">--</div>
+        <div class="live-meta">
+          <div id="liveDelta" style="font-size:16px;font-weight:700;color:var(--text)">--</div>
+          <div>Basale 30G: <strong id="liveBasal">--</strong> U/h</div>
+        </div>
+      </div>
+      <div class="chart-wrap" id="chart24h"></div>
     </div>
-    <div id="errBox" class="err"></div>
 
-    <!-- TAB LIVE -->
-    <section id="tab-live">
-      <div class="card">
-        <div class="card-title"><span>CGM LIVE (NIGHTSCOUT · XDRIP)</span><span id="liveTs">--:--</span></div>
-        <div class="live-hero">
-          <div id="liveBg" class="live-val c-green">--</div>
-          <div style="text-align:right">
-            <div id="liveDelta" class="meta">Delta --</div>
-            <div id="liveBasalRef" class="meta">Basale media 30G: -- U/h</div>
-          </div>
-        </div>
-        <div class="grid-4">
-          <div class="kpi"><div class="l">TIR 24H</div><div id="liveTir24" class="v">--%</div><div class="s">Target 70–180</div></div>
-          <div class="kpi"><div class="l">SCORE 14G</div><div id="liveScore" class="v">--/100</div><div id="liveFocus" class="s">--</div></div>
-          <div class="kpi"><div class="l">CTL / TSB</div><div id="liveCtl" class="v">--</div><div class="s">Intervals.icu</div></div>
-          <div class="kpi"><div class="l">HRV / RHR</div><div id="liveHrv" class="v">--</div><div class="s">Recovery</div></div>
-        </div>
-      </div>
+    <div class="card">
+      <div class="card-title"><span>ULTIMI EVENTI (24H)</span></div>
+      <div class="list" id="events24hList"><div class="item-sub">Caricamento...</div></div>
+    </div>
+  </section>
 
-      <div class="card">
-        <div class="card-title"><span>CURVA 24H · LINEA UNICA (XDRIP)</span><span id="chartMeta">-- punti</span></div>
-        <div id="chart24h" class="chart-wrap"></div>
-        <div class="legend">
-          <span><span class="dot" style="background:var(--green)"></span>70–180</span>
-          <span><span class="dot" style="background:var(--amber)"></span>&gt;180</span>
-          <span><span class="dot" style="background:var(--red)"></span>&lt;70</span>
-          <span><span class="dot" style="background:var(--blue)"></span>Pasto</span>
-          <span><span class="dot" style="background:var(--purple)"></span>Sport</span>
-        </div>
-      </div>
+  <!-- TAB 2: GLICEMIA -->
+  <section class="tab-panel" id="tab-glicemia">
+    <div class="card">
+      <div class="card-title"><span>METRICHE GLICEMICHE</span><span id="winDays">-- GG</span></div>
+      <div class="grid-2" id="kpiGrid"></div>
+    </div>
 
-      <div class="card">
-        <div class="card-title"><span>EVENTI RECENTI (PASTI &amp; SPORT)</span></div>
-        <div id="liveEvents"></div>
-      </div>
-    </section>
+    <div class="card">
+      <div class="card-title"><span>TOP ERRORI RICORRENTI (30G)</span></div>
+      <div class="list" id="topErrorsList"></div>
+    </div>
 
-    <!-- TAB GLICEMIA -->
-    <section id="tab-glicemia" class="hidden">
-      <div class="card">
-        <div class="card-title"><span>METRICHE GLICEMICHE</span><span id="glyDays">-- GG</span></div>
-        <div class="grid-4">
-          <div class="kpi"><div class="l">TIR (70–180)</div><div id="mTir" class="v">--%</div></div>
-          <div class="kpi"><div class="l">TITR (70–140)</div><div id="mTitr" class="v">--%</div></div>
-          <div class="kpi"><div class="l">TBR (&lt;70)</div><div id="mTbr" class="v">--%</div></div>
-          <div class="kpi"><div class="l">CV%</div><div id="mCv" class="v">--%</div></div>
-          <div class="kpi"><div class="l">GRI</div><div id="mGri" class="v">--</div></div>
-          <div class="kpi"><div class="l">GMI</div><div id="mGmi" class="v">--%</div></div>
-          <div class="kpi"><div class="l">IPO REALI</div><div id="mHypos" class="v">--</div><div id="mRebound" class="s">Rimbalzi --%</div></div>
-          <div class="kpi"><div class="l">SCORE</div><div id="mScore" class="v">--/100</div><div id="mDelta4w" class="s">--</div></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-title"><span>FASCE ORARIE</span></div>
-        <div id="slotsBox" class="grid-4"></div>
-      </div>
-    </section>
+    <div class="card">
+      <div class="card-title"><span>FASCE ORARIE</span></div>
+      <div id="slotsBox"></div>
+    </div>
 
-    <!-- TAB SPORT -->
-    <section id="tab-sport" class="hidden">
-      <div class="card">
-        <div class="card-title"><span>ENDURANCE &amp; RECOVERY (INTERVALS.ICU)</span></div>
-        <div class="grid-4">
-          <div class="kpi"><div class="l">CTL / ATL</div><div id="sCtlAtl" class="v">-- / --</div><div id="sTsb" class="s">TSB --</div></div>
-          <div class="kpi"><div class="l">ACWR</div><div id="sAcwr" class="v">--</div><div class="s">Carico acuto/cronico</div></div>
-          <div class="kpi"><div class="l">HRV</div><div id="sHrv" class="v">--</div><div id="sHrvAvg" class="s">Media 30G --</div></div>
-          <div class="kpi"><div class="l">RHR</div><div id="sRhr" class="v">--</div><div id="sRhrAvg" class="s">Media 30G --</div></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-title"><span>SESSIONI RECENTI (TIER &amp; FISIOLOGIA)</span></div>
-        <div id="sportList"></div>
-      </div>
-    </section>
+    <div class="card">
+      <div class="card-title"><span>ANDAMENTO GIORNALIERO</span></div>
+      <div id="dailyBarsBox"></div>
+    </div>
+  </section>
 
-    <!-- TAB CORREL. -->
-    <section id="tab-correl" class="hidden">
-      <div class="card">
-        <div class="card-title">
-          <span>SPORT ↔ GLICEMIA (TIER A PULITE · MEDIANA &amp; AFFIDABILITÀ)</span>
-          <span id="correlPeriodLabel">14G</span>
-        </div>
-        <div id="correlProfiles" class="grid-3"></div>
-      </div>
-      <div class="card">
-        <div class="card-title"><span>PASTI ↔ GLICEMIA PER FASCIA (MEDIANA · SOLO CON CGM)</span></div>
-        <div id="correlMeals" class="grid-4"></div>
-      </div>
-    </section>
-  </div>
+  <!-- TAB 3: SPORT -->
+  <section class="tab-panel" id="tab-sport">
+    <div class="card">
+      <div class="card-title"><span>CARICO & RECUPERO (INTERVALS.ICU)</span></div>
+      <div class="grid-3" id="intervalsGrid"></div>
+    </div>
 
-  <nav class="bottom-nav">
-    <button data-tab="live" class="tab-btn active">LIVE</button>
-    <button data-tab="glicemia" class="tab-btn">GLICEMIA</button>
-    <button data-tab="sport" class="tab-btn">SPORT</button>
-    <button data-tab="correl" class="tab-btn">CORREL.</button>
-  </nav>
+    <div class="card">
+      <div class="card-title"><span>ULTIME 15 SESSIONI</span></div>
+      <div class="list" id="sportList"></div>
+    </div>
+  </section>
 
-  <script>
-    const NS_URL = 'https://34.30.169.26.sslip.io';
-    const HARDCODED_API_URL = 'https://script.google.com/macros/s/AKfycbxmbF5gsfh2SMA7RR8OElwF68zLtNTeEX9hCkMcVv-qIVhe-mv0zeBq5DD5fyuJpYkPwQ/exec';
-    const ARROWS = {
-      DoubleUp: '⇈', SingleUp: '↑', FortyFiveUp: '↗',
-      Flat: '→', FortyFiveDown: '↘', SingleDown: '↓', DoubleDown: '⇊'
+  <!-- TAB 4: CORREL. -->
+  <section class="tab-panel" id="tab-correl">
+    <div class="card">
+      <div class="card-title"><span>SPORT PER PROFILO & IOB PRE</span></div>
+      <div class="list" id="correlSportList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>MEDIANE PASTI PER FASCIA</span></div>
+      <div class="list" id="correlMealList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>LEZIONI APPRESE (MEMORIA CLINICA)</span></div>
+      <div class="list" id="lessonsList"></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="nav-btn active" data-tab="live">LIVE</button>
+  <button class="nav-btn" data-tab="glicemia">GLICEMIA</button>
+  <button class="nav-btn" data-tab="sport">SPORT</button>
+  <button class="nav-btn" data-tab="correl">CORREL.</button>
+</nav>
+
+<script>
+const DEFAULT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxmbF5gsfh2SMA7RR8OElwF68zLtNTeEX9hCkMcVv-qIVhe-mv0zeBq5DD5fyuJpYkPwQ/exec';
+const NIGHTSCOUT_URL = 'https://34.30.169.26.sslip.io';
+const STORAGE_KEY = 'glucoai_webapp_url_v2';
+
+const ARROWS = {
+  DoubleUp: '⇈', SingleUp: '↑', FortyFiveUp: '↗', Flat: '→',
+  FortyFiveDown: '↘', SingleDown: '↓', DoubleDown: '⇊', NONE: ''
+};
+
+let state = { win: '14', hud: null, live: null };
+
+function sanitizeUrl(u) {
+  if (!u) return DEFAULT_WEBAPP_URL;
+  const cleaned = String(u).trim().replace(/^https?:/i, m => m.toLowerCase());
+  return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(cleaned) ? cleaned : DEFAULT_WEBAPP_URL;
+}
+
+function getWebAppUrl() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  const clean = sanitizeUrl(saved);
+  if (saved && saved !== clean) localStorage.setItem(STORAGE_KEY, clean);
+  return clean;
+}
+
+function showError(msg) {
+  const el = document.getElementById('errBanner');
+  if (!msg) { el.style.display = 'none'; return; }
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+async function fetchLiveCGM() {
+  try {
+    const r = await fetch(`${NIGHTSCOUT_URL}/api/v1/entries/sgv.json?count=12`, { cache: 'no-store' });
+    if (!r.ok) return;
+    const arr = await r.json();
+    const xdrip = arr.filter(e => {
+      const d = String(e.device || '').toLowerCase();
+      return e.sgv && !d.includes('glooko') && !d.includes('connect');
+    });
+    if (!xdrip.length) return;
+    const cur = xdrip[0];
+    const prev = xdrip.find(e => (cur.date - e.date) >= 4 * 60000) || xdrip[1];
+    state.live = {
+      sgv: cur.sgv,
+      arrow: ARROWS[cur.direction] || '',
+      delta: prev ? Math.round(cur.sgv - prev.sgv) : null,
+      t: cur.date
     };
-    let state = { period: '14', tab: 'live', data: null, live: null };
+    renderLiveHero();
+  } catch (_) {}
+}
 
-    const $ = id => document.getElementById(id);
+async function fetchHUD() {
+  showError('');
+  const url = getWebAppUrl();
+  try {
+    const r = await fetch(url, { method: 'GET', redirect: 'follow', cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    state.hud = await r.json();
+    document.getElementById('syncBadge').textContent = 'Sync ' + (state.hud.updatedAt || '--:--').slice(11, 16);
+    renderAll();
+  } catch (err) {
+    showError('Errore fetch HUD: ' + err.message + ' — verifica su Apps Script che il deployment sia accessibile a "Chiunque".');
+  }
+}
 
-    function esc(v) {
-      return String(v ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
+function bgClass(v) {
+  if (v === null || v === undefined) return '';
+  if (v < 70) return 'c-red';
+  if (v <= 180) return 'c-green';
+  return 'c-amber';
+}
 
-    function bgColor(v) {
-      if (v < 70) return 'var(--red)';
-      if (v > 180) return 'var(--amber)';
-      return 'var(--green)';
-    }
+function renderLiveHero() {
+  const l = state.live;
+  const bgEl = document.getElementById('liveBg');
+  if (l) {
+    bgEl.textContent = `${l.sgv} ${l.arrow}`;
+    bgEl.className = 'live-bg ' + bgClass(l.sgv);
+    const dStr = l.delta === null ? '--' : (l.delta >= 0 ? `+${l.delta}` : `${l.delta}`) + ' mg/dL';
+    document.getElementById('liveDelta').textContent = dStr;
+    const minAgo = Math.max(0, Math.round((Date.now() - l.t) / 60000));
+    document.getElementById('liveAge').textContent = minAgo <= 1 ? 'adesso' : `${minAgo} min fa`;
+  }
+  const basal = state.hud?.analytics?.['14']?.basalRef;
+  if (basal) document.getElementById('liveBasal').textContent = basal;
+}
 
-    function bgClass(v) {
-      if (v < 70) return 'c-red';
-      if (v > 180) return 'c-amber';
-      return 'c-green';
-    }
+function renderChart24h() {
+  const wrap = document.getElementById('chart24h');
+  const pts = state.hud?.cgm24h || [];
+  const evs = state.hud?.events24h || [];
+  if (pts.length < 2) { wrap.innerHTML = '<div class="item-sub">Nessun dato CGM 24h</div>'; return; }
 
-    function relBadgeClass(aff) {
-      const k = String(aff || '').toLowerCase();
-      if (k === 'alta') return 'b-alta';
-      if (k === 'media') return 'b-media';
-      if (k === 'bassa') return 'b-bassa';
-      return 'b-insuff';
-    }
+  const W = 640, H = 190, padL = 32, padR = 10, padT = 12, padB = 22;
+  const maxT = pts[pts.length - 1].t;
+  const minT = maxT - 24 * 3600000;
+  const minY = 40, maxY = Math.max(240, ...pts.map(p => p.v));
 
-    function fmtDelta(v) {
-      if (v === null || v === undefined || v === '') return '--';
-      const n = Number(v);
-      if (isNaN(n)) return '--';
-      return (n > 0 ? '+' : '') + n + ' mg/dL';
-    }
+  const xOf = t => padL + ((t - minT) / (maxT - minT)) * (W - padL - padR);
+  const yOf = v => padT + (1 - (Math.min(maxY, Math.max(minY, v)) - minY) / (maxY - minY)) * (H - padT - padB);
 
-    function parseSheetDate(str) {
-      if (!str) return null;
-      const m = String(str).match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
-      if (!m) return null;
-      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5])).getTime();
-    }
+  // Spezza il path se gap > 20 min
+  let d = '';
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    if (p.t < minT) continue;
+    const gap = i > 0 && (p.t - pts[i - 1].t) > 20 * 60000;
+    d += (d === '' || gap ? 'M' : 'L') + xOf(p.t).toFixed(1) + ',' + yOf(p.v).toFixed(1) + ' ';
+  }
 
-    function renderChart24h(series, pastiRows, sportRows) {
-      const box = $('chart24h');
-      if (!Array.isArray(series) || series.length < 2) {
-        $('chartMeta').textContent = 'Nessun dato 24h';
-        box.innerHTML = '<div class="meta">Nessun punto 24h disponibile.</div>';
-        return;
-      }
+  const y70 = yOf(70), y180 = yOf(180);
+  const markers = evs.filter(e => e.t >= minT).map(e => {
+    const cx = xOf(e.t);
+    const nearest = pts.reduce((a, b) => Math.abs(b.t - e.t) < Math.abs(a.t - e.t) ? b : a, pts[0]);
+    const cy = yOf(nearest.v);
+    const fill = e.type === 'sport' ? '#a78bfa' : '#38bdf8';
+    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="${fill}" stroke="#070b12" stroke-width="1.5"/>`;
+  }).join('');
 
-      const pts = series.slice().sort((a, b) => a.t - b.t);
-      const tMax = pts[pts.length - 1].t;
-      const tMin = tMax - 24 * 3600000;
-      const inRange = pts.filter(p => p.v >= 70 && p.v <= 180).length;
-      const tir24 = Math.round((inRange / pts.length) * 100);
-      $('liveTir24').textContent = tir24 + '%';
-      $('chartMeta').textContent = `${pts.length} punti · 24h`;
+  const ticks = [0, 6, 12, 18, 24].map(h => {
+    const t = minT + h * 3600000;
+    const dt = new Date(t);
+    const lbl = String(dt.getHours()).padStart(2, '0') + ':00';
+    return `<text x="${xOf(t).toFixed(1)}" y="${H - 4}" fill="#64748b" font-size="10" text-anchor="middle">${lbl}</text>`;
+  }).join('');
 
-      const W = 760, H = 220, padL = 34, padR = 12, padT = 14, padB = 26;
-      const maxV = Math.max(260, Math.min(350, Math.max(...pts.map(p => p.v)) + 15));
-      const minV = 40;
-      const x = t => padL + ((t - tMin) / (tMax - tMin)) * (W - padL - padR);
-      const y = v => padT + (1 - (Math.max(minV, Math.min(maxV, v)) - minV) / (maxV - minV)) * (H - padT - padB);
+  wrap.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}">
+      <rect x="${padL}" y="${y180}" width="${W - padL - padR}" height="${y70 - y180}" fill="rgba(34,197,94,0.08)"/>
+      <line x1="${padL}" y1="${y180}" x2="${W - padR}" y2="${y180}" stroke="#334155" stroke-dasharray="3,3"/>
+      <line x1="${padL}" y1="${y70}" x2="${W - padR}" y2="${y70}" stroke="#ef4444" stroke-opacity="0.5" stroke-dasharray="3,3"/>
+      <text x="${padL - 4}" y="${y180 + 3}" fill="#64748b" font-size="10" text-anchor="end">180</text>
+      <text x="${padL - 4}" y="${y70 + 3}" fill="#ef4444" font-size="10" text-anchor="end">70</text>
+      <path d="${d}" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      ${markers}
+      ${ticks}
+    </svg>`;
+}
 
-      let paths = '';
-      for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1], b = pts[i];
-        if (b.t - a.t > 20 * 60000) continue;
-        paths += `<line x1="${x(a.t).toFixed(1)}" y1="${y(a.v).toFixed(1)}" x2="${x(b.t).toFixed(1)}" y2="${y(b.v).toFixed(1)}" stroke="${bgColor(b.v)}" stroke-width="2.4" stroke-linecap="round" />`;
-      }
-
-      let markers = '';
-      (pastiRows || []).forEach(r => {
-        const tm = parseSheetDate(r.Data_Ora);
-        if (tm && tm >= tMin && tm <= tMax) {
-          markers += `<circle cx="${x(tm).toFixed(1)}" cy="${H - padB - 6}" r="4" fill="var(--blue)" />`;
-        }
-      });
-      (sportRows || []).forEach(r => {
-        const tm = parseSheetDate(r.Data_Ora);
-        if (tm && tm >= tMin && tm <= tMax) {
-          markers += `<circle cx="${x(tm).toFixed(1)}" cy="${H - padB - 14}" r="4" fill="var(--purple)" />`;
-        }
-      });
-
-      let ticks = '';
-      for (let h = 0; h <= 24; h += 4) {
-        const t = tMin + h * 3600000;
-        const dt = new Date(t);
-        const lbl = String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
-        ticks += `<text x="${x(t).toFixed(1)}" y="${H - 6}" fill="#8898ac" font-size="10" text-anchor="middle">${lbl}</text>`;
-      }
-
-      const y70 = y(70).toFixed(1), y180 = y(180).toFixed(1), y240 = y(240).toFixed(1);
-      box.innerHTML = `
-        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-          <rect x="${padL}" y="${y180}" width="${W - padL - padR}" height="${(y(70) - y(180)).toFixed(1)}" fill="rgba(22,199,132,0.08)" />
-          <line x1="${padL}" y1="${y70}" x2="${W - padR}" y2="${y70}" stroke="rgba(239,68,68,0.35)" stroke-dasharray="3 3" />
-          <line x1="${padL}" y1="${y180}" x2="${W - padR}" y2="${y180}" stroke="rgba(245,158,11,0.35)" stroke-dasharray="3 3" />
-          <text x="4" y="${y70}" fill="#8898ac" font-size="10" dominant-baseline="middle">70</text>
-          <text x="4" y="${y180}" fill="#8898ac" font-size="10" dominant-baseline="middle">180</text>
-          <text x="4" y="${y240}" fill="#8898ac" font-size="10" dominant-baseline="middle">240</text>
-          ${paths}
-          ${markers}
-          ${ticks}
-        </svg>
-      `;
-    }
-
-    function renderLiveBox() {
-      const lv = state.live;
-      if (!lv) return;
-      const el = $('liveBg');
-      el.className = 'live-val ' + bgClass(lv.sgv);
-      el.textContent = `${lv.sgv} ${ARROWS[lv.direction] || ''}`.trim();
-      const dStr = lv.delta != null ? ((lv.delta > 0 ? '+' : '') + Math.round(lv.delta) + ' mg/dL') : '--';
-      $('liveDelta').textContent = `Delta ${dStr}`;
-      const dt = new Date(lv.date);
-      $('liveTs').textContent = String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
-    }
-
-    function renderAll() {
-      renderLiveBox();
-      const d = state.data;
-      if (!d) return;
-
-      if (d.updatedAt) {
-        $('syncLabel').textContent = 'Sync ' + String(d.updatedAt).slice(11, 16);
-      }
-
-      const p = state.period;
-      const an = (d.analytics && (d.analytics[p] || d.analytics['14'] || d.analytics['30'])) || {};
-      const iv = d.intervals || {};
-      const sportRows = (Array.isArray(d.sport) ? d.sport : []).slice().sort((a, b) => String(b.Data_Ora || '').localeCompare(String(a.Data_Ora || '')));
-      const pastiRows = (Array.isArray(d.pasti) ? d.pasti : []).slice().sort((a, b) => String(b.Data_Ora || '').localeCompare(String(a.Data_Ora || '')));
-
-      if (!state.live && Array.isArray(d.cgm24h) && d.cgm24h.length) {
-        const last = d.cgm24h[d.cgm24h.length - 1];
-        const prev = d.cgm24h.length > 1 ? d.cgm24h[d.cgm24h.length - 2] : null;
-        state.live = { sgv: last.v, date: last.t, delta: prev ? last.v - prev.v : null, direction: '' };
-        renderLiveBox();
-      }
-
-      $('liveBasalRef').textContent = `Basale media 30G: ${an.basalRef ?? '--'} U/h`;
-      $('liveScore').textContent = (an.score ?? '--') + '/100';
-      $('liveFocus').textContent = an.focus || '--';
-      $('liveCtl').textContent = `${iv.ctl ?? '--'} / ${iv.tsb ?? '--'}`;
-      $('liveHrv').textContent = `${iv.hrv ?? '--'} / ${iv.rhr ?? '--'}`;
-
-      renderChart24h(d.cgm24h, pastiRows, sportRows);
-
-      const combined = []
-        .concat(sportRows.slice(0, 6).map(r => ({ ts: String(r.Data_Ora || ''), txt: `⚡ ${r.Profilo_Fisiologico || r.Disciplina} (${r.Durata_min || '?'}m) · ${r.Tier_Dato || '?'} · Δ ${fmtDelta(r.Delta_Durante)} · Ins ${r.Insulina_Durante_U ?? '--'}U` })))
-        .concat(pastiRows.slice(0, 6).map(r => ({ ts: String(r.Data_Ora || ''), txt: `🍽 ${r.Fascia || 'Pasto'} (${r.CHO_g || 0}g CHO, bolo ${r.Bolo_U || 0}U) · ${r.Esito || '--'}` })))
-        .sort((a, b) => b.ts.localeCompare(a.ts))
-        .slice(0, 8);
-
-      $('liveEvents').innerHTML = combined.length
-        ? combined.map(x => `<div class="row-item"><div>${esc(x.txt)}</div><div class="meta">${esc(x.ts)}</div></div>`).join('')
-        : '<div class="meta">Nessun evento recente</div>';
-
-      // GLICEMIA
-      $('glyDays').textContent = (an.actualDays ?? p) + ' GG';
-      $('mTir').textContent = (an.tir ?? '--') + (an.tir != null ? '%' : '');
-      $('mTitr').textContent = (an.titr ?? '--') + (an.titr != null ? '%' : '');
-      $('mTbr').textContent = (an.tbr ?? '--') + (an.tbr != null ? '%' : '');
-      $('mCv').textContent = (an.cv ?? '--') + (an.cv != null ? '%' : '');
-      $('mGri').textContent = an.gri ?? '--';
-      $('mGmi').textContent = (an.gmi ?? '--') + (an.gmi != null ? '%' : '');
-      $('mHypos').textContent = an.ipoTotali ?? '--';
-      $('mRebound').textContent = 'Rimbalzi >200: ' + (an.reboundPct ?? '--') + '%';
-      $('mScore').textContent = (an.score ?? '--') + '/100';
-      $('mDelta4w').textContent = an.delta4w != null ? ('Δ4W ' + (an.delta4w > 0 ? '+' : '') + an.delta4w) : (an.focus || '--');
-
-      const slots = Array.isArray(an.slots) ? an.slots : [];
-      $('slotsBox').innerHTML = slots.map(s => `
-        <div class="kpi">
-          <div class="l">${esc(s.l)}</div>
-          <div class="v">TIR ${esc(s.tir)}%</div>
-          <div class="s">TBR ${esc(s.tbr)}% · Media ${esc(s.mean)}</div>
+function renderEvents24h() {
+  const list = document.getElementById('events24hList');
+  const evs = state.hud?.events24h || [];
+  if (!evs.length) { list.innerHTML = '<div class="item-sub">Nessun evento nelle ultime 24h</div>'; return; }
+  list.innerHTML = evs.map(e => {
+    const hhmm = String(e.dt || '').slice(11, 16);
+    if (e.type === 'sport') {
+      const d = e.delta === null ? '--' : (e.delta >= 0 ? `+${e.delta}` : e.delta);
+      return `<div class="item">
+        <div class="item-top">
+          <div class="item-title c-purple">${hhmm} · ${e.desc}</div>
+          <span class="badge b-info">${e.tier}</span>
         </div>
-      `).join('');
-
-      // SPORT
-      $('sCtlAtl').textContent = `${iv.ctl ?? '--'} / ${iv.atl ?? '--'}`;
-      $('sTsb').textContent = `TSB ${iv.tsb ?? '--'}`;
-      $('sAcwr').textContent = iv.acwr ?? '--';
-      $('sHrv').textContent = iv.hrv ?? '--';
-      $('sHrvAvg').textContent = `Media 30G ${iv.hrvAvg30 ?? '--'}`;
-      $('sRhr').textContent = iv.rhr ?? '--';
-      $('sRhrAvg').textContent = `Media 30G ${iv.rhrAvg30 ?? '--'}`;
-
-      const recentSport = sportRows.slice(0, 15);
-      $('sportList').innerHTML = recentSport.length ? recentSport.map(r => {
-        const tier = String(r.Tier_Dato || 'No_CGM');
-        const tClass = tier === 'Tier_A' ? 'b-tiera' : (tier === 'Tier_B' ? 'b-tierb' : 'b-nocgm');
-        const choInfo = r.CHO_h !== '' && r.CHO_h != null
-          ? `${r.CHO_h} g/h (${r.CHO_tot ?? 0}g tot)`
-          : `${r.CHO_tot ?? 0}g tot`;
-        return `
-          <div class="row-item">
-            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <strong>${esc(r.Data_Ora)} · ${esc(r.Profilo_Fisiologico || r.Disciplina)} (${esc(r.Durata_min)}m)</strong>
-              <span>
-                <span class="badge ${tClass}">${esc(tier)}</span>
-                <span class="badge">Pulita: ${esc(r.Uscita_Pulita || '--')}</span>
-              </span>
-            </div>
-            <div class="meta">
-              BG ${esc(r.BG_Pre || '--')} → fine ${esc(r.BG_Fine || '--')} (Δ ${esc(fmtDelta(r.Delta_Durante))}) · Min dur: ${esc(r.BG_Min_Durante || '--')} · Min +6h: ${esc(r.BG_Min_Post_6h || '--')}
-            </div>
-            <div class="meta">
-              IOB pre: ${esc(r.IOB_Pre ?? '--')}U · Ins durante: ${esc(r.Insulina_Durante_U ?? '--')}U (basale rel. ${esc(r.Basale_Rel_pct ?? '--')}%) · CHO: ${esc(choInfo)}
-              ${r.Confondenti ? ' · Conf: ' + esc(r.Confondenti) : ''}
-            </div>
-          </div>
-        `;
-      }).join('') : '<div class="meta">Nessuna sessione nel foglio Sport</div>';
-
-      // CORREL.
-      $('correlPeriodLabel').textContent = p + 'G';
-      const sum = an.sportSummary || {};
-      const profiles = [
-        { key: 'Forza', label: 'Forza' },
-        { key: 'Aerobico_Z1_Z2', label: 'Aerobico Z1–Z2' },
-        { key: 'Misto_Dislivello_Z3_Z5', label: 'Misto / Dislivello Z3–Z5' }
-      ];
-      $('correlProfiles').innerHTML = profiles.map(pr => {
-        const s = sum[pr.key] || {};
-        const aff = s.affidabilita || 'Insufficiente';
-        const fuelText = pr.key === 'Forza'
-          ? `CHO_tot med: ${s.medChoTot != null ? s.medChoTot + 'g' : '--'}`
-          : (s.medChoH != null ? `CHO/h med: ${s.medChoH}g/h (tot ${s.medChoTot ?? '--'}g)` : `CHO_tot med: ${s.medChoTot != null ? s.medChoTot + 'g' : '--'}`);
-        return `
-          <div class="kpi">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <strong>${esc(pr.label)}</strong>
-              <span class="badge ${relBadgeClass(aff)}">${esc(aff)} (n=${s.tierAClean ?? 0})</span>
-            </div>
-            <div class="s" style="margin-top:6px;">Tier A pulite: <strong>${s.tierAClean ?? 0}</strong> / ${s.total ?? 0} sessioni CGM</div>
-            <div class="s">Δ Durante mediano: <strong>${esc(fmtDelta(s.medDeltaDurante))}</strong></div>
-            <div class="s">${esc(fuelText)}</div>
-            <div class="s">Insulina durante med: <strong>${s.medInsDurante != null ? s.medInsDurante + 'U' : '--'}</strong></div>
-          </div>
-        `;
-      }).join('');
-
-      const mStats = an.mealStats || {};
-      $('correlMeals').innerHTML = ['Colazione', 'Pranzo', 'Cena', 'Spuntino'].map(f => {
-        const ms = mStats[f] || {};
-        return `
-          <div class="kpi">
-            <div class="l">${esc(f)} (${ms.clean ?? 0}/${ms.n ?? 0} puliti)</div>
-            <div class="v">Picco ${ms.avgPeak ?? '--'}</div>
-            <div class="s">Δ med: ${esc(fmtDelta(ms.avgDelta))} · CHO med: ${ms.avgCho ?? '--'}g</div>
-            <div class="s">Rientro &lt;140: ${ms.avgRet ? ms.avgRet + 'm' : '--'}</div>
-          </div>
-        `;
-      }).join('');
+        <div class="item-sub">${e.fascia} · ${e.dur} min · Δ ${d} mg/dL</div>
+      </div>`;
     }
+    const bCls = e.esito === 'Pulito' ? 'b-ok' : (e.esito === 'Ipo_Tardiva' ? 'b-bad' : 'b-warn');
+    return `<div class="item">
+      <div class="item-top">
+        <div class="item-title">${hhmm} · ${e.fascia}: ${e.desc}</div>
+        <span class="badge ${bCls}">${e.esito || '--'}</span>
+      </div>
+      <div class="item-sub">${e.cho}g CHO · ${e.bolo}U${e.note ? ' · ' + e.note : ''}</div>
+    </div>`;
+  }).join('');
+}
 
-    async function loadLiveNightscout() {
-      try {
-        const res = await fetch(`${NS_URL}/api/v1/entries/sgv.json?count=15`, { cache: 'no-store' });
-        const arr = await res.json();
-        const clean = (Array.isArray(arr) ? arr : []).filter(x => !/glooko|connect/i.test(String(x.device || '')));
-        if (clean.length) {
-          state.live = {
-            sgv: clean[0].sgv,
-            date: clean[0].date,
-            delta: clean[0].delta != null ? clean[0].delta : (clean[1] ? clean[0].sgv - clean[1].sgv : null),
-            direction: clean[0].direction || ''
-          };
-          renderLiveBox();
-        }
-      } catch (_) {}
-    }
+function renderGlicemia() {
+  const a = state.hud?.analytics?.[state.win];
+  if (!a) return;
+  document.getElementById('winDays').textContent = `${a.actualDays} GG`;
+  const kpis = [
+    { lbl: 'TIR (70-180)', val: `${a.tir}%`, cls: a.tir >= 70 ? 'c-green' : 'c-amber', sub: 'Target >=70%' },
+    { lbl: 'TITR (70-140)', val: `${a.titr}%`, cls: a.titr >= 50 ? 'c-green' : 'c-accent', sub: 'Target >=50%' },
+    { lbl: 'TBR (<70)', val: `${a.tbr}%`, cls: a.tbr <= 4 ? 'c-green' : 'c-red', sub: 'Target <4%' },
+    { lbl: 'CV%', val: `${a.cv}%`, cls: a.cv <= 36 ? 'c-green' : 'c-amber', sub: 'Target <=36%' },
+    { lbl: 'GRI', val: `${a.gri}`, cls: a.gri <= 30 ? 'c-green' : 'c-amber', sub: 'Rischio glicemico' },
+    { lbl: 'GMI', val: `${a.gmi}%`, cls: 'c-accent', sub: 'HbA1c stimata' },
+    { lbl: 'IPO REALI', val: `${a.ipoTotali}`, cls: a.ipoTotali <= 5 ? 'c-green' : 'c-red', sub: `Rimbalzi >200: ${a.reboundPct}% (${a.overtreatment})` },
+    { lbl: 'GLUCOSCORE', val: `${a.score}/100`, cls: a.score >= 75 ? 'c-green' : (a.score >= 60 ? 'c-amber' : 'c-red'), sub: 'Indice composito' }
+  ];
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k =>
+    `<div class="kpi"><div class="lbl">${k.lbl}</div><div class="val ${k.cls}">${k.val}</div><div class="sub">${k.sub}</div></div>`
+  ).join('');
 
-    async function loadData() {
-      loadLiveNightscout();
-      const url = ($('apiUrlInput').value || localStorage.getItem('glucoai_webapp_url') || HARDCODED_API_URL).trim();
-      $('errBox').textContent = '';
-      try {
-        const res = await fetch(url, { cache: 'no-store' });
-        const json = await res.json();
-        if (json.error) throw new Error(json.error);
-        state.data = json;
-        renderAll();
-      } catch (err) {
-        $('errBox').textContent = 'Errore fetch HUD: ' + err.message;
-      }
-    }
+  const errs = a.topErrors || [];
+  document.getElementById('topErrorsList').innerHTML = errs.length ? errs.map(e =>
+    `<div class="item">
+      <div class="item-top"><div class="item-title">${e.label}</div><span class="badge ${e.pct >= 50 ? 'b-bad' : 'b-warn'}">${e.pct}%</span></div>
+      <div class="item-sub">${e.count} su ${e.total} eventi (${e.area})</div>
+    </div>`
+  ).join('') : '<div class="item-sub">Nessun errore ricorrente rilevante.</div>';
 
-    document.querySelectorAll('.period-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.period = btn.dataset.period;
-        renderAll();
-      });
-    });
+  document.getElementById('slotsBox').innerHTML = (a.slots || []).map(s =>
+    `<div class="bar-row">
+      <div class="bar-lbl">${s.l}</div>
+      <div class="bar-track">
+        <div class="bar-b" style="width:${s.tbr}%"></div>
+        <div class="bar-i" style="width:${s.tir}%"></div>
+        <div class="bar-a" style="width:${s.tar}%"></div>
+      </div>
+      <div class="bar-stat">${s.tir}% · μ${s.mean}</div>
+    </div>`
+  ).join('');
 
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.tab = btn.dataset.tab;
-        ['live', 'glicemia', 'sport', 'correl'].forEach(t => {
-          $('tab-' + t).classList.toggle('hidden', t !== state.tab);
-        });
-      });
-    });
+  document.getElementById('dailyBarsBox').innerHTML = (a.dailyBars || []).slice(-14).reverse().map(d =>
+    `<div class="bar-row">
+      <div class="bar-lbl">${d.d}</div>
+      <div class="bar-track">
+        <div class="bar-b" style="width:${d.b}%"></div>
+        <div class="bar-i" style="width:${d.i}%"></div>
+        <div class="bar-a" style="width:${d.a}%"></div>
+      </div>
+      <div class="bar-stat">${d.i}% TIR</div>
+    </div>`
+  ).join('');
+}
 
-    $('refreshBtn').addEventListener('click', loadData);
-    $('cfgBtn').addEventListener('click', () => $('cfgBox').classList.toggle('hidden'));
-    $('saveApiUrlBtn').addEventListener('click', () => {
-      localStorage.setItem('glucoai_webapp_url', $('apiUrlInput').value.trim());
-      $('cfgBox').classList.add('hidden');
-      loadData();
-    });
+function renderSport() {
+  const iv = state.hud?.intervals || {};
+  const metrics = [
+    { lbl: 'CTL (Fit)', val: iv.ctl ?? '--', sub: `30g: ${iv.ctlAvg30 ?? '--'}` },
+    { lbl: 'ATL (Fat)', val: iv.atl ?? '--', sub: `ACWR: ${iv.acwr ?? '--'}` },
+    { lbl: 'TSB (Form)', val: iv.tsb ?? '--', sub: iv.tsb >= 0 ? 'Fresco' : 'Carico' },
+    { lbl: 'HRV', val: iv.hrv ?? '--', sub: `30g: ${iv.hrvAvg30 ?? '--'}` },
+    { lbl: 'RHR', val: iv.rhr ?? '--', sub: `30g: ${iv.rhrAvg30 ?? '--'}` },
+    { lbl: 'Basale 30G', val: state.hud?.analytics?.['14']?.basalRef ?? '--', sub: 'U/h CamAPS' }
+  ];
+  document.getElementById('intervalsGrid').innerHTML = metrics.map(m =>
+    `<div class="kpi"><div class="lbl">${m.lbl}</div><div class="val" style="font-size:18px">${m.val}</div><div class="sub">${m.sub}</div></div>`
+  ).join('');
 
-    $('apiUrlInput').value = localStorage.getItem('glucoai_webapp_url') || HARDCODED_API_URL;
-    loadData();
-    setInterval(loadLiveNightscout, 60000);
-  </script>
+  const list = state.hud?.recentSport || [];
+  document.getElementById('sportList').innerHTML = list.map(s => {
+    const bCls = s.tier === 'Tier_A' ? 'b-ok' : (s.tier === 'Tier_B' ? 'b-warn' : 'b-info');
+    const dStr = s.delta === null ? '--' : (s.delta >= 0 ? `+${s.delta}` : s.delta);
+    return `<div class="item">
+      <div class="item-top">
+        <div class="item-title">${String(s.dt).slice(5, 16)} · ${s.note || s.disc}</div>
+        <span class="badge ${bCls}">${s.tier}</span>
+      </div>
+      <div class="item-sub">${s.prof} · ${s.dur}m · IOB ${s.iob}U · BG ${s.bgPre ?? '--'}→${s.bgFine ?? '--'} (Δ ${dStr}) · min6h ${s.min6h ?? '--'}</div>
+      ${s.conf ? `<div class="item-sub" style="color:#fbbf24">Conf: ${s.conf}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderCorrel() {
+  const sp = state.hud?.sportStats || {};
+  document.getElementById('correlSportList').innerHTML = Object.keys(sp).map(k => {
+    const s = sp[k];
+    const fmt = (lbl, g) => g.n ? `${lbl} (n=${g.n}): Δ <strong>${g.deltaMed}</strong> · min6h <strong>${g.min6hMed}</strong>` : `${lbl}: --`;
+    return `<div class="item">
+      <div class="item-top">
+        <div class="item-title">${k}</div>
+        <span class="badge ${s.total >= 6 ? 'b-ok' : (s.total >= 3 ? 'b-warn' : 'b-info')}">n=${s.total} (Tier A: ${s.tierA})</span>
+      </div>
+      <div class="item-sub">${fmt('IOB <1.5U', s.lowIob)}</div>
+      <div class="item-sub">${fmt('IOB >=1.5U', s.highIob)}</div>
+      ${k !== 'Forza' && s.choHMed !== null ? `<div class="item-sub">Fueling mediano: ${s.choHMed} g/h (tot ${s.choTotMed}g)</div>` : ''}
+    </div>`;
+  }).join('');
+
+  const ml = state.hud?.mealStats || {};
+  document.getElementById('correlMealList').innerHTML = Object.keys(ml).map(k => {
+    const m = ml[k];
+    const pctOk = m.n ? Math.round((m.puliti / m.n) * 100) : 0;
+    return `<div class="item">
+      <div class="item-top">
+        <div class="item-title">${k}</div>
+        <span class="badge ${pctOk >= 50 ? 'b-ok' : (pctOk >= 25 ? 'b-warn' : 'b-bad')}">${m.puliti}/${m.n} puliti (${pctOk}%)</span>
+      </div>
+      <div class="item-sub">Picco med ${m.piccoMed ?? '--'} mg/dL (Δ ${m.deltaMed ?? '--'}) · Rientro &lt;140: ${m.rientroMed ?? '--'}m · CHO med ${m.choMed ?? '--'}g</div>
+    </div>`;
+  }).join('');
+
+  const lessons = state.hud?.lessons || [];
+  document.getElementById('lessonsList').innerHTML = lessons.length ? lessons.map(l =>
+    `<div class="item">
+      <div class="item-top">
+        <div class="item-title">${l.ID} · ${l.Area}</div>
+        <span class="badge ${l.Stato === 'Validata' ? 'b-ok' : 'b-warn'}">${l.Stato} (${l.Conferme_n})</span>
+      </div>
+      <div class="item-sub">${l.Pattern_Osservato}</div>
+      <div class="item-sub" style="color:var(--text)">→ ${l.Azione_Operativa}</div>
+    </div>`
+  ).join('') : '<div class="item-sub">Nessuna lezione attiva.</div>';
+}
+
+function renderAll() {
+  renderLiveHero();
+  renderChart24h();
+  renderEvents24h();
+  renderGlicemia();
+  renderSport();
+  renderCorrel();
+}
+
+// Event listeners
+document.querySelectorAll('.pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.win = btn.dataset.win;
+    renderGlicemia();
+  });
+});
+
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+document.getElementById('btnSettings').addEventListener('click', () => {
+  const box = document.getElementById('settingsBox');
+  box.classList.toggle('open');
+  document.getElementById('urlInput').value = getWebAppUrl();
+});
+
+document.getElementById('btnSaveUrl').addEventListener('click', () => {
+  const clean = sanitizeUrl(document.getElementById('urlInput').value);
+  localStorage.setItem(STORAGE_KEY, clean);
+  document.getElementById('urlInput').value = clean;
+  document.getElementById('settingsBox').classList.remove('open');
+  fetchHUD();
+});
+
+document.getElementById('btnResetUrl').addEventListener('click', () => {
+  localStorage.removeItem(STORAGE_KEY);
+  document.getElementById('urlInput').value = DEFAULT_WEBAPP_URL;
+  document.getElementById('settingsBox').classList.remove('open');
+  fetchHUD();
+});
+
+document.getElementById('btnRefresh').addEventListener('click', () => {
+  fetchLiveCGM();
+  fetchHUD();
+});
+
+// Init
+fetchLiveCGM();
+fetchHUD();
+setInterval(fetchLiveCGM, 60000);
+</script>
 </body>
 </html>

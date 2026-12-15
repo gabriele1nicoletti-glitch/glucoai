@@ -320,6 +320,12 @@ function bgClass(v) {
   return 'c-amber';
 }
 
+function tierBadgeClass(tier) {
+  if (tier === 'Dato_Affidabile') return 'b-ok';
+  if (tier === 'Con_Confondenti') return 'b-warn';
+  return 'b-info';
+}
+
 function renderLiveHero() {
   const l = state.live;
   const bgEl = document.getElementById('liveBg');
@@ -398,7 +404,7 @@ function renderEvents24h() {
       return `<div class="item">
         <div class="item-top">
           <div class="item-title c-purple">${hhmm} · ${e.desc}</div>
-          <span class="badge b-info">${e.tier}</span>
+          <span class="badge ${tierBadgeClass(e.tier)}">${e.tier}</span>
         </div>
         <div class="item-sub">${e.fascia} · ${e.dur} min · Δ ${d} mg/dL</div>
       </div>`;
@@ -425,7 +431,7 @@ function renderGlicemia() {
     { lbl: 'CV%', val: `${a.cv}%`, cls: a.cv <= 36 ? 'c-green' : 'c-amber', sub: 'Target <=36%' },
     { lbl: 'GRI', val: `${a.gri}`, cls: a.gri <= 30 ? 'c-green' : 'c-amber', sub: 'Rischio glicemico' },
     { lbl: 'GMI', val: `${a.gmi}%`, cls: 'c-accent', sub: 'HbA1c stimata' },
-    { lbl: 'IPO REALI', val: `${a.ipoTotali}`, cls: a.ipoTotali <= 5 ? 'c-green' : 'c-red', sub: `Rimbalzi >200: ${a.reboundPct}% (${a.overtreatment})` },
+    { lbl: 'IPO REALI', val: `${a.ipoTotali}`, cls: a.ipoTotali <= 5 ? 'c-green' : 'c-red', sub: `Rimbalzi >180: ${a.reboundPct}% (${a.overtreatment})` },
     { lbl: 'GLUCOSCORE', val: `${a.score}/100`, cls: a.score >= 75 ? 'c-green' : (a.score >= 60 ? 'c-amber' : 'c-red'), sub: 'Indice composito' }
   ];
   document.getElementById('kpiGrid').innerHTML = kpis.map(k =>
@@ -481,14 +487,15 @@ function renderSport() {
 
   const list = state.hud?.recentSport || [];
   document.getElementById('sportList').innerHTML = list.map(s => {
-    const bCls = s.tier === 'Tier_A' ? 'b-ok' : (s.tier === 'Tier_B' ? 'b-warn' : 'b-info');
+    const bCls = tierBadgeClass(s.tier);
     const dStr = s.delta === null ? '--' : (s.delta >= 0 ? `+${s.delta}` : s.delta);
+    const choStr = s.choTot > 0 ? ` · CHO ${s.choTot}g (Corr ${s.choCorr ?? 0}g / Integ ${s.choInteg ?? 0}g)` : '';
     return `<div class="item">
       <div class="item-top">
         <div class="item-title">${String(s.dt).slice(5, 16)} · ${s.note || s.disc}</div>
         <span class="badge ${bCls}">${s.tier}</span>
       </div>
-      <div class="item-sub">${s.prof} · ${s.dur}m · IOB ${s.iob}U · BG ${s.bgPre ?? '--'}→${s.bgFine ?? '--'} (Δ ${dStr}) · min6h ${s.min6h ?? '--'}</div>
+      <div class="item-sub">${s.prof} · ${s.dur}m · IOB ${s.iob}U · BG ${s.bgPre ?? '--'}→${s.bgFine ?? '--'} (Δ ${dStr}) · min6h ${s.min6h ?? '--'}${choStr}</div>
       ${s.conf ? `<div class="item-sub" style="color:#fbbf24">Conf: ${s.conf}</div>` : ''}
     </div>`;
   }).join('');
@@ -502,7 +509,7 @@ function renderCorrel() {
     return `<div class="item">
       <div class="item-top">
         <div class="item-title">${k}</div>
-        <span class="badge ${s.total >= 6 ? 'b-ok' : (s.total >= 3 ? 'b-warn' : 'b-info')}">n=${s.total} (Tier A: ${s.tierA})</span>
+        <span class="badge ${s.total >= 6 ? 'b-ok' : (s.total >= 3 ? 'b-warn' : 'b-info')}">n=${s.total} (Affidabili: ${s.tierA})</span>
       </div>
       <div class="item-sub">${fmt('IOB <1.5U', s.lowIob)}</div>
       <div class="item-sub">${fmt('IOB >=1.5U', s.highIob)}</div>

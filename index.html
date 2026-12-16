@@ -6,36 +6,56 @@
 <title>GlucoAI // 360°</title>
 <style>
   :root {
-    --bg: #070b12;
-    --card: #0e1522;
-    --card-2: #121b2b;
-    --border: #1e293b;
-    --text: #f1f5f9;
+    --bg: #050810;
+    --card: #0c1220;
+    --card-2: #121b2e;
+    --card-3: #182338;
+    --border: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.25);
+    --text: #f8fafc;
     --muted: #94a3b8;
+    --dim: #64748b;
     --accent: #38bdf8;
     --green: #22c55e;
     --amber: #f59e0b;
     --red: #ef4444;
     --purple: #a78bfa;
+    --teal: #2dd4bf;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
-    background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    font-size: 14px; line-height: 1.4;
-    padding-bottom: 78px;
+    background: radial-gradient(circle at top center, #0d1629 0%, var(--bg) 52%);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Inter, sans-serif;
+    font-size: 14px; line-height: 1.45;
+    padding-bottom: 84px;
+    font-variant-numeric: tabular-nums;
   }
+
+  /* HEADER */
   header {
-    position: sticky; top: 0; z-index: 20;
-    background: rgba(7, 11, 18, 0.94); backdrop-filter: blur(8px);
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(5, 8, 16, 0.86); backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--border);
-    padding: 10px 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 10px 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   }
-  .brand { font-weight: 800; letter-spacing: .6px; font-size: 14px; margin-right: auto; }
-  .pill-group { display: flex; gap: 4px; background: var(--card); padding: 3px; border-radius: 9px; border: 1px solid var(--border); }
+  .brand {
+    font-weight: 800; letter-spacing: .5px; font-size: 14px; margin-right: auto;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .brand-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
+  .pill-group {
+    display: flex; gap: 2px; background: var(--card); padding: 3px;
+    border-radius: 10px; border: 1px solid var(--border);
+  }
   .pill {
-    border: none; background: transparent; color: var(--muted); font-weight: 700; font-size: 12px;
-    padding: 5px 9px; border-radius: 6px; cursor: pointer;
+    border: none; background: transparent; color: var(--muted); font-weight: 700; font-size: 11px;
+    padding: 5px 9px; border-radius: 7px; cursor: pointer; transition: .15s;
   }
   .pill.active { background: var(--accent); color: #04121f; }
   .chip-sync {
@@ -45,99 +65,189 @@
   .icon-btn {
     background: var(--card); color: var(--text); border: 1px solid var(--border);
     width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 14px;
-    display: grid; place-items: center;
+    display: grid; place-items: center; transition: .15s;
   }
-  main { max-width: 720px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .icon-btn:active { transform: scale(.94); }
+
+  /* LAYOUT */
+  main { max-width: 720px; margin: 0 auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 12px; }
   .card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 14px; padding: 14px;
+    background: linear-gradient(180deg, rgba(18, 27, 46, 0.72) 0%, rgba(12, 18, 32, 0.94) 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 15px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.28);
   }
   .card-title {
-    font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
-    color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
+  .card-title .tag-sub {
+    font-size: 10px; color: var(--dim); font-weight: 700;
+    background: rgba(148,163,184,0.08); padding: 2px 7px; border-radius: 99px;
+  }
+
   .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .kpi {
-    background: var(--card-2); border: 1px solid var(--border);
-    border-radius: 11px; padding: 11px 12px;
+    background: rgba(18, 27, 46, 0.75); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 12px;
+    display: flex; flex-direction: column; gap: 3px;
   }
   .kpi .lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
-  .kpi .val { font-size: 22px; font-weight: 800; margin-top: 3px; }
-  .kpi .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .live-hero { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-  .live-bg { font-size: 46px; font-weight: 900; letter-spacing: -1px; line-height: 1; }
-  .live-meta { text-align: right; font-size: 12px; color: var(--muted); }
+  .kpi .val { font-size: 21px; font-weight: 800; line-height: 1.15; }
+  .kpi .sub { font-size: 11px; color: var(--muted); }
+
+  /* LIVE HERO */
+  .live-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .live-bg { font-size: 50px; font-weight: 900; letter-spacing: -1.5px; line-height: 1; }
+  .live-meta { text-align: right; display: flex; flex-direction: column; gap: 3px; }
+  .live-delta { font-size: 17px; font-weight: 800; color: var(--text); }
+  .live-sub { font-size: 12px; color: var(--muted); }
+  .quick-strip {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+    padding-top: 10px; border-top: 1px solid var(--border);
+  }
+  .q-pill {
+    background: rgba(5, 8, 16, 0.55); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 10px; text-align: center;
+  }
+  .q-pill .ql { font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+  .q-pill .qv { font-size: 15px; font-weight: 800; margin-top: 2px; }
+
+  /* COLORS & BADGES */
   .c-green { color: var(--green); }
   .c-amber { color: var(--amber); }
   .c-red { color: var(--red); }
   .c-accent { color: var(--accent); }
   .c-purple { color: var(--purple); }
-  .err-banner {
-    display: none; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4);
-    color: #fca5a5; padding: 10px 12px; border-radius: 10px; font-size: 12px;
+  .c-teal { color: var(--teal); }
+
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+    border: 1px solid transparent; white-space: nowrap;
   }
-  .settings-box { display: none; gap: 8px; flex-direction: column; }
-  .settings-box.open { display: flex; }
-  .url-row { display: flex; gap: 6px; }
-  input[type="url"], input[type="text"] {
-    flex: 1; min-width: 0; background: var(--bg); color: var(--text);
-    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  .b-ok { background: rgba(34,197,94,.14); color: var(--green); border-color: rgba(34,197,94,.32); }
+  .b-warn { background: rgba(245,158,11,.14); color: var(--amber); border-color: rgba(245,158,11,.32); }
+  .b-bad { background: rgba(239,68,68,.14); color: var(--red); border-color: rgba(239,68,68,.32); }
+  .b-info { background: rgba(56,189,248,.14); color: var(--accent); border-color: rgba(56,189,248,.32); }
+  .b-purple { background: rgba(167,139,250,.14); color: var(--purple); border-color: rgba(167,139,250,.32); }
+
+  /* HERO TIR BAR */
+  .tir-hero-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .tir-big { font-size: 36px; font-weight: 900; letter-spacing: -1px; line-height: 1; }
+  .tir-bar-big {
+    height: 14px; border-radius: 99px; overflow: hidden; display: flex;
+    background: var(--bg); margin-bottom: 8px;
   }
-  .btn-primary {
-    background: var(--accent); color: #04121f; border: none; border-radius: 8px;
-    padding: 8px 12px; font-weight: 700; font-size: 12px; cursor: pointer;
+  .tir-legend { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+
+  /* HEALTH CHECK CARDS */
+  .check-card {
+    background: rgba(18, 27, 46, 0.8); border: 1px solid var(--border);
+    border-radius: 13px; padding: 12px; display: flex; flex-direction: column; gap: 6px;
   }
-  .btn-ghost {
-    background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px 10px; font-weight: 600; font-size: 12px; cursor: pointer;
-  }
-  .chart-wrap { width: 100%; overflow: hidden; margin-top: 6px; }
-  svg { width: 100%; height: auto; display: block; }
+  .check-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .check-lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .check-val { font-size: 22px; font-weight: 800; line-height: 1.1; }
+  .check-sub { font-size: 11px; color: var(--muted); }
+  .prog-track { height: 6px; border-radius: 99px; background: rgba(5,8,16,.7); overflow: hidden; margin-top: 2px; }
+  .prog-fill { height: 100%; border-radius: 99px; transition: width .3s ease; }
+
+  /* BARS & LISTS */
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-lbl { width: 88px; color: var(--muted); font-size: 11px; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 9px; background: rgba(5,8,16,.75); border-radius: 99px; overflow: hidden; display: flex; }
+  .bar-b { background: var(--red); }
+  .bar-i { background: var(--green); }
+  .bar-a { background: var(--amber); }
+  .bar-stat { width: 78px; text-align: right; font-size: 11px; color: var(--muted); flex-shrink: 0; }
+
   .list { display: flex; flex-direction: column; gap: 8px; }
   .item {
-    background: var(--card-2); border: 1px solid var(--border); border-radius: 10px;
-    padding: 10px 12px; display: flex; flex-direction: column; gap: 4px;
+    background: rgba(18, 27, 46, 0.72); border: 1px solid var(--border); border-radius: 12px;
+    padding: 11px 12px; display: flex; flex-direction: column; gap: 4px;
   }
   .item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .item-title { font-weight: 700; font-size: 13px; }
   .item-sub { font-size: 12px; color: var(--muted); }
-  .badge {
-    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
-    border: 1px solid transparent; white-space: nowrap;
+
+  /* ACCORDION LESSONS */
+  details.lesson {
+    background: rgba(18, 27, 46, 0.72); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 12px;
   }
-  .b-ok { background: rgba(34,197,94,.14); color: var(--green); border-color: rgba(34,197,94,.3); }
-  .b-warn { background: rgba(245,158,11,.14); color: var(--amber); border-color: rgba(245,158,11,.3); }
-  .b-bad { background: rgba(239,68,68,.14); color: var(--red); border-color: rgba(239,68,68,.3); }
-  .b-info { background: rgba(56,189,248,.14); color: var(--accent); border-color: rgba(56,189,248,.3); }
-  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 12px; }
-  .bar-lbl { width: 86px; color: var(--muted); font-size: 11px; flex-shrink: 0; }
-  .bar-track { flex: 1; height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; display: flex; }
-  .bar-b { background: var(--red); }
-  .bar-i { background: var(--green); }
-  .bar-a { background: var(--amber); }
-  .bar-stat { width: 72px; text-align: right; font-size: 11px; color: var(--muted); flex-shrink: 0; }
+  details.lesson summary {
+    list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 5px;
+  }
+  details.lesson summary::-webkit-details-marker { display: none; }
+  .lesson-action { font-size: 12.5px; color: var(--text); font-weight: 500; }
+  .lesson-pattern {
+    margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+  }
+  .filter-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .f-chip {
+    border: 1px solid var(--border); background: var(--card-2); color: var(--muted);
+    font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 99px; cursor: pointer;
+  }
+  .f-chip.active { background: var(--accent); color: #04121f; border-color: var(--accent); }
+
+  /* CHARTS */
+  .chart-wrap { width: 100%; overflow: hidden; margin-top: 4px; }
+  svg { width: 100%; height: auto; display: block; }
+
+  /* SETTINGS & ERRORS */
+  .err-banner {
+    display: none; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #fca5a5; padding: 10px 12px; border-radius: 12px; font-size: 12px;
+  }
+  .settings-box { display: none; gap: 8px; flex-direction: column; }
+  .settings-box.open { display: flex; }
+  .url-row { display: flex; gap: 6px; }
+  input[type="url"] {
+    flex: 1; min-width: 0; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border-strong); border-radius: 9px; padding: 8px 10px; font-size: 12px;
+  }
+  .btn-primary {
+    background: var(--accent); color: #04121f; border: none; border-radius: 9px;
+    padding: 8px 12px; font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .btn-ghost {
+    background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+    border-radius: 9px; padding: 8px 10px; font-weight: 600; font-size: 12px; cursor: pointer;
+  }
+
+  /* TABS & BOTTOM NAV */
   .tab-panel { display: none; flex-direction: column; gap: 12px; }
   .tab-panel.active { display: flex; }
   nav {
-    position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
-    background: rgba(7, 11, 18, 0.96); backdrop-filter: blur(8px);
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+    background: rgba(5, 8, 16, 0.94); backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border-top: 1px solid var(--border);
-    padding: 8px 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
     max-width: 720px; margin: 0 auto;
   }
   .nav-btn {
-    border: 1px solid var(--border); background: var(--card); color: var(--muted);
-    font-weight: 800; font-size: 11px; letter-spacing: .5px; padding: 10px 4px;
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    font-weight: 700; font-size: 10px; letter-spacing: .3px; padding: 6px 2px;
     border-radius: 10px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; transition: .15s;
   }
-  .nav-btn.active { background: var(--accent); color: #04121f; border-color: var(--accent); }
+  .nav-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .nav-btn.active {
+    background: rgba(56, 189, 248, 0.14); color: var(--accent);
+    border-color: rgba(56, 189, 248, 0.35);
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="brand">GLUCOAI // 360°</div>
+  <div class="brand"><span class="brand-dot"></span>GLUCOAI 360°</div>
   <div class="pill-group">
     <button class="pill" data-win="7">7G</button>
     <button class="pill active" data-win="14">14G</button>
@@ -165,34 +275,32 @@
     <div class="card">
       <div class="card-title">
         <span>CGM LIVE (xDRIP)</span>
-        <span id="liveAge">--</span>
+        <span class="tag-sub" id="liveAge">--</span>
       </div>
       <div class="live-hero">
         <div class="live-bg" id="liveBg">--</div>
         <div class="live-meta">
-          <div id="liveDelta" style="font-size:16px;font-weight:700;color:var(--text)">--</div>
-          <div>Basale 30G: <strong id="liveBasal">--</strong> U/h</div>
+          <div class="live-delta" id="liveDelta">--</div>
+          <div class="live-sub">Basale 30G: <strong id="liveBasal">--</strong> U/h</div>
         </div>
       </div>
       <div class="chart-wrap" id="chart24h"></div>
+      <div class="quick-strip" id="liveQuickStrip"></div>
     </div>
 
     <div class="card">
-      <div class="card-title"><span>ULTIMI EVENTI (24H)</span></div>
+      <div class="card-title"><span>ULTIMI EVENTI (24H)</span><span class="tag-sub" id="cho24hBadge">-- g CHO</span></div>
       <div class="list" id="events24hList"><div class="item-sub">Caricamento...</div></div>
     </div>
   </section>
 
   <!-- TAB 2: GLICEMIA -->
   <section class="tab-panel" id="tab-glicemia">
-    <div class="card">
-      <div class="card-title"><span>METRICHE GLICEMICHE</span><span id="winDays">-- GG</span></div>
-      <div class="grid-2" id="kpiGrid"></div>
-    </div>
+    <div class="card" id="tirHeroCard"></div>
 
     <div class="card">
-      <div class="card-title"><span>TOP ERRORI RICORRENTI (30G)</span></div>
-      <div class="list" id="topErrorsList"></div>
+      <div class="card-title"><span>METRICHE DETTAGLIATE</span><span class="tag-sub" id="winDays">-- GG</span></div>
+      <div class="grid-3" id="kpiGrid"></div>
     </div>
 
     <div class="card">
@@ -201,16 +309,54 @@
     </div>
 
     <div class="card">
-      <div class="card-title"><span>ANDAMENTO GIORNALIERO</span></div>
+      <div class="card-title"><span>MEDIANE PASTI PER FASCIA</span><span class="tag-sub">STORICO 30G</span></div>
+      <div class="list" id="correlMealList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>TOP ERRORI RICORRENTI</span><span class="tag-sub">30G</span></div>
+      <div class="list" id="topErrorsList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>ANDAMENTO GIORNALIERO</span><span class="tag-sub">ULTIMI 14GG</span></div>
       <div id="dailyBarsBox"></div>
     </div>
   </section>
 
-  <!-- TAB 3: SPORT -->
+  <!-- TAB 3: SALUTE (NUOVO) -->
+  <section class="tab-panel" id="tab-salute">
+    <div class="card">
+      <div class="card-title"><span>CHECK SETTIMANALE (7G)</span><span class="tag-sub">TARGET SALUTE</span></div>
+      <div class="grid-2" id="healthChecksGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>SONNO (30G)</span><span class="tag-sub" id="sleepSummaryBadge">--</span></div>
+      <div class="chart-wrap" id="chartSleep"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>HRV — RECUPERO AUTONOMICO (30G)</span><span class="tag-sub" id="hrvSummaryBadge">--</span></div>
+      <div class="chart-wrap" id="chartHrv"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>RHR — FREQUENZA A RIPOSO (30G)</span><span class="tag-sub" id="rhrSummaryBadge">--</span></div>
+      <div class="chart-wrap" id="chartRhr"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>FORMA & CARICO (INTERVALS.ICU)</span></div>
+      <div class="grid-3" id="loadGrid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: SPORT -->
   <section class="tab-panel" id="tab-sport">
     <div class="card">
-      <div class="card-title"><span>CARICO & RECUPERO (INTERVALS.ICU)</span></div>
-      <div class="grid-3" id="intervalsGrid"></div>
+      <div class="card-title"><span>PROFILI & IOB PRE-SPORT</span><span class="tag-sub">STORICO 30G</span></div>
+      <div class="list" id="correlSportList"></div>
     </div>
 
     <div class="card">
@@ -219,30 +365,41 @@
     </div>
   </section>
 
-  <!-- TAB 4: CORREL. -->
-  <section class="tab-panel" id="tab-correl">
+  <!-- TAB 5: REGOLE -->
+  <section class="tab-panel" id="tab-regole">
     <div class="card">
-      <div class="card-title"><span>SPORT PER PROFILO & IOB PRE</span></div>
-      <div class="list" id="correlSportList"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>MEDIANE PASTI PER FASCIA</span></div>
-      <div class="list" id="correlMealList"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>LEZIONI APPRESE (MEMORIA CLINICA)</span></div>
+      <div class="card-title"><span>MEMORIA CLINICA & REGOLE</span><span class="tag-sub" id="lessonsCount">--</span></div>
+      <div class="filter-row" id="lessonFilters">
+        <button class="f-chip active" data-filter="ALL">Tutte</button>
+        <button class="f-chip" data-filter="Validata">Validate</button>
+        <button class="f-chip" data-filter="OTHER">Attive / Ipotesi</button>
+      </div>
       <div class="list" id="lessonsList"></div>
     </div>
   </section>
 </main>
 
 <nav>
-  <button class="nav-btn active" data-tab="live">LIVE</button>
-  <button class="nav-btn" data-tab="glicemia">GLICEMIA</button>
-  <button class="nav-btn" data-tab="sport">SPORT</button>
-  <button class="nav-btn" data-tab="correl">CORREL.</button>
+  <button class="nav-btn active" data-tab="live">
+    <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    LIVE
+  </button>
+  <button class="nav-btn" data-tab="glicemia">
+    <svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+    GLICEMIA
+  </button>
+  <button class="nav-btn" data-tab="salute">
+    <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+    SALUTE
+  </button>
+  <button class="nav-btn" data-tab="sport">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+    SPORT
+  </button>
+  <button class="nav-btn" data-tab="regole">
+    <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    REGOLE
+  </button>
 </nav>
 
 <script>
@@ -255,7 +412,7 @@ const ARROWS = {
   FortyFiveDown: '↘', SingleDown: '↓', DoubleDown: '⇊', NONE: ''
 };
 
-let state = { win: '14', hud: null, live: null };
+let state = { win: '14', lessonFilter: 'ALL', hud: null, live: null };
 
 function sanitizeUrl(u) {
   if (!u) return DEFAULT_WEBAPP_URL;
@@ -326,6 +483,7 @@ function tierBadgeClass(tier) {
   return 'b-info';
 }
 
+/* ---------- TAB 1: LIVE ---------- */
 function renderLiveHero() {
   const l = state.live;
   const bgEl = document.getElementById('liveBg');
@@ -339,6 +497,17 @@ function renderLiveHero() {
   }
   const basal = state.hud?.analytics?.['14']?.basalRef;
   if (basal) document.getElementById('liveBasal').textContent = basal;
+
+  const iv = state.hud?.intervals || {};
+  const a7 = state.hud?.analytics?.[state.win] || state.hud?.analytics?.['14'];
+  const sleepCls = iv.sleepH >= 7 ? 'c-green' : (iv.sleepH >= 6 ? 'c-amber' : 'c-red');
+  const hrvCls = iv.hrv && iv.hrvAvg30 ? (iv.hrv >= iv.hrvAvg30 ? 'c-green' : 'c-amber') : '';
+  const tirCls = a7?.tir >= 70 ? 'c-green' : 'c-amber';
+  document.getElementById('liveQuickStrip').innerHTML = `
+    <div class="q-pill"><div class="ql">Sonno</div><div class="qv ${sleepCls}">${iv.sleepH ? iv.sleepH + ' h' : '--'}</div></div>
+    <div class="q-pill"><div class="ql">HRV Oggi</div><div class="qv ${hrvCls}">${iv.hrv ?? '--'}</div></div>
+    <div class="q-pill"><div class="ql">TIR ${state.win}G</div><div class="qv ${tirCls}">${a7 ? a7.tir + '%' : '--'}</div></div>
+  `;
 }
 
 function renderChart24h() {
@@ -347,7 +516,7 @@ function renderChart24h() {
   const evs = state.hud?.events24h || [];
   if (pts.length < 2) { wrap.innerHTML = '<div class="item-sub">Nessun dato CGM 24h</div>'; return; }
 
-  const W = 640, H = 190, padL = 32, padR = 10, padT = 12, padB = 22;
+  const W = 640, H = 195, padL = 32, padR = 10, padT = 12, padB = 22;
   const maxT = pts[pts.length - 1].t;
   const minT = maxT - 24 * 3600000;
   const minY = 40, maxY = Math.max(240, ...pts.map(p => p.v));
@@ -355,7 +524,6 @@ function renderChart24h() {
   const xOf = t => padL + ((t - minT) / (maxT - minT)) * (W - padL - padR);
   const yOf = v => padT + (1 - (Math.min(maxY, Math.max(minY, v)) - minY) / (maxY - minY)) * (H - padT - padB);
 
-  // Spezza il path se gap > 20 min
   let d = '';
   for (let i = 0; i < pts.length; i++) {
     const p = pts[i];
@@ -370,7 +538,7 @@ function renderChart24h() {
     const nearest = pts.reduce((a, b) => Math.abs(b.t - e.t) < Math.abs(a.t - e.t) ? b : a, pts[0]);
     const cy = yOf(nearest.v);
     const fill = e.type === 'sport' ? '#a78bfa' : '#38bdf8';
-    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="${fill}" stroke="#070b12" stroke-width="1.5"/>`;
+    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.5" fill="${fill}" stroke="#050810" stroke-width="1.5"/>`;
   }).join('');
 
   const ticks = [0, 6, 12, 18, 24].map(h => {
@@ -382,12 +550,12 @@ function renderChart24h() {
 
   wrap.innerHTML = `
     <svg viewBox="0 0 ${W} ${H}">
-      <rect x="${padL}" y="${y180}" width="${W - padL - padR}" height="${y70 - y180}" fill="rgba(34,197,94,0.08)"/>
+      <rect x="${padL}" y="${y180}" width="${W - padL - padR}" height="${y70 - y180}" fill="rgba(34,197,94,0.08)" rx="4"/>
       <line x1="${padL}" y1="${y180}" x2="${W - padR}" y2="${y180}" stroke="#334155" stroke-dasharray="3,3"/>
-      <line x1="${padL}" y1="${y70}" x2="${W - padR}" y2="${y70}" stroke="#ef4444" stroke-opacity="0.5" stroke-dasharray="3,3"/>
-      <text x="${padL - 4}" y="${y180 + 3}" fill="#64748b" font-size="10" text-anchor="end">180</text>
-      <text x="${padL - 4}" y="${y70 + 3}" fill="#ef4444" font-size="10" text-anchor="end">70</text>
-      <path d="${d}" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="${padL}" y1="${y70}" x2="${W - padR}" y2="${y70}" stroke="#ef4444" stroke-opacity="0.55" stroke-dasharray="3,3"/>
+      <text x="${padL - 5}" y="${y180 + 3}" fill="#64748b" font-size="10" text-anchor="end">180</text>
+      <text x="${padL - 5}" y="${y70 + 3}" fill="#ef4444" font-size="10" text-anchor="end">70</text>
+      <path d="${d}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
       ${markers}
       ${ticks}
     </svg>`;
@@ -396,6 +564,8 @@ function renderChart24h() {
 function renderEvents24h() {
   const list = document.getElementById('events24hList');
   const evs = state.hud?.events24h || [];
+  const totCho24 = evs.filter(e => e.type !== 'sport').reduce((acc, e) => acc + (Number(e.cho) || 0), 0);
+  document.getElementById('cho24hBadge').textContent = `${Math.round(totCho24)} g CHO (24h)`;
   if (!evs.length) { list.innerHTML = '<div class="item-sub">Nessun evento nelle ultime 24h</div>'; return; }
   list.innerHTML = evs.map(e => {
     const hhmm = String(e.dt || '').slice(11, 16);
@@ -420,31 +590,45 @@ function renderEvents24h() {
   }).join('');
 }
 
+/* ---------- TAB 2: GLICEMIA ---------- */
 function renderGlicemia() {
   const a = state.hud?.analytics?.[state.win];
   if (!a) return;
-  document.getElementById('winDays').textContent = `${a.actualDays} GG`;
+  const tar = Math.max(0, +(100 - a.tir - a.tbr).toFixed(1));
+  const scoreCls = a.score >= 75 ? 'b-ok' : (a.score >= 60 ? 'b-warn' : 'b-bad');
+
+  document.getElementById('tirHeroCard').innerHTML = `
+    <div class="card-title"><span>TIME IN RANGE (${state.win}G)</span><span class="badge ${scoreCls}">Score ${a.score}/100</span></div>
+    <div class="tir-hero-top">
+      <div class="tir-big ${a.tir >= 70 ? 'c-green' : 'c-amber'}">${a.tir}%</div>
+      <div style="text-align:right;font-size:12px;color:var(--muted)">
+        TITR (70-140): <strong style="color:var(--text)">${a.titr}%</strong>
+      </div>
+    </div>
+    <div class="tir-bar-big">
+      <div class="bar-b" style="width:${a.tbr}%"></div>
+      <div class="bar-i" style="width:${a.tir}%"></div>
+      <div class="bar-a" style="width:${tar}%"></div>
+    </div>
+    <div class="tir-legend">
+      <span class="c-red">TBR &lt;70: <strong>${a.tbr}%</strong></span>
+      <span class="c-green">TIR: <strong>${a.tir}%</strong></span>
+      <span class="c-amber">TAR &gt;180: <strong>${tar}%</strong></span>
+    </div>
+  `;
+
+  document.getElementById('winDays').textContent = `${a.actualDays} GG VALIDI`;
   const kpis = [
-    { lbl: 'TIR (70-180)', val: `${a.tir}%`, cls: a.tir >= 70 ? 'c-green' : 'c-amber', sub: 'Target >=70%' },
-    { lbl: 'TITR (70-140)', val: `${a.titr}%`, cls: a.titr >= 50 ? 'c-green' : 'c-accent', sub: 'Target >=50%' },
-    { lbl: 'TBR (<70)', val: `${a.tbr}%`, cls: a.tbr <= 4 ? 'c-green' : 'c-red', sub: 'Target <4%' },
-    { lbl: 'CV%', val: `${a.cv}%`, cls: a.cv <= 36 ? 'c-green' : 'c-amber', sub: 'Target <=36%' },
-    { lbl: 'GRI', val: `${a.gri}`, cls: a.gri <= 30 ? 'c-green' : 'c-amber', sub: 'Rischio glicemico' },
-    { lbl: 'GMI', val: `${a.gmi}%`, cls: 'c-accent', sub: 'HbA1c stimata' },
-    { lbl: 'IPO REALI', val: `${a.ipoTotali}`, cls: a.ipoTotali <= 5 ? 'c-green' : 'c-red', sub: `Rimbalzi >180: ${a.reboundPct}% (${a.overtreatment})` },
-    { lbl: 'GLUCOSCORE', val: `${a.score}/100`, cls: a.score >= 75 ? 'c-green' : (a.score >= 60 ? 'c-amber' : 'c-red'), sub: 'Indice composito' }
+    { lbl: 'CV%', val: `${a.cv}%`, cls: a.cv <= 36 ? 'c-green' : 'c-amber', sub: 'Target ≤36%' },
+    { lbl: 'GRI', val: `${a.gri}`, cls: a.gri <= 30 ? 'c-green' : 'c-amber', sub: 'Rischio' },
+    { lbl: 'GMI', val: `${a.gmi}%`, cls: 'c-accent', sub: 'HbA1c stim.' },
+    { lbl: 'IPO REALI', val: `${a.ipoTotali}`, cls: a.ipoTotali <= 5 ? 'c-green' : 'c-red', sub: `Rimbalzi ${a.reboundPct}%` },
+    { lbl: 'OVERTREAT', val: `${a.overtreatment}`, cls: a.overtreatment <= 3 ? 'c-green' : 'c-amber', sub: 'Ipo → >180' },
+    { lbl: 'BASALE 30G', val: `${a.basalRef}`, cls: 'c-teal', sub: 'U/h CamAPS' }
   ];
   document.getElementById('kpiGrid').innerHTML = kpis.map(k =>
     `<div class="kpi"><div class="lbl">${k.lbl}</div><div class="val ${k.cls}">${k.val}</div><div class="sub">${k.sub}</div></div>`
   ).join('');
-
-  const errs = a.topErrors || [];
-  document.getElementById('topErrorsList').innerHTML = errs.length ? errs.map(e =>
-    `<div class="item">
-      <div class="item-top"><div class="item-title">${e.label}</div><span class="badge ${e.pct >= 50 ? 'b-bad' : 'b-warn'}">${e.pct}%</span></div>
-      <div class="item-sub">${e.count} su ${e.total} eventi (${e.area})</div>
-    </div>`
-  ).join('') : '<div class="item-sub">Nessun errore ricorrente rilevante.</div>';
 
   document.getElementById('slotsBox').innerHTML = (a.slots || []).map(s =>
     `<div class="bar-row">
@@ -457,6 +641,27 @@ function renderGlicemia() {
       <div class="bar-stat">${s.tir}% · μ${s.mean}</div>
     </div>`
   ).join('');
+
+  const ml = state.hud?.mealStats || {};
+  document.getElementById('correlMealList').innerHTML = Object.keys(ml).map(k => {
+    const m = ml[k];
+    const pctOk = m.n ? Math.round((m.puliti / m.n) * 100) : 0;
+    return `<div class="item">
+      <div class="item-top">
+        <div class="item-title">${k}</div>
+        <span class="badge ${pctOk >= 50 ? 'b-ok' : (pctOk >= 25 ? 'b-warn' : 'b-bad')}">${m.puliti}/${m.n} puliti (${pctOk}%)</span>
+      </div>
+      <div class="item-sub">Picco med <strong>${m.piccoMed ?? '--'}</strong> (Δ ${m.deltaMed ?? '--'}) · Rientro &lt;140: ${m.rientroMed ?? '--'}m · CHO med ${m.choMed ?? '--'}g</div>
+    </div>`;
+  }).join('');
+
+  const errs = a.topErrors || [];
+  document.getElementById('topErrorsList').innerHTML = errs.length ? errs.map(e =>
+    `<div class="item">
+      <div class="item-top"><div class="item-title">${e.label}</div><span class="badge ${e.pct >= 50 ? 'b-bad' : 'b-warn'}">${e.pct}%</span></div>
+      <div class="item-sub">${e.count} su ${e.total} eventi (${e.area})</div>
+    </div>`
+  ).join('') : '<div class="item-sub">Nessun errore ricorrente rilevante.</div>';
 
   document.getElementById('dailyBarsBox').innerHTML = (a.dailyBars || []).slice(-14).reverse().map(d =>
     `<div class="bar-row">
@@ -471,25 +676,171 @@ function renderGlicemia() {
   ).join('');
 }
 
-function renderSport() {
+/* ---------- TAB 3: SALUTE ---------- */
+function renderSalute() {
   const iv = state.hud?.intervals || {};
-  const metrics = [
-    { lbl: 'CTL (Fit)', val: iv.ctl ?? '--', sub: `30g: ${iv.ctlAvg30 ?? '--'}` },
+  const sleepMap = iv.sleepByDay || {};
+  const sleepEntries = Object.entries(sleepMap).sort((a, b) => a[0].localeCompare(b[0]));
+  const last7Sleep = sleepEntries.slice(-7).map(e => Number(e[1])).filter(v => !isNaN(v));
+  const sleepAvg7 = last7Sleep.length ? +(last7Sleep.reduce((s, v) => s + v, 0) / last7Sleep.length).toFixed(1) : null;
+  const shortNights = last7Sleep.filter(v => v < 6.5).length;
+
+  // Allenamento ultimi 7 giorni da recentSport
+  const nowMs = Date.now();
+  const weekSport = (state.hud?.recentSport || []).filter(s => {
+    const t = Date.parse(String(s.dt || '').replace(' ', 'T'));
+    return !isNaN(t) && (nowMs - t) <= 7.5 * 86400000;
+  });
+  const forzaCount = weekSport.filter(s => s.prof === 'Forza' || s.disc === 'WeightTraining').length;
+  const aeroMin = weekSport.filter(s => s.prof !== 'Forza' && s.disc !== 'WeightTraining').reduce((acc, s) => acc + (Number(s.dur) || 0), 0);
+  const totSportMin = weekSport.reduce((acc, s) => acc + (Number(s.dur) || 0), 0);
+
+  // Recupero HRV / RHR
+  const hrvDiffPct = (iv.hrv && iv.hrvAvg30) ? Math.round(((iv.hrv - iv.hrvAvg30) / iv.hrvAvg30) * 100) : null;
+  const recStatus = hrvDiffPct === null ? { lbl: '--', cls: 'b-info' }
+    : (hrvDiffPct >= -5 ? { lbl: 'Ottimo', cls: 'b-ok' } : (hrvDiffPct >= -15 ? { lbl: 'Attenzione', cls: 'b-warn' } : { lbl: 'Basso', cls: 'b-bad' }));
+
+  // Forma TSB / ACWR
+  const acwr = Number(iv.acwr);
+  const formStatus = isNaN(acwr) ? { lbl: '--', cls: 'b-info' }
+    : (acwr >= 0.8 && acwr <= 1.3 ? { lbl: 'Ottimale', cls: 'b-ok' } : (acwr > 1.3 ? { lbl: 'Sovraccarico', cls: 'b-bad' } : { lbl: 'Scarico', cls: 'b-warn' }));
+
+  // Sleep badge
+  const slStatus = sleepAvg7 === null ? { lbl: '--', cls: 'b-info' }
+    : (sleepAvg7 >= 7.2 ? { lbl: 'OK', cls: 'b-ok' } : (sleepAvg7 >= 6.5 ? { lbl: 'Sotto target', cls: 'b-warn' } : { lbl: 'Debito', cls: 'b-bad' }));
+
+  // Training badge
+  const trOk = forzaCount >= 2 && totSportMin >= 150;
+  const trStatus = trOk ? { lbl: 'In target', cls: 'b-ok' } : (totSportMin >= 90 ? { lbl: 'Parziale', cls: 'b-warn' } : { lbl: 'Basso', cls: 'b-bad' });
+
+  document.getElementById('healthChecksGrid').innerHTML = `
+    <div class="check-card">
+      <div class="check-head"><span class="check-lbl">Sonno 7G</span><span class="badge ${slStatus.cls}">${slStatus.lbl}</span></div>
+      <div class="check-val">${sleepAvg7 ?? '--'} <span style="font-size:13px;color:var(--muted)">h/notte</span></div>
+      <div class="check-sub">Target 7.5h · ${shortNights} notti &lt;6.5h</div>
+      <div class="prog-track"><div class="prog-fill" style="width:${Math.min(100, (sleepAvg7 || 0) / 7.5 * 100)}%;background:${sleepAvg7 >= 7.2 ? 'var(--green)' : (sleepAvg7 >= 6.5 ? 'var(--amber)' : 'var(--red)')}"></div></div>
+    </div>
+    <div class="check-card">
+      <div class="check-head"><span class="check-lbl">Movimento 7G</span><span class="badge ${trStatus.cls}">${trStatus.lbl}</span></div>
+      <div class="check-val">${totSportMin} <span style="font-size:13px;color:var(--muted)">min</span></div>
+      <div class="check-sub">Forza: ${forzaCount}/3 · Aero/Walk: ${aeroMin}m</div>
+      <div class="prog-track"><div class="prog-fill" style="width:${Math.min(100, totSportMin / 210 * 100)}%;background:${trOk ? 'var(--green)' : 'var(--amber)'}"></div></div>
+    </div>
+    <div class="check-card">
+      <div class="check-head"><span class="check-lbl">Recupero</span><span class="badge ${recStatus.cls}">${recStatus.lbl}</span></div>
+      <div class="check-val">${iv.hrv ?? '--'} <span style="font-size:13px;color:var(--muted)">HRV</span></div>
+      <div class="check-sub">${hrvDiffPct !== null ? (hrvDiffPct >= 0 ? '+' : '') + hrvDiffPct + '% vs 30G' : '--'} · RHR ${iv.rhr ?? '--'} bpm</div>
+    </div>
+    <div class="check-card">
+      <div class="check-head"><span class="check-lbl">Forma & Carico</span><span class="badge ${formStatus.cls}">${formStatus.lbl}</span></div>
+      <div class="check-val">${iv.tsb ?? '--'} <span style="font-size:13px;color:var(--muted)">TSB</span></div>
+      <div class="check-sub">ACWR ${iv.acwr ?? '--'} · CTL ${iv.ctl ?? '--'}</div>
+    </div>
+  `;
+
+  document.getElementById('sleepSummaryBadge').textContent = `Oggi ${iv.sleepH ?? '--'}h · Media 30G ${iv.sleepAvg30 ?? '--'}h`;
+  document.getElementById('hrvSummaryBadge').textContent = `Oggi ${iv.hrv ?? '--'} · Media 30G ${iv.hrvAvg30 ?? '--'}`;
+  document.getElementById('rhrSummaryBadge').textContent = `Oggi ${iv.rhr ?? '--'} · Media 30G ${iv.rhrAvg30 ?? '--'}`;
+
+  renderSleepChart(sleepEntries.slice(-28), iv.sleepAvg30);
+  renderLineChart('chartHrv', iv.hrvSeries || [], iv.hrvAvg30, '#22c55e');
+  renderLineChart('chartRhr', iv.rhrSeries || [], iv.rhrAvg30, '#f59e0b');
+
+  const loadMetrics = [
+    { lbl: 'CTL (Fit)', val: iv.ctl ?? '--', sub: `30G: ${iv.ctlAvg30 ?? '--'}` },
     { lbl: 'ATL (Fat)', val: iv.atl ?? '--', sub: `ACWR: ${iv.acwr ?? '--'}` },
-    { lbl: 'TSB (Form)', val: iv.tsb ?? '--', sub: iv.tsb >= 0 ? 'Fresco' : 'Carico' },
-    { lbl: 'HRV', val: iv.hrv ?? '--', sub: `30g: ${iv.hrvAvg30 ?? '--'}` },
-    { lbl: 'RHR', val: iv.rhr ?? '--', sub: `30g: ${iv.rhrAvg30 ?? '--'}` },
-    { lbl: 'Basale 30G', val: state.hud?.analytics?.['14']?.basalRef ?? '--', sub: 'U/h CamAPS' }
+    { lbl: 'TSB (Form)', val: iv.tsb ?? '--', sub: iv.tsb >= 0 ? 'Fresco' : 'Carico' }
   ];
-  document.getElementById('intervalsGrid').innerHTML = metrics.map(m =>
-    `<div class="kpi"><div class="lbl">${m.lbl}</div><div class="val" style="font-size:18px">${m.val}</div><div class="sub">${m.sub}</div></div>`
+  document.getElementById('loadGrid').innerHTML = loadMetrics.map(m =>
+    `<div class="kpi"><div class="lbl">${m.lbl}</div><div class="val" style="font-size:19px">${m.val}</div><div class="sub">${m.sub}</div></div>`
   ).join('');
+}
+
+function renderSleepChart(entries, avg) {
+  const wrap = document.getElementById('chartSleep');
+  if (!entries.length) { wrap.innerHTML = '<div class="item-sub">Nessun dato sonno</div>'; return; }
+  const W = 640, H = 150, padL = 28, padR = 8, padT = 12, padB = 20;
+  const maxY = 10;
+  const bw = (W - padL - padR) / entries.length;
+  const yOf = v => padT + (1 - Math.min(maxY, Math.max(0, v)) / maxY) * (H - padT - padB);
+
+  const bars = entries.map(([d, v], i) => {
+    const val = Number(v) || 0;
+    const x = padL + i * bw + 2;
+    const y = yOf(val);
+    const h = Math.max(2, yOf(0) - y);
+    const fill = val >= 7 ? '#22c55e' : (val >= 6 ? '#f59e0b' : '#ef4444');
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(4, bw - 4).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${fill}" opacity="0.85"/>`;
+  }).join('');
+
+  const yTarget = yOf(7.5);
+  const yAvg = avg ? yOf(avg) : null;
+  const step = Math.max(1, Math.floor(entries.length / 5));
+  const ticks = entries.map(([d], i) => {
+    if (i % step !== 0 && i !== entries.length - 1) return '';
+    const x = padL + i * bw + bw / 2;
+    return `<text x="${x.toFixed(1)}" y="${H - 4}" fill="#64748b" font-size="10" text-anchor="middle">${d.slice(5)}</text>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}">
+      <line x1="${padL}" y1="${yTarget}" x2="${W - padR}" y2="${yTarget}" stroke="#38bdf8" stroke-opacity="0.45" stroke-dasharray="4,3"/>
+      <text x="${padL - 4}" y="${yTarget + 3}" fill="#38bdf8" font-size="9" text-anchor="end">7.5</text>
+      ${yAvg ? `<line x1="${padL}" y1="${yAvg}" x2="${W - padR}" y2="${yAvg}" stroke="#94a3b8" stroke-opacity="0.5" stroke-dasharray="2,3"/>` : ''}
+      ${bars}
+      ${ticks}
+    </svg>`;
+}
+
+function renderLineChart(elId, series, avg, color) {
+  const wrap = document.getElementById(elId);
+  if (series.length < 2) { wrap.innerHTML = '<div class="item-sub">Dati insufficienti</div>'; return; }
+  const W = 640, H = 140, padL = 32, padR = 8, padT = 12, padB = 20;
+  const vals = series.map(p => Number(p.v)).filter(v => !isNaN(v));
+  const minY = Math.floor(Math.min(...vals) * 0.9);
+  const maxY = Math.ceil(Math.max(...vals) * 1.08);
+  const xOf = i => padL + (i / (series.length - 1)) * (W - padL - padR);
+  const yOf = v => padT + (1 - (v - minY) / Math.max(1, maxY - minY)) * (H - padT - padB);
+
+  const d = series.map((p, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(p.v).toFixed(1)}`).join(' ');
+  const yAvg = avg ? yOf(avg) : null;
+  const step = Math.max(1, Math.floor(series.length / 5));
+  const ticks = series.map((p, i) => {
+    if (i % step !== 0 && i !== series.length - 1) return '';
+    return `<text x="${xOf(i).toFixed(1)}" y="${H - 4}" fill="#64748b" font-size="10" text-anchor="middle">${p.d}</text>`;
+  }).join('');
+
+  wrap.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}">
+      ${yAvg ? `<line x1="${padL}" y1="${yAvg}" x2="${W - padR}" y2="${yAvg}" stroke="#94a3b8" stroke-opacity="0.45" stroke-dasharray="3,3"/>
+      <text x="${padL - 4}" y="${yAvg + 3}" fill="#94a3b8" font-size="9" text-anchor="end">${avg}</text>` : ''}
+      <path d="${d}" fill="none" stroke="${color}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      ${ticks}
+    </svg>`;
+}
+
+/* ---------- TAB 4: SPORT ---------- */
+function renderSport() {
+  const sp = state.hud?.sportStats || {};
+  document.getElementById('correlSportList').innerHTML = Object.keys(sp).map(k => {
+    const s = sp[k];
+    const fmt = (lbl, g) => g.n ? `${lbl} (n=${g.n}): Δ <strong>${g.deltaMed}</strong> · min6h <strong>${g.min6hMed}</strong>` : `${lbl}: --`;
+    return `<div class="item">
+      <div class="item-top">
+        <div class="item-title">${k}</div>
+        <span class="badge ${s.total >= 6 ? 'b-ok' : (s.total >= 3 ? 'b-warn' : 'b-info')}">n=${s.total} (Affidabili: ${s.tierA})</span>
+      </div>
+      <div class="item-sub">${fmt('IOB <1.5U', s.lowIob)}</div>
+      <div class="item-sub">${fmt('IOB ≥1.5U', s.highIob)}</div>
+      ${k !== 'Forza' && s.choHMed !== null ? `<div class="item-sub">Fueling mediano: ${s.choHMed} g/h (tot ${s.choTotMed}g)</div>` : ''}
+    </div>`;
+  }).join('');
 
   const list = state.hud?.recentSport || [];
   document.getElementById('sportList').innerHTML = list.map(s => {
     const bCls = tierBadgeClass(s.tier);
     const dStr = s.delta === null ? '--' : (s.delta >= 0 ? `+${s.delta}` : s.delta);
-    const choStr = s.choTot > 0 ? ` · CHO ${s.choTot}g (Corr ${s.choCorr ?? 0}g / Integ ${s.choInteg ?? 0}g)` : '';
+    const choStr = s.choTot > 0 ? ` · CHO ${s.choTot}g (Corr ${s.choCorr ?? 0} / Integ ${s.choInteg ?? 0})` : '';
     return `<div class="item">
       <div class="item-top">
         <div class="item-title">${String(s.dt).slice(5, 16)} · ${s.note || s.disc}</div>
@@ -501,46 +852,27 @@ function renderSport() {
   }).join('');
 }
 
-function renderCorrel() {
-  const sp = state.hud?.sportStats || {};
-  document.getElementById('correlSportList').innerHTML = Object.keys(sp).map(k => {
-    const s = sp[k];
-    const fmt = (lbl, g) => g.n ? `${lbl} (n=${g.n}): Δ <strong>${g.deltaMed}</strong> · min6h <strong>${g.min6hMed}</strong>` : `${lbl}: --`;
-    return `<div class="item">
-      <div class="item-top">
-        <div class="item-title">${k}</div>
-        <span class="badge ${s.total >= 6 ? 'b-ok' : (s.total >= 3 ? 'b-warn' : 'b-info')}">n=${s.total} (Affidabili: ${s.tierA})</span>
-      </div>
-      <div class="item-sub">${fmt('IOB <1.5U', s.lowIob)}</div>
-      <div class="item-sub">${fmt('IOB >=1.5U', s.highIob)}</div>
-      ${k !== 'Forza' && s.choHMed !== null ? `<div class="item-sub">Fueling mediano: ${s.choHMed} g/h (tot ${s.choTotMed}g)</div>` : ''}
-    </div>`;
-  }).join('');
-
-  const ml = state.hud?.mealStats || {};
-  document.getElementById('correlMealList').innerHTML = Object.keys(ml).map(k => {
-    const m = ml[k];
-    const pctOk = m.n ? Math.round((m.puliti / m.n) * 100) : 0;
-    return `<div class="item">
-      <div class="item-top">
-        <div class="item-title">${k}</div>
-        <span class="badge ${pctOk >= 50 ? 'b-ok' : (pctOk >= 25 ? 'b-warn' : 'b-bad')}">${m.puliti}/${m.n} puliti (${pctOk}%)</span>
-      </div>
-      <div class="item-sub">Picco med ${m.piccoMed ?? '--'} mg/dL (Δ ${m.deltaMed ?? '--'}) · Rientro &lt;140: ${m.rientroMed ?? '--'}m · CHO med ${m.choMed ?? '--'}g</div>
-    </div>`;
-  }).join('');
-
-  const lessons = state.hud?.lessons || [];
-  document.getElementById('lessonsList').innerHTML = lessons.length ? lessons.map(l =>
-    `<div class="item">
-      <div class="item-top">
-        <div class="item-title">${l.ID} · ${l.Area}</div>
-        <span class="badge ${l.Stato === 'Validata' ? 'b-ok' : 'b-warn'}">${l.Stato} (${l.Conferme_n})</span>
-      </div>
-      <div class="item-sub">${l.Pattern_Osservato}</div>
-      <div class="item-sub" style="color:var(--text)">→ ${l.Azione_Operativa}</div>
-    </div>`
-  ).join('') : '<div class="item-sub">Nessuna lezione attiva.</div>';
+/* ---------- TAB 5: REGOLE ---------- */
+function renderRegole() {
+  const all = state.hud?.lessons || [];
+  const filtered = all.filter(l => {
+    if (state.lessonFilter === 'Validata') return l.Stato === 'Validata';
+    if (state.lessonFilter === 'OTHER') return l.Stato !== 'Validata';
+    return true;
+  });
+  document.getElementById('lessonsCount').textContent = `${filtered.length}/${all.length}`;
+  document.getElementById('lessonsList').innerHTML = filtered.length ? filtered.map(l => `
+    <details class="lesson">
+      <summary>
+        <div class="item-top">
+          <div class="item-title">${l.ID} · ${l.Area}</div>
+          <span class="badge ${l.Stato === 'Validata' ? 'b-ok' : 'b-warn'}">${l.Stato} (${l.Conferme_n})</span>
+        </div>
+        <div class="lesson-action">→ ${l.Azione_Operativa}</div>
+      </summary>
+      <div class="lesson-pattern">${l.Pattern_Osservato}</div>
+    </details>
+  `).join('') : '<div class="item-sub">Nessuna regola in questa categoria.</div>';
 }
 
 function renderAll() {
@@ -548,8 +880,9 @@ function renderAll() {
   renderChart24h();
   renderEvents24h();
   renderGlicemia();
+  renderSalute();
   renderSport();
-  renderCorrel();
+  renderRegole();
 }
 
 // Event listeners
@@ -558,6 +891,7 @@ document.querySelectorAll('.pill').forEach(btn => {
     document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     state.win = btn.dataset.win;
+    renderLiveHero();
     renderGlicemia();
   });
 });
@@ -568,6 +902,16 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+document.querySelectorAll('#lessonFilters .f-chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#lessonFilters .f-chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.lessonFilter = btn.dataset.filter;
+    renderRegole();
   });
 });
 

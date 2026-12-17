@@ -409,9 +409,9 @@
 </nav>
 
 <script>
-const DEFAULT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxmbF5gsfh2SMA7RR8OElwF68zLtNTeEX9hCkMcVv-qIVhe-mv0zeBq5DD5fyuJpYkPwQ/exec';
+const DEFAULT_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxmbF5gsfh2SMA7RR8OEIwF68zLtNTeEX9hCkMcVv-qIVhe-mv0zeBq5DD5fyuJpYkPwQ/exec';
 const NIGHTSCOUT_URL = 'https://34.30.169.26.sslip.io';
-const STORAGE_KEY = 'glucoai_webapp_url_v2';
+const STORAGE_KEY = 'glucoai_webapp_url_v3';
 
 const ARROWS = {
   DoubleUp: '⇈', SingleUp: '↑', FortyFiveUp: '↗', Flat: '→',
@@ -610,7 +610,7 @@ function renderEvents24h() {
   const list = document.getElementById('events24hList');
   const evs = state.hud?.events24h || [];
   const totCho24 = evs.filter(e => e.type !== 'sport').reduce((acc, e) => acc + (Number(e.cho) || 0), 0);
-  document.getElementById('cho24hBadge').textContent = `${Math.round(totCho24)} g CHO (24h)`;
+  document.getElementById('cho24hBadge').textContent = evs.some(e => e.type !== 'sport') ? `${Math.round(totCho24)} g CHO (24h)` : 'CHO in attesa';
   if (!evs.length) { list.innerHTML = '<div class="item-sub">Nessun evento nelle ultime 24h</div>'; return; }
   list.innerHTML = evs.map(e => {
     const hhmm = String(e.dt || '').slice(11, 16);
@@ -619,7 +619,7 @@ function renderEvents24h() {
       return `<div class="item">
         <div class="item-top">
           <div class="item-title c-purple">${hhmm} · ${e.desc}</div>
-          <span class="badge ${tierBadgeClass(e.tier)}">${e.tier}</span>
+          <span class="badge ${tierBadgeClass(e.tier)}">${String(e.tier || '--').replace(/_/g, ' ')}</span>
         </div>
         <div class="item-sub">${e.fascia} · ${e.dur} min · Δ ${d} mg/dL</div>
       </div>`;
@@ -628,7 +628,7 @@ function renderEvents24h() {
     return `<div class="item">
       <div class="item-top">
         <div class="item-title">${hhmm} · ${e.fascia}: ${e.desc}</div>
-        <span class="badge ${bCls}">${e.esito || '--'}</span>
+        <span class="badge ${bCls}">${String(e.esito || '--').replace(/_/g, ' ')}</span>
       </div>
       <div class="item-sub">${e.cho}g CHO · ${e.bolo}U${e.note ? ' · ' + e.note : ''}</div>
     </div>`;
@@ -896,7 +896,7 @@ function renderSport() {
     return `<div class="item">
       <div class="item-top">
         <div class="item-title">${String(s.dt).slice(5, 16)} · ${s.note || s.disc}</div>
-        <span class="badge ${bCls}">${s.tier}</span>
+        <span class="badge ${bCls}">${String(s.tier || '--').replace(/_/g, ' ')}</span>
       </div>
       <div class="item-sub">${s.prof} · ${s.dur}m · IOB ${s.iob}U · BG ${s.bgPre ?? '--'}→${s.bgFine ?? '--'} (Δ ${dStr}) · min6h ${s.min6h ?? '--'}${choStr}</div>
       ${s.conf ? `<div class="item-sub" style="color:#fbbf24">Conf: ${s.conf}</div>` : ''}

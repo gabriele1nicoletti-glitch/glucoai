@@ -86,6 +86,7 @@
     font-size: 10px; color: var(--dim); font-weight: 700;
     background: rgba(148,163,184,0.08); padding: 2px 7px; border-radius: 99px;
   }
+  .hint { font-size: 11.5px; color: var(--muted); margin: -6px 0 11px; line-height: 1.4; }
 
   .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -310,6 +311,7 @@
 
     <div class="card">
       <div class="card-title"><span>MEDIANE PASTI PER FASCIA</span><span class="tag-sub">STORICO 30G</span></div>
+      <div class="hint">Criterio severo: "Pulito" = picco ≤180 e zero ipo &lt;70 in 4,5h. Include pasti con confondenti (pasti ravvicinati / partenza alta).</div>
       <div class="list" id="correlMealList"></div>
     </div>
 
@@ -324,7 +326,7 @@
     </div>
   </section>
 
-  <!-- TAB 3: SALUTE (NUOVO) -->
+  <!-- TAB 3: SALUTE -->
   <section class="tab-panel" id="tab-salute">
     <div class="card">
       <div class="card-title"><span>CHECK SETTIMANALE (7G)</span><span class="tag-sub">TARGET SALUTE</span></div>
@@ -338,16 +340,19 @@
 
     <div class="card">
       <div class="card-title"><span>HRV — RECUPERO AUTONOMICO (30G)</span><span class="tag-sub" id="hrvSummaryBadge">--</span></div>
+      <div class="hint">Fascia verde = il tuo normale (25°–75° percentile 30G). Più alto = recupero migliore; crolli segnalano stress, fatica o poco sonno.</div>
       <div class="chart-wrap" id="chartHrv"></div>
     </div>
 
     <div class="card">
       <div class="card-title"><span>RHR — FREQUENZA A RIPOSO (30G)</span><span class="tag-sub" id="rhrSummaryBadge">--</span></div>
+      <div class="hint">Fascia verde = il tuo normale 30G. Più basso = recupero migliore; picchi verso l'alto indicano stress o recupero incompleto.</div>
       <div class="chart-wrap" id="chartRhr"></div>
     </div>
 
     <div class="card">
       <div class="card-title"><span>FORMA & CARICO (INTERVALS.ICU)</span></div>
+      <div class="hint">CTL = forma cronica · ATL = fatica recente · TSB = freschezza (&gt;0 fresco, &lt;0 carico) · ACWR ottimale 0.8–1.3.</div>
       <div class="grid-3" id="loadGrid"></div>
     </div>
   </section>
@@ -356,6 +361,7 @@
   <section class="tab-panel" id="tab-sport">
     <div class="card">
       <div class="card-title"><span>PROFILI & IOB PRE-SPORT</span><span class="tag-sub">STORICO 30G</span></div>
+      <div class="hint">Impatto glicemico (Δ e minimo 6h) diviso per insulina attiva (IOB) prima dell'attività.</div>
       <div class="list" id="correlSportList"></div>
     </div>
 
@@ -481,6 +487,17 @@ function tierBadgeClass(tier) {
   if (tier === 'Dato_Affidabile') return 'b-ok';
   if (tier === 'Con_Confondenti') return 'b-warn';
   return 'b-info';
+}
+
+function pctRange(series) {
+  const vals = (series || []).map(p => Number(p.v)).filter(v => !isNaN(v)).sort((a, b) => a - b);
+  if (vals.length < 4) return null;
+  const q = p => {
+    const idx = (vals.length - 1) * p;
+    const lo = Math.floor(idx), hi = Math.ceil(idx);
+    return Math.round(vals[lo] + (vals[hi] - vals[lo]) * (idx - lo));
+  };
+  return { p25: q(0.25), p75: q(0.75) };
 }
 
 /* ---------- TAB 1: LIVE ---------- */
@@ -685,7 +702,6 @@ function renderSalute() {
   const sleepAvg7 = last7Sleep.length ? +(last7Sleep.reduce((s, v) => s + v, 0) / last7Sleep.length).toFixed(1) : null;
   const shortNights = last7Sleep.filter(v => v < 6.5).length;
 
-  // Allenamento ultimi 7 giorni da recentSport
   const nowMs = Date.now();
   const weekSport = (state.hud?.recentSport || []).filter(s => {
     const t = Date.parse(String(s.dt || '').replace(' ', 'T'));
@@ -695,21 +711,17 @@ function renderSalute() {
   const aeroMin = weekSport.filter(s => s.prof !== 'Forza' && s.disc !== 'WeightTraining').reduce((acc, s) => acc + (Number(s.dur) || 0), 0);
   const totSportMin = weekSport.reduce((acc, s) => acc + (Number(s.dur) || 0), 0);
 
-  // Recupero HRV / RHR
   const hrvDiffPct = (iv.hrv && iv.hrvAvg30) ? Math.round(((iv.hrv - iv.hrvAvg30) / iv.hrvAvg30) * 100) : null;
   const recStatus = hrvDiffPct === null ? { lbl: '--', cls: 'b-info' }
     : (hrvDiffPct >= -5 ? { lbl: 'Ottimo', cls: 'b-ok' } : (hrvDiffPct >= -15 ? { lbl: 'Attenzione', cls: 'b-warn' } : { lbl: 'Basso', cls: 'b-bad' }));
 
-  // Forma TSB / ACWR
   const acwr = Number(iv.acwr);
   const formStatus = isNaN(acwr) ? { lbl: '--', cls: 'b-info' }
     : (acwr >= 0.8 && acwr <= 1.3 ? { lbl: 'Ottimale', cls: 'b-ok' } : (acwr > 1.3 ? { lbl: 'Sovraccarico', cls: 'b-bad' } : { lbl: 'Scarico', cls: 'b-warn' }));
 
-  // Sleep badge
   const slStatus = sleepAvg7 === null ? { lbl: '--', cls: 'b-info' }
     : (sleepAvg7 >= 7.2 ? { lbl: 'OK', cls: 'b-ok' } : (sleepAvg7 >= 6.5 ? { lbl: 'Sotto target', cls: 'b-warn' } : { lbl: 'Debito', cls: 'b-bad' }));
 
-  // Training badge
   const trOk = forzaCount >= 2 && totSportMin >= 150;
   const trStatus = trOk ? { lbl: 'In target', cls: 'b-ok' } : (totSportMin >= 90 ? { lbl: 'Parziale', cls: 'b-warn' } : { lbl: 'Basso', cls: 'b-bad' });
 
@@ -738,9 +750,11 @@ function renderSalute() {
     </div>
   `;
 
+  const hrvBand = pctRange(iv.hrvSeries);
+  const rhrBand = pctRange(iv.rhrSeries);
   document.getElementById('sleepSummaryBadge').textContent = `Oggi ${iv.sleepH ?? '--'}h · Media 30G ${iv.sleepAvg30 ?? '--'}h`;
-  document.getElementById('hrvSummaryBadge').textContent = `Oggi ${iv.hrv ?? '--'} · Media 30G ${iv.hrvAvg30 ?? '--'}`;
-  document.getElementById('rhrSummaryBadge').textContent = `Oggi ${iv.rhr ?? '--'} · Media 30G ${iv.rhrAvg30 ?? '--'}`;
+  document.getElementById('hrvSummaryBadge').textContent = `Oggi ${iv.hrv ?? '--'}${hrvBand ? ` · Normale ${hrvBand.p25}–${hrvBand.p75}` : ''}`;
+  document.getElementById('rhrSummaryBadge').textContent = `Oggi ${iv.rhr ?? '--'}${rhrBand ? ` · Normale ${rhrBand.p25}–${rhrBand.p75}` : ''}`;
 
   renderSleepChart(sleepEntries.slice(-28), iv.sleepAvg30);
   renderLineChart('chartHrv', iv.hrvSeries || [], iv.hrvAvg30, '#22c55e');
@@ -795,12 +809,22 @@ function renderSleepChart(entries, avg) {
 function renderLineChart(elId, series, avg, color) {
   const wrap = document.getElementById(elId);
   if (series.length < 2) { wrap.innerHTML = '<div class="item-sub">Dati insufficienti</div>'; return; }
-  const W = 640, H = 140, padL = 32, padR = 8, padT = 12, padB = 20;
+  const W = 640, H = 148, padL = 34, padR = 8, padT = 12, padB = 20;
   const vals = series.map(p => Number(p.v)).filter(v => !isNaN(v));
   const minY = Math.floor(Math.min(...vals) * 0.9);
   const maxY = Math.ceil(Math.max(...vals) * 1.08);
   const xOf = i => padL + (i / (series.length - 1)) * (W - padL - padR);
   const yOf = v => padT + (1 - (v - minY) / Math.max(1, maxY - minY)) * (H - padT - padB);
+
+  const band = pctRange(series);
+  const bandSvg = band ? (() => {
+    const yTop = yOf(band.p75), yBot = yOf(band.p25);
+    return `
+      <rect x="${padL}" y="${yTop.toFixed(1)}" width="${W - padL - padR}" height="${Math.max(2, yBot - yTop).toFixed(1)}" fill="rgba(34,197,94,0.13)" rx="3"/>
+      <text x="${padL - 4}" y="${(yTop + 3).toFixed(1)}" fill="#22c55e" font-size="9" text-anchor="end">${band.p75}</text>
+      <text x="${padL - 4}" y="${(yBot + 3).toFixed(1)}" fill="#22c55e" font-size="9" text-anchor="end">${band.p25}</text>
+    `;
+  })() : '';
 
   const d = series.map((p, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(p.v).toFixed(1)}`).join(' ');
   const yAvg = avg ? yOf(avg) : null;
@@ -812,9 +836,9 @@ function renderLineChart(elId, series, avg, color) {
 
   wrap.innerHTML = `
     <svg viewBox="0 0 ${W} ${H}">
-      ${yAvg ? `<line x1="${padL}" y1="${yAvg}" x2="${W - padR}" y2="${yAvg}" stroke="#94a3b8" stroke-opacity="0.45" stroke-dasharray="3,3"/>
-      <text x="${padL - 4}" y="${yAvg + 3}" fill="#94a3b8" font-size="9" text-anchor="end">${avg}</text>` : ''}
-      <path d="${d}" fill="none" stroke="${color}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      ${bandSvg}
+      ${yAvg ? `<line x1="${padL}" y1="${yAvg}" x2="${W - padR}" y2="${yAvg}" stroke="#94a3b8" stroke-opacity="0.45" stroke-dasharray="3,3"/>` : ''}
+      <path d="${d}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
       ${ticks}
     </svg>`;
 }

@@ -655,7 +655,7 @@ function renderLiveHero() {
     etaEl.textContent = eta;
     etaEl.classList.toggle('vecchio', vecchio);
   }
-  const basal = state.hud?.analytics?.['14']?.basalRef;
+  const basal = state.hud?.analytics?.['30']?.basalRef;
   if (basal) document.getElementById('liveBasal').textContent = basal;
 
   const iv = state.hud?.intervals || {};
@@ -832,7 +832,8 @@ function renderGlicemia() {
     </div>`
   ).join('') : '<div class="item-sub">Nessun errore ricorrente rilevante.</div>';
 
-  document.getElementById('dailyBarsBox').innerHTML = (a.dailyBars || []).slice(-14).reverse().map(d =>
+  // sempre 14 giorni come dice il titolo, anche quando in alto è scelto 7G
+  document.getElementById('dailyBarsBox').innerHTML = (state.hud.analytics['14']?.dailyBars || a.dailyBars || []).slice(-14).reverse().map(d =>
     `<div class="bar-row">
       <div class="bar-lbl">${d.d}</div>
       <div class="bar-track">

@@ -231,6 +231,9 @@
   .cross-l { font-size: 12.5px; }
   .cross-bar { height: 9px; border-radius: 99px; background: rgba(5,8,16,.75); overflow: hidden; }
   .cross-bar div { height: 100%; background: var(--green); border-radius: 99px; }
+  .cross-nota { grid-column: 1 / -1; font-size: 11px; color: var(--muted); margin-top: -7px; }
+  .cross-r.poche { opacity: .5; }
+  .spunto { background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.25); border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 13px; }
   .cross-v { text-align: right; font-size: 14px; }
   .cross-v span { display: block; font-size: 11px; color: var(--muted); }
   .readout { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; min-height: 18px; }
@@ -455,6 +458,12 @@
 
   <!-- TAB 4: SPORT -->
   <section class="tab-panel" id="tab-sport">
+    <div class="card">
+      <div class="card-title"><span>IPO E SPORT: QUANDO ARRIVANO</span><span class="tag-sub" id="ipoSportBadge">--</span></div>
+      <div class="hint">In quante sessioni è iniziata un'ipo (sotto 70 per almeno 15 minuti), per distanza dalla fine. Si conta fino alla sessione successiva.</div>
+      <div id="ipoSportBox"></div>
+    </div>
+
     <div class="card">
       <div class="card-title"><span>PROFILI & IOB PRE-SPORT</span><span class="tag-sub">STORICO 30G</span></div>
       <div class="hint">Variazione durante l'attività e minimo dopo, divisi per insulina attiva (IOB) alla partenza. Il minimo dopo conta solo fino al primo bolo successivo (massimo 6 ore), così un pasto dopo non rovina un'uscita.</div>
@@ -1310,6 +1319,63 @@ function renderSport() {
   }).join('');
 }
 
+/* Ipo e sport: per ogni sessione si guarda in quale finestra parte un'ipo. Il confronto "× il solito" usa le ipo all'ora
+   nelle ore lontane da qualunque sessione (oltre 24 h dalla fine), così finestre di durata diversa sono paragonabili. */
+const ORA_MS = 3600000;
+const FINESTRE = [['Durante', null, 0], ['Prime 2 ore', 0, 2], ['Da 2 a 6 ore', 2, 6], ['Da 6 a 12 ore', 6, 12], ['Da 12 a 24 ore', 12, 24]];
+function analizzaIpoSport() {
+  const ipo = episodiIpo(), ora = Date.now(), inizio = storico.da * PASSO;
+  const sess = (state.hud?.recentSport || []).map(s => {
+    const t0 = Date.parse(String(s.dt).replace(' ', 'T'));
+    return { t0, t1: t0 + Number(s.dur) * 60000, forza: s.prof === 'Forza' };
+  }).filter(s => s.t0 >= inizio && s.t1 > s.t0).sort((a, b) => a.t0 - b.t0);
+  sess.forEach((s, i) => { s.stop = Math.min(ora, sess[i + 1] ? sess[i + 1].t0 : Infinity); });
+  const orePresenti = (a, b) => { let n = 0; for (let i = Math.ceil(a / PASSO); i < b / PASSO; i++) if (storico.v[i - storico.da]) n++; return n / 12; };
+  const conta = gruppo => FINESTRE.map(([nome, da, a]) => {
+    const r = { nome, n: 0, con: 0, ipo: 0, ore: 0 };
+    gruppo.forEach(s => {
+      const x = da === null ? s.t0 : s.t1 + da * ORA_MS, pieno = da === null ? s.t1 : s.t1 + a * ORA_MS, y = da === null ? s.t1 : Math.min(pieno, s.stop);
+      if (y - x < (pieno - x) * 0.7) return; // finestra tagliata o non ancora passata
+      const ore = orePresenti(x, y);
+      if (ore < (y - x) / ORA_MS * 0.7) return; // troppo poco sensore
+      const k = ipo.filter(e => e.t >= x && e.t < y).length;
+      r.n++; r.con += k ? 1 : 0; r.ipo += k; r.ore += ore;
+    });
+    return r;
+  });
+  // ore di riferimento: dalla prima sessione nota in poi, fuori da [inizio, fine + 24 h] di ogni sessione
+  let oreRif = 0, ipoRif = 0, t = sess.length ? sess[0].t1 + 24 * ORA_MS : ora;
+  for (const s of sess.slice(1).concat({ t0: ora, t1: ora })) {
+    if (s.t0 > t) { oreRif += orePresenti(t, s.t0); ipoRif += ipo.filter(e => e.t >= t && e.t < s.t0).length; }
+    t = Math.max(t, s.t1 + 24 * ORA_MS);
+  }
+  return { sess, tutte: conta(sess), pesi: conta(sess.filter(s => s.forza)), aero: conta(sess.filter(s => !s.forza)), solito: oreRif >= 48 && ipoRif >= 3 ? ipoRif / oreRif : null, oreRif };
+}
+
+function renderIpoSport() {
+  const box = document.getElementById('ipoSportBox'), attesa = avvisoStorico();
+  if (attesa) { box.innerHTML = attesa; return; }
+  const R = analizzaIpoSport();
+  document.getElementById('ipoSportBadge').textContent = `${R.sess.length} sessioni`;
+  const utili = R.tutte.filter(f => f.n >= 4);
+  if (!utili.length) { box.innerHTML = '<div class="item-sub">Servono almeno 4 sessioni con il sensore attivo.</div>'; return; }
+  const tasso = f => f.ore ? f.ipo / f.ore : 0, quota = (g, i) => g[i].n ? `${g[i].con} su ${g[i].n}` : '--';
+  const conIpo = utili.filter(f => f.con >= 2), top = conIpo.length ? conIpo.reduce((a, b) => tasso(b) > tasso(a) ? b : a) : null;
+  const righe = R.tutte.map((f, i) => {
+    const p = f.n ? f.con / f.n * 100 : 0, poche = f.n < 4;
+    const x = !poche && R.solito && f.con >= 2 ? ` · ${f1(tasso(f) / R.solito)} volte il solito` : '';
+    return `<div class="cross-r${poche ? ' poche' : ''}"><div class="cross-l">${f.nome}<span>pesi ${quota(R.pesi, i)} · aerobico ${quota(R.aero, i)}</span></div>
+      <div class="cross-bar"><div style="width:${p.toFixed(0)}%;background:var(--red)"></div></div>
+      <div class="cross-v"><strong>${f.n ? f.con + '/' + f.n : '--'}</strong></div>${poche ? '<div class="cross-nota">poche sessioni</div>' : `<div class="cross-nota">una ipo ogni ${f.ipo ? f1(f.ore / f.ipo) + ' ore' : '--'}${x}</div>`}</div>`;
+  }).join('');
+  box.innerHTML = `${top ? `<div class="spunto">Il momento più a rischio: <strong>${top.nome.toLowerCase()}</strong>, con un'ipo in ${top.con} sessioni su ${top.n}.</div>` : '<div class="spunto">Nessuna finestra con ipo ripetute.</div>'}
+    ${righe}
+    <details class="how"><summary>Come si legge</summary>
+      <p>${R.solito ? `"Il solito" sono le ore a più di 24 ore da qualunque sessione: un'ipo ogni ${f1(1 / R.solito)} ore.` : 'Mancano ore lontane dallo sport per calcolare quanto è "il solito".'}</p>
+      <p>Usa le ultime ${R.sess.length} sessioni e solo letture xDrip. Dentro ci sono anche ipo dovute a un bolo fatto dopo lo sport: mostra quando stare attenti, non la causa. I numeri sono piccoli, quindi conta un andamento che si ripete.</p>
+    </details>`;
+}
+
 function oraHud() { return Date.parse(String(state.hud?.updatedAt || '').replace(' ', 'T')) || Date.now(); }
 
 // Una sessione appena finita non ha ancora 6 ore di dati: si scrive quanto è passato davvero
@@ -1369,7 +1435,7 @@ const SCHEDE = {
   live: [renderLiveHero, renderChart24h, renderEvents24h],
   glicemia: [renderGlicemia],
   salute: [renderSalute],
-  sport: [renderSport, renderFueling],
+  sport: [renderIpoSport, renderSport, renderFueling],
   regole: [renderRegole]
 };
 const daDisegnare = new Set();

@@ -797,12 +797,15 @@ function renderGlicemia() {
   `;
 
   document.getElementById('winDays').textContent = `${a.actualDays} GG VALIDI`;
+  // conteggi riportati a 7 giorni: così 7G, 14G e 30G si giudicano con lo stesso metro
+  const aSett = n => a.actualDays ? n / a.actualDays * 7 : 0;
+  const ipoSett = aSett(a.ipoTotali), overSett = aSett(a.overtreatment);
   const kpis = [
     { lbl: 'CV%', val: `${a.cv}%`, cls: a.cv <= 36 ? 'c-green' : 'c-amber', sub: 'Target ≤36%' },
     { lbl: 'GRI', val: `${a.gri}`, cls: a.gri <= 30 ? 'c-green' : 'c-amber', sub: 'Rischio' },
     { lbl: 'GMI', val: `${a.gmi}%`, cls: 'c-accent', sub: 'stima da sensore' },
-    { lbl: 'IPO REALI', val: `${a.ipoTotali}`, cls: a.ipoTotali <= 5 ? 'c-green' : 'c-red', sub: `Rimbalzi ${a.reboundPct}%` },
-    { lbl: 'OVERTREAT', val: `${a.overtreatment}`, cls: a.overtreatment <= 3 ? 'c-green' : 'c-amber', sub: 'Ipo → >180' },
+    { lbl: 'IPO A SETT.', val: f1(ipoSett), cls: ipoSett <= 5 ? 'c-green' : 'c-red', sub: `${a.ipoTotali} in ${a.actualDays} gg` },
+    { lbl: 'RIMBALZI', val: `${a.reboundPct}%`, cls: overSett <= 3 ? 'c-green' : 'c-amber', sub: `${a.overtreatment} ipo poi >180` },
     { lbl: 'BASALE 30G', val: `${a.basalRef}`, cls: 'c-teal', sub: 'U/h CamAPS' }
   ];
   document.getElementById('kpiGrid').innerHTML = kpis.map(k =>

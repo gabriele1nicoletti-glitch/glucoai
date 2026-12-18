@@ -730,11 +730,17 @@ function renderChart24h() {
     </svg>`;
 }
 
+// Glooko invia pasti e boli in ritardo: il totale vale solo fino all'ultimo invio
+function cho24Fino() {
+  const fino = String(state.hud?.insulinaFino || ''), t = Date.parse(fino.replace(' ', 'T'));
+  return t && oraHud() - t > 2 * 3600000 ? ` · fino a ${ddmm(fino)} ${fino.slice(11, 16)}` : ' (24h)';
+}
+
 function renderEvents24h() {
   const list = document.getElementById('events24hList');
   const evs = state.hud?.events24h || [];
   const totCho24 = evs.filter(e => e.type !== 'sport').reduce((acc, e) => acc + (Number(e.cho) || 0), 0);
-  document.getElementById('cho24hBadge').textContent = evs.some(e => e.type !== 'sport') ? `${Math.round(totCho24)} g CHO (24h)` : 'CHO in attesa';
+  document.getElementById('cho24hBadge').textContent = evs.some(e => e.type !== 'sport') ? `${Math.round(totCho24)} g CHO${cho24Fino()}` : 'CHO in attesa';
   if (!evs.length) { list.innerHTML = '<div class="item-sub">Nessun evento nelle ultime 24h</div>'; return; }
   list.innerHTML = evs.map(e => {
     const hhmm = String(e.dt || '').slice(11, 16);
@@ -748,12 +754,12 @@ function renderEvents24h() {
         <div class="item-sub">${e.fascia} · ${e.dur} min · Δ ${d} mg/dL</div>
       </div>`;
     }
-    if (e.fascia === 'Carbo Sport') e.esito = 'Durante lo sport';
-    const bCls = e.esito === 'Pulito' ? 'b-ok' : (e.esito === 'Ipo_Tardiva' ? 'b-bad' : (e.esito === 'Durante lo sport' ? 'b-info' : 'b-warn'));
+    const esito = e.fascia === 'Carbo Sport' ? 'Durante lo sport' : e.esito;
+    const bCls = esito === 'Pulito' ? 'b-ok' : (esito === 'Ipo_Tardiva' ? 'b-bad' : (esito === 'Durante lo sport' ? 'b-info' : 'b-warn'));
     return `<div class="item">
       <div class="item-top">
         <div class="item-title">${hhmm} · ${esc(e.fascia)}${e.fascia === 'Carbo Sport' ? '' : ': ' + esc(String(e.desc).replace(/^\s*\[(PASTO|SPORT)\]\s*/i, '').replace(/\btipo:\w+\s*/i, ''))}</div>
-        <span class="badge ${bCls}">${String(e.esito || '--').replace(/_/g, ' ')}</span>
+        <span class="badge ${bCls}">${String(esito || '--').replace(/_/g, ' ')}</span>
       </div>
       <div class="item-sub">${e.cho}g CHO · ${e.bolo}U${e.note ? ' · ' + esc(e.note) : ''}</div>
     </div>`;

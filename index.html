@@ -1189,7 +1189,7 @@ function renderSport() {
     </div>`;
   }).join('');
 
-  const list = state.hud?.recentSport || [];
+  const list = state.hud?.recentSport || [], adesso = oraHud();
   document.getElementById('sportList').innerHTML = list.map(s => {
     const bCls = tierBadgeClass(s.tier);
     const dStr = s.delta === null ? '--' : (s.delta >= 0 ? `+${s.delta}` : s.delta);
@@ -1199,10 +1199,20 @@ function renderSport() {
         <div class="item-title">${ddmm(String(s.dt))} ${String(s.dt).slice(11, 16)} · ${esc(s.note || s.disc)}</div>
         <span class="badge ${bCls}">${String(s.tier || '--').replace(/_/g, ' ')}</span>
       </div>
-      <div class="item-sub">${pulito(s.prof)} · ${s.dur} min · ${isNaN(parseFloat(s.iob)) ? 'IOB in attesa' : `IOB ${s.iob} U`} · BG ${s.bgPre ?? '--'}→${s.bgFine ?? '--'} (Δ ${dStr}) · min dopo ${s.min6h ?? '--'}${s.fin ? ` (in ${s.fin >= 360 ? '6 h' : s.fin + ' min'})` : ''}${choStr}</div>
+      <div class="item-sub">${pulito(s.prof)} · ${s.dur} min · ${isNaN(parseFloat(s.iob)) ? 'IOB in attesa' : `IOB ${s.iob} U`} · BG ${s.bgPre ?? '--'}→${s.bgFine ?? '--'} (Δ ${dStr}) · min dopo ${s.min6h ?? '--'}${finestraDopo(s, adesso)}${choStr}</div>
       ${s.conf ? `<div class="item-sub" style="color:#fbbf24">Conf: ${esc(s.conf)}</div>` : ''}
     </div>`;
   }).join('');
+}
+
+function oraHud() { return Date.parse(String(state.hud?.updatedAt || '').replace(' ', 'T')) || Date.now(); }
+
+// Una sessione appena finita non ha ancora 6 ore di dati: si scrive quanto è passato davvero
+function finestraDopo(s, adesso) {
+  if (!s.fin) return '';
+  const passati = Math.round((adesso - Date.parse(String(s.dt).replace(' ', 'T'))) / 60000 - Number(s.dur));
+  if (passati >= 0 && passati < s.fin) return ` (finora, ${passati} min)`;
+  return ` (in ${s.fin >= 360 ? '6 h' : s.fin + ' min'})`;
 }
 
 function renderFueling() {

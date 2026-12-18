@@ -24,8 +24,7 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
-    background: radial-gradient(circle at top center, #0d1629 0%, var(--bg) 52%);
-    background-attachment: fixed;
+    background: var(--bg) radial-gradient(circle at top center, #0d1629 0%, var(--bg) 100%) no-repeat top / 100% 900px;
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Inter, sans-serif;
     font-size: 14px; line-height: 1.45;
@@ -569,7 +568,24 @@ async function fetchLiveCGM() {
   } finally { renderLiveHero(); }
 }
 
+// Ultimi dati ricevuti, tenuti solo su questo dispositivo: l'app si apre subito mentre arrivano i nuovi
+const HUD_KEY = 'glucoai_ultimi_dati_v1';
+function leggiMemoria(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }
+function scriviMemoria(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* memoria piena o bloccata: si va avanti senza */ } }
+
+function scriviSync() {
+  const u = String(state.hud?.updatedAt || ''), oggi = new Date().toLocaleDateString('sv-SE');
+  document.getElementById('syncBadge').textContent = u ? 'Sync ' + (u.slice(0, 10) === oggi ? '' : ddmm(u) + ' ') + u.slice(11, 16) : 'Sync --:--';
+}
+function erroreHUD(msg) {
+  const u = String(state.hud?.updatedAt || '');
+  showError(msg + (u ? ` Intanto vedi i dati del ${ddmm(u)} alle ${u.slice(11, 16)}.` : ''));
+}
+
+let hudInCorso = false, hudRicevuto = 0;
 function fetchHUD() {
+  if (hudInCorso) return;
+  hudInCorso = true;
   showError('');
   const baseUrl = getWebAppUrl();
   const cbName = 'glucoHudCb_' + Date.now() + '_' + Math.floor(Math.random() * 1e5);
@@ -578,24 +594,28 @@ function fetchHUD() {
   let done = false;
 
   const cleanup = () => {
+    hudInCorso = false;
     if (script.parentNode) script.parentNode.removeChild(script);
-    try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+    window[cbName] = () => {}; // una risposta in ritardo non deve dare errore
   };
 
   const timer = setTimeout(() => {
     if (done) return;
     done = true;
     cleanup();
-    showError('Timeout caricamento HUD da Apps Script — riprova con ↻.');
-  }, 12000);
+    erroreHUD('Google non ha risposto in 30 secondi: riprova con ↻.');
+  }, 30000);
 
   window[cbName] = payload => {
     if (done) return;
     done = true;
     clearTimeout(timer);
     cleanup();
+    if (!payload || !payload.analytics) { erroreHUD('Google ha risposto senza dati: riprova tra poco.'); return; }
     state.hud = payload;
-    document.getElementById('syncBadge').textContent = 'Sync ' + (state.hud.updatedAt || '--:--').slice(11, 16);
+    hudRicevuto = Date.now();
+    scriviMemoria(HUD_KEY, payload);
+    scriviSync();
     renderAll();
   };
 
@@ -604,7 +624,7 @@ function fetchHUD() {
     done = true;
     clearTimeout(timer);
     cleanup();
-    showError('Errore caricamento script HUD — verifica deployment "Chiunque" e nuova versione.');
+    erroreHUD('Dati da Google non raggiungibili: controlla la connessione o la pubblicazione di Apps Script.');
   };
 
   script.src = `${baseUrl}${sep}callback=${encodeURIComponent(cbName)}&_t=${Date.now()}`;
@@ -654,7 +674,7 @@ function renderLiveHero() {
     etaEl.classList.toggle('vecchio', vecchio);
   }
   const basal = state.hud?.analytics?.['30']?.basalRef;
-  if (basal) document.getElementById('liveBasal').textContent = basal;
+  if (basal) document.getElementById('liveBasal').textContent = String(basal).replace('.', ',');
 
   const iv = state.hud?.intervals || {};
   const a7 = state.hud?.analytics?.[state.win] || state.hud?.analytics?.['14'];
@@ -1252,24 +1272,28 @@ function renderRegole() {
   `).join('') : '<div class="item-sub">Nessuna regola in questa categoria.</div>';
 }
 
-function renderAll() {
-  renderLiveHero();
-  renderChart24h();
-  renderEvents24h();
-  renderGlicemia();
-  renderSalute();
-  renderSport();
-  try { renderFueling(); } catch (e) { console.warn(e); }
-  renderRegole();
-  virgole();
+// Si disegna solo la scheda aperta; le altre quando vengono aperte
+const SCHEDE = {
+  live: [renderLiveHero, renderChart24h, renderEvents24h],
+  glicemia: [renderGlicemia],
+  salute: [renderSalute],
+  sport: [renderSport, renderFueling],
+  regole: [renderRegole]
+};
+const daDisegnare = new Set();
+let schedaAperta = 'live';
+function disegna() {
+  if (!state.hud || !daDisegnare.delete(schedaAperta)) return;
+  SCHEDE[schedaAperta].forEach(fn => { try { fn(); } catch (e) { console.warn(e); } });
+  if (schedaAperta !== 'salute' && schedaAperta !== 'regole') virgole('tab-' + schedaAperta);
 }
+function aggiorna(...nomi) { nomi.forEach(n => daDisegnare.add(n)); disegna(); }
+function renderAll() { aggiorna(...Object.keys(SCHEDE)); }
 
 // Numeri con la virgola, solo nei testi (gli stili non si toccano)
-function virgole() {
-  ['tab-live', 'tab-glicemia', 'tab-sport'].forEach(id => {
-    const w = document.createTreeWalker(document.getElementById(id), NodeFilter.SHOW_TEXT);
-    while (w.nextNode()) { const t = w.currentNode, n = t.nodeValue.replace(/(\d)\.(\d)/g, '$1,$2'); if (n !== t.nodeValue) t.nodeValue = n; }
-  });
+function virgole(id) {
+  const w = document.createTreeWalker(document.getElementById(id), NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) { const t = w.currentNode, n = t.nodeValue.replace(/(\d)\.(\d)/g, '$1,$2'); if (n !== t.nodeValue) t.nodeValue = n; }
 }
 
 let larghezzaPrec = document.documentElement.clientWidth;
@@ -1277,7 +1301,7 @@ window.addEventListener('resize', () => {
   const l = document.documentElement.clientWidth;
   if (!state.hud || l === larghezzaPrec) return;
   larghezzaPrec = l;
-  renderChart24h(); renderSalute();
+  aggiorna('live', 'salute');
 });
 
 // Event listeners
@@ -1286,9 +1310,7 @@ document.querySelectorAll('.pill').forEach(btn => {
     document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     state.win = btn.dataset.win;
-    renderLiveHero();
-    renderGlicemia();
-    virgole();
+    aggiorna('live', 'glicemia');
   });
 });
 
@@ -1297,8 +1319,10 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
     btn.classList.add('active');
-    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    schedaAperta = btn.dataset.tab;
+    document.getElementById('tab-' + schedaAperta).classList.add('active');
+    disegna();
+    window.scrollTo(0, 0);
   });
 });
 
@@ -1338,9 +1362,20 @@ document.getElementById('btnRefresh').addEventListener('click', () => {
 });
 
 // Init
+state.hud = leggiMemoria(HUD_KEY);
+if (state.hud) { scriviSync(); renderAll(); }
 fetchLiveCGM();
 fetchHUD();
-setInterval(fetchLiveCGM, 60000);
+
+// Con l'app in secondo piano non si scarica nulla; al ritorno si aggiorna subito
+const HUD_OGNI_MS = 15 * 60000;
+function giro() {
+  if (document.hidden) return;
+  fetchLiveCGM();
+  if (Date.now() - hudRicevuto > HUD_OGNI_MS) fetchHUD();
+}
+setInterval(giro, 60000);
+document.addEventListener('visibilitychange', giro);
 </script>
 </body>
 </html>

@@ -233,6 +233,14 @@
   .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
   .legend i.ln { height: 3px; width: 13px; vertical-align: middle; }
   #acwrBox { margin: 14px 0 12px; }
+  .split-bar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: rgba(5,8,16,.75); gap: 2px; }
+  .split-bar div { height: 100%; }
+  .fuel-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 54px 58px; gap: 9px; align-items: center; padding: 7px 0; border-top: 1px solid var(--border); }
+  .fuel-row:first-child { border-top: none; }
+  .fuel-l { font-size: 12.5px; font-weight: 700; }
+  .fuel-l span { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
+  .fuel-v, .fuel-m { text-align: right; font-size: 13px; font-weight: 800; }
+  .fuel-v span, .fuel-m span { display: block; font-size: 10.5px; font-weight: 400; color: var(--muted); }
   .acwr { position: relative; height: 10px; border-radius: 99px; background: rgba(148,163,184,.16); margin-top: 10px; }
   .acwr i { position: absolute; top: 0; bottom: 0; background: rgba(34,197,94,.45); }
   .acwr b { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 3px; background: var(--text); }
@@ -373,6 +381,7 @@
 
     <div class="card">
       <div class="card-title"><span>TOP ERRORI RICORRENTI</span><span class="tag-sub">30G</span></div>
+      <div class="hint">Sempre sugli ultimi 30 giorni, qualunque finestra scegli in alto. Contano tutti i pasti con sensore, anche quelli ravvicinati.</div>
       <div class="list" id="topErrorsList"></div>
     </div>
 
@@ -395,6 +404,15 @@
       <div class="card-title"><span>SALUTE × GLICEMIA</span><span class="tag-sub">30G</span></div>
       <div class="hint">Tempo in range medio (70–180) nei giorni a confronto. Sono associazioni su pochi giorni, non prove di causa.</div>
       <div id="crossBox"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>CARBO E PASTI</span><span class="tag-sub" id="carbBadge">--</span></div>
+      <div class="hint">Carbo inseriti su CamAPS; se negli appunti c'è il valore reale si usa quello. I giorni contano solo quando Glooko li ha inviati tutti (di solito la sera).</div>
+      <div class="grid-3" id="carbKpi"></div>
+      <div class="split-bar mt" id="carbSplit"></div>
+      <div class="legend" id="carbLegend"></div>
+      <div class="chart-wrap mt" id="chartCarb"></div>
     </div>
 
     <div class="card">
@@ -436,8 +454,15 @@
   <section class="tab-panel" id="tab-sport">
     <div class="card">
       <div class="card-title"><span>PROFILI & IOB PRE-SPORT</span><span class="tag-sub">STORICO 30G</span></div>
-      <div class="hint">Impatto glicemico (Δ e minimo 6h) diviso per insulina attiva (IOB) prima dell'attività.</div>
+      <div class="hint">Variazione durante l'attività e minimo dopo, divisi per insulina attiva (IOB) alla partenza. Il minimo dopo conta solo fino al primo bolo successivo (massimo 6 ore), così un pasto dopo non rovina un'uscita.</div>
       <div class="list" id="correlSportList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>CARBO DURANTE LO SPORT</span><span class="tag-sub" id="fuelBadge">--</span></div>
+      <div class="hint">Grammi l'ora presi durante la sessione: per alimentare lo sforzo o per correggere un calo. A destra il minimo dopo: verde da 90, giallo 70–89, rosso sotto 70.</div>
+      <div id="fuelBox"></div>
+      <div class="legend"><span><i style="background:#38bdf8"></i>per lo sforzo</span><span><i style="background:#ef4444"></i>per correggere</span></div>
     </div>
 
     <div class="card">
@@ -751,7 +776,7 @@ function renderGlicemia() {
   const kpis = [
     { lbl: 'CV%', val: `${a.cv}%`, cls: a.cv <= 36 ? 'c-green' : 'c-amber', sub: 'Target ≤36%' },
     { lbl: 'GRI', val: `${a.gri}`, cls: a.gri <= 30 ? 'c-green' : 'c-amber', sub: 'Rischio' },
-    { lbl: 'GMI', val: `${a.gmi}%`, cls: 'c-accent', sub: 'HbA1c stim.' },
+    { lbl: 'GMI', val: `${a.gmi}%`, cls: 'c-accent', sub: 'stima da sensore' },
     { lbl: 'IPO REALI', val: `${a.ipoTotali}`, cls: a.ipoTotali <= 5 ? 'c-green' : 'c-red', sub: `Rimbalzi ${a.reboundPct}%` },
     { lbl: 'OVERTREAT', val: `${a.overtreatment}`, cls: a.overtreatment <= 3 ? 'c-green' : 'c-amber', sub: 'Ipo → >180' },
     { lbl: 'BASALE 30G', val: `${a.basalRef}`, cls: 'c-teal', sub: 'U/h CamAPS' }
@@ -788,8 +813,8 @@ function renderGlicemia() {
   const errs = a.topErrors || [];
   document.getElementById('topErrorsList').innerHTML = errs.length ? errs.map(e =>
     `<div class="item">
-      <div class="item-top"><div class="item-title">${e.label}</div><span class="badge ${e.pct >= 50 ? 'b-bad' : 'b-warn'}">${e.pct}%</span></div>
-      <div class="item-sub">${e.count} su ${e.total} eventi (${e.area})</div>
+      <div class="item-top"><div class="item-title">${esc(String(e.label).replace('>=1.5U', '≥1,5 U').replace(' (overtreatment)', ''))}</div><span class="badge ${e.pct >= 50 ? 'b-bad' : 'b-warn'}">${e.pct}%</span></div>
+      <div class="item-sub">${e.count} su ${e.total} ${criterioErrore(e)}</div>
     </div>`
   ).join('') : '<div class="item-sub">Nessun errore ricorrente rilevante.</div>';
 
@@ -804,6 +829,15 @@ function renderGlicemia() {
       <div class="bar-stat">${d.i}% TIR</div>
     </div>`
   ).join('');
+}
+
+function criterioErrore(e) {
+  const l = String(e.label);
+  if (/^Picco/.test(l)) return 'pasti: la glicemia ha superato 180 nelle 4 ore dopo';
+  if (/^Ipo tardiva/.test(l)) return 'pasti: glicemia sotto 70 tra 1 e 5 ore dopo, attribuita a quel bolo (esclusi se dopo c\'è stato sport)';
+  if (/^Sport/.test(l)) return 'sessioni iniziate con 1,5 U o più di insulina attiva';
+  if (/^Rimbalzo/.test(l)) return 'ipo seguite da glicemia sopra 180 entro 3 ore: di solito troppi carbo per correggere';
+  return 'eventi';
 }
 
 /* ---------- TAB 3: SALUTE ---------- */
@@ -1004,10 +1038,10 @@ function graficoGiorni(elId, o) {
     }
   });
   if (o.target) g += `<line x1="${pL}" x2="${W - pR}" y1="${Y(o.target).toFixed(1)}" y2="${Y(o.target).toFixed(1)}" stroke="#38bdf8" stroke-opacity=".7" stroke-dasharray="4,3"/>`;
-  for (let i = n - 1; i >= 0; i -= 7) g += `<text x="${X(i).toFixed(1)}" y="${H - 5}" font-size="10" fill="#94a3b8" text-anchor="${i === n - 1 ? 'end' : 'middle'}" ${i === n - 1 ? `dx="${(bw / 2).toFixed(1)}"` : ''}>${i === n - 1 ? 'oggi' : ddmm(days[i])}</text>`;
+  for (let i = n - 1; i >= 0; i -= 7) g += `<text x="${X(i).toFixed(1)}" y="${H - 5}" font-size="10" fill="#94a3b8" text-anchor="${i === n - 1 ? 'end' : 'middle'}" ${i === n - 1 ? `dx="${(bw / 2).toFixed(1)}"` : ''}>${i === n - 1 ? (o.etichettaUltimo || 'oggi') : ddmm(days[i])}</text>`;
   wrap.innerHTML = `<div class="readout"></div><svg viewBox="0 0 ${W} ${H}" style="touch-action:pan-y"><line class="cur" y1="${pT}" y2="${H - pB}" stroke="#f8fafc" stroke-opacity=".45" visibility="hidden"/>${g}</svg>`;
   const ro = wrap.querySelector('.readout'), svg = wrap.querySelector('svg'), cur = wrap.querySelector('.cur');
-  const mostra = i => { ro.innerHTML = `<strong>${i === n - 1 ? 'Oggi' : ddmm(days[i])}</strong> ${o.leggi(days[i])}`; };
+  const mostra = i => { ro.innerHTML = `<strong>${i === n - 1 && !o.etichettaUltimo ? 'Oggi' : ddmm(days[i])}</strong> ${o.leggi(days[i])}`; };
   const muovi = e => {
     const r = svg.getBoundingClientRect(), i = limita(Math.floor(((e.clientX - r.left) / r.width * W - pL) / bw), 0, n - 1);
     cur.setAttribute('x1', X(i)); cur.setAttribute('x2', X(i)); cur.setAttribute('visibility', 'visible'); mostra(i);
@@ -1017,8 +1051,48 @@ function graficoGiorni(elId, o) {
   mostra(n - 1);
 }
 
+const CAT_CARBO = [
+  ['Colazione', 'Colazione', '#fbbf24'], ['Pranzo', 'Pranzo', '#38bdf8'], ['Cena', 'Cena', '#a78bfa'],
+  ['Spuntino', 'Spuntini', '#2dd4bf'], ['Correzione_Ipo', 'Per ipo', '#ef4444'], ['Carbo_Sport', 'Durante lo sport', '#22c55e']
+];
+function renderCarbo() {
+  const meals = state.hud?.dietMeals || [], fino = String(state.hud?.insulinaFino || '');
+  const box = id => document.getElementById(id);
+  if (!meals.length || !fino) { box('carbKpi').innerHTML = '<div class="item-sub">Dati dei pasti non ancora disponibili</div>'; return; }
+  // ultimo giorno completo: quello dell'ultimo dato se arriva almeno alle 21, altrimenti il giorno prima
+  const ultimo = Number(fino.slice(11, 13)) >= 21 ? fino.slice(0, 10) : spostaGiorno(fino.slice(0, 10), -1);
+  const days30 = Array.from({ length: 30 }, (_, i) => spostaGiorno(ultimo, i - 29)), set30 = new Set(days30);
+  const perGiorno = {}, pila = {};
+  CAT_CARBO.forEach(c => { pila[c[0]] = {}; });
+  meals.forEach(m => {
+    if (!set30.has(m.d)) return;
+    const g = (m.r !== null && m.r !== undefined && m.r > 0) ? m.r : m.c, cat = pila[m.f] ? m.f : 'Spuntino';
+    pila[cat][m.d] = (pila[cat][m.d] || 0) + g;
+    (perGiorno[m.d] || (perGiorno[m.d] = { tot: 0, n: {} })).tot += g;
+    perGiorno[m.d].n[cat] = (perGiorno[m.d].n[cat] || 0) + 1;
+  });
+  const conDati = days30.filter(d => perGiorno[d]), ult7 = conDati.filter(d => d > spostaGiorno(ultimo, -7));
+  const mediaDi = (ds, fn) => ds.length ? media(ds.map(fn)) : null;
+  const tot = d => perGiorno[d].tot, cnt = (d, c) => perGiorno[d].n[c] || 0, g = (d, c) => pila[c][d] || 0;
+  const m7 = mediaDi(ult7, tot), m30 = mediaDi(conDati, tot);
+  box('carbBadge').textContent = `Fino al ${ddmm(ultimo)}`;
+  box('carbKpi').innerHTML = [
+    ['Carbo al giorno', m7 === null ? '--' : Math.round(m7) + ' g', `media 7G · 30G ${m30 === null ? '--' : Math.round(m30) + ' g'}`],
+    ['Spuntini al giorno', f1(mediaDi(ult7, d => cnt(d, 'Spuntino'))), `30G ${f1(mediaDi(conDati, d => cnt(d, 'Spuntino')))}`],
+    ['Carbo per ipo', (mediaDi(ult7, d => g(d, 'Correzione_Ipo')) ?? 0).toFixed(0) + ' g', 'al giorno, media 7G']
+  ].map(k => `<div class="kpi"><div class="lbl">${k[0]}</div><div class="val sm">${k[1]}</div><div class="sub">${k[2]}</div></div>`).join('');
+  const quote = CAT_CARBO.map(c => [c, conDati.reduce((a, d) => a + g(d, c[0]), 0)]), somma = quote.reduce((a, q) => a + q[1], 0) || 1;
+  box('carbSplit').innerHTML = quote.map(([c, v]) => v ? `<div style="width:${(v / somma * 100).toFixed(1)}%;background:${c[2]}" title="${c[1]}"></div>` : '').join('');
+  box('carbLegend').innerHTML = quote.filter(q => q[1]).map(([c, v]) => `<span><i style="background:${c[2]}"></i>${c[1]} ${Math.round(v / somma * 100)}%</span>`).join('');
+  const totMap = {}; conDati.forEach(d => { totMap[d] = tot(d); });
+  graficoGiorni('chartCarb', { days: days30, etichettaUltimo: ddmm(ultimo), min: 0, max: Math.max(150, ...Object.values(totMap)) * 1.05,
+    serie: [{ map: totMap, tipo: 'barre', pila: CAT_CARBO.map(c => pila[c[0]]), colori: CAT_CARBO.map(c => c[2]) }],
+    leggi: d => perGiorno[d] ? `${Math.round(tot(d))} g · ` + CAT_CARBO.filter(c => g(d, c[0])).map(c => `${c[1].toLowerCase()} ${Math.round(g(d, c[0]))}`).join(', ') : 'nessun dato' });
+}
+
 function renderSalute() {
   if (!state.hud) return;
+  try { renderCarbo(); } catch (e) { console.warn(e); }
   const D = datiSalute(), days = ultimiGiorni(30), g7 = ultimiGiorni(7), iv = D.iv;
   renderProntezza(D); renderSettimana(D); renderIncroci(D);
   const mob = map => { const o = {}; days.forEach(d => { const v = media7(map, d); if (v !== null) o[d] = v; }); return o; };
@@ -1070,7 +1144,7 @@ function renderSport() {
   const sp = state.hud?.sportStats || {};
   document.getElementById('correlSportList').innerHTML = Object.keys(sp).map(k => {
     const s = sp[k];
-    const fmt = (lbl, g) => g.n ? `${lbl} (n=${g.n}): Δ <strong>${g.deltaMed}</strong> · min6h <strong>${g.min6hMed}</strong>` : `${lbl}: --`;
+    const fmt = (lbl, g) => g.n ? `${lbl} (n=${g.n}): Δ <strong>${g.deltaMed}</strong> · min dopo <strong>${g.min6hMed}</strong>` : `${lbl}: --`;
     return `<div class="item">
       <div class="item-top">
         <div class="item-title">${pulito(k)}</div>
@@ -1092,8 +1166,29 @@ function renderSport() {
         <div class="item-title">${ddmm(String(s.dt))} ${String(s.dt).slice(11, 16)} · ${esc(s.note || s.disc)}</div>
         <span class="badge ${bCls}">${String(s.tier || '--').replace(/_/g, ' ')}</span>
       </div>
-      <div class="item-sub">${pulito(s.prof)} · ${s.dur} min · ${isNaN(parseFloat(s.iob)) ? 'IOB in attesa' : `IOB ${s.iob} U`} · BG ${s.bgPre ?? '--'}→${s.bgFine ?? '--'} (Δ ${dStr}) · min6h ${s.min6h ?? '--'}${choStr}</div>
+      <div class="item-sub">${pulito(s.prof)} · ${s.dur} min · ${isNaN(parseFloat(s.iob)) ? 'IOB in attesa' : `IOB ${s.iob} U`} · BG ${s.bgPre ?? '--'}→${s.bgFine ?? '--'} (Δ ${dStr}) · min dopo ${s.min6h ?? '--'}${s.fin ? ` (in ${s.fin >= 360 ? '6 h' : s.fin + ' min'})` : ''}${choStr}</div>
       ${s.conf ? `<div class="item-sub" style="color:#fbbf24">Conf: ${esc(s.conf)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderFueling() {
+  const box = document.getElementById('fuelBox');
+  const lista = (state.hud?.recentSport || []).filter(s => Number(s.dur) >= 25 && s.tier !== 'Senza_CGM');
+  if (!lista.length) { box.innerHTML = '<div class="item-sub">Nessuna sessione con sensore</div>'; return; }
+  const gh = (g, s) => (Number(g) || 0) / (Number(s.dur) / 60);
+  const scala = Math.max(60, ...lista.map(s => gh(s.choInteg, s) + gh(s.choCorr, s)));
+  const conCarbo = lista.filter(s => s.prof !== 'Forza' && Number(s.dur) >= 45 && (s.choInteg + s.choCorr) > 0);
+  document.getElementById('fuelBadge').textContent = conCarbo.length ? `Mediana ${Math.round(quantile(conCarbo.map(s => gh(s.choInteg, s) + gh(s.choCorr, s)), 0.5))} g/h` : 'Nessun carbo registrato';
+  box.innerHTML = lista.map(s => {
+    const a = gh(s.choInteg, s), c = gh(s.choCorr, s), m = s.min6h;
+    const col = m === null || m === undefined ? 'var(--muted)' : m < 70 ? 'var(--red)' : m < 90 ? 'var(--amber)' : 'var(--green)';
+    const nome = s.prof === 'Forza' ? 'Pesi' : esc(s.note || s.disc);
+    return `<div class="fuel-row">
+      <div class="fuel-l">${ddmm(String(s.dt))} · ${nome}<span>${s.dur} min · ${pulito(s.prof).replace('Misto Dislivello', 'Intenso')}</span></div>
+      <div class="split-bar">${a ? `<div style="width:${(a / scala * 100).toFixed(1)}%;background:#38bdf8"></div>` : ''}${c ? `<div style="width:${(c / scala * 100).toFixed(1)}%;background:#ef4444"></div>` : ''}</div>
+      <div class="fuel-v">${Math.round(a + c)}<span>g/h</span></div>
+      <div class="fuel-m" style="color:${col}">${m ?? '--'}<span>min dopo</span></div>
     </div>`;
   }).join('');
 }
@@ -1128,6 +1223,7 @@ function renderAll() {
   renderGlicemia();
   renderSalute();
   renderSport();
+  try { renderFueling(); } catch (e) { console.warn(e); }
   renderRegole();
   virgole();
 }

@@ -381,7 +381,7 @@
 
     <div class="card">
       <div class="card-title"><span>TOP ERRORI RICORRENTI</span><span class="tag-sub">30G</span></div>
-      <div class="hint">Sempre sugli ultimi 30 giorni, qualunque finestra scegli in alto. Contano tutti i pasti con sensore, anche quelli ravvicinati.</div>
+      <div class="hint">Sempre sugli ultimi 30 giorni, qualunque finestra scegli in alto. Un picco conta come errore solo se il pasto partiva sotto 180.</div>
       <div class="list" id="topErrorsList"></div>
     </div>
 
@@ -834,7 +834,9 @@ function renderGlicemia() {
 
 function criterioErrore(e) {
   const l = String(e.label);
-  if (/^Picco/.test(l)) return 'pasti: la glicemia ha superato 180 nelle 4 ore dopo';
+  if (/^Picco/.test(l)) return 'pasti partiti sotto 180: la glicemia ha superato 180 nelle 4 ore dopo';
+  if (/^Pasto iniziato/.test(l)) return 'pasti principali iniziati con la glicemia già sopra 180: il problema nasce nelle ore prima';
+  if (/^Altro bolo/.test(l)) return 'pasti principali seguiti da un altro bolo entro 3 ore: insulina che si somma';
   if (/^Ipo tardiva/.test(l)) return 'pasti: glicemia sotto 70 tra 1 e 5 ore dopo, attribuita a quel bolo (esclusi se dopo c\'è stato sport)';
   if (/^Sport/.test(l)) return 'sessioni iniziate con 1,5 U o più di insulina attiva';
   if (/^Rimbalzo/.test(l)) return 'ipo seguite da glicemia sopra 180 entro 3 ore: di solito troppi carbo per correggere';

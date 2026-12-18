@@ -83,7 +83,7 @@
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
   .card-title .tag-sub {
-    font-size: 10px; color: var(--dim); font-weight: 700;
+    font-size: 10px; color: var(--muted); font-weight: 700; white-space: nowrap;
     background: rgba(148,163,184,0.08); padding: 2px 7px; border-radius: 99px;
   }
   .hint { font-size: 11.5px; color: var(--muted); margin: -6px 0 11px; line-height: 1.4; }
@@ -108,12 +108,12 @@
   .live-delta { font-size: 17px; font-weight: 800; color: var(--text); }
   .live-sub { font-size: 12px; color: var(--muted); }
   .quick-strip {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px;
     padding-top: 10px; border-top: 1px solid var(--border);
   }
   .q-pill {
     background: rgba(5, 8, 16, 0.55); border: 1px solid var(--border);
-    border-radius: 10px; padding: 8px 10px; text-align: center;
+    border-radius: 10px; padding: 8px 4px; text-align: center;
   }
   .q-pill .ql { font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
   .q-pill .qv { font-size: 15px; font-weight: 800; margin-top: 2px; }
@@ -250,12 +250,9 @@
   .acwr-l { position: relative; height: 16px; font-size: 11px; color: var(--muted); }
   .acwr-l span { position: absolute; top: 3px; transform: translateX(-50%); }
   #moveGoals { margin-bottom: 12px; }
-  .quick-strip { grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .q-pill { padding: 8px 4px; }
   #btnSettings { display: none; }
   html.setup #btnSettings { display: grid; }
 
-  .card-title .tag-sub { color: var(--muted); white-space: nowrap; }
   .check-lbl { white-space: nowrap; }
   @media (max-width: 430px) {
     header { gap: 6px; padding: 10px; flex-wrap: nowrap; }
@@ -630,15 +627,15 @@ function tierBadgeClass(tier) {
 }
 
 function pctRange(series) {
-  const vals = (series || []).map(p => Number(p.v)).filter(v => !isNaN(v)).sort((a, b) => a - b);
+  const vals = (series || []).map(p => Number(p.v)).filter(v => !isNaN(v));
   if (vals.length < 4) return null;
-  const q = p => {
-    const idx = (vals.length - 1) * p;
-    const lo = Math.floor(idx), hi = Math.ceil(idx);
-    return Math.round(vals[lo] + (vals[hi] - vals[lo]) * (idx - lo));
-  };
-  return { p25: q(0.25), p75: q(0.75) };
+  return { p25: Math.round(quantile(vals, 0.25)), p75: Math.round(quantile(vals, 0.75)) };
 }
+
+// Pezzi usati in più schede
+const riquadro = (lbl, val, sub, cls = 'sm') => `<div class="kpi"><div class="lbl">${lbl}</div><div class="val ${cls}">${val}</div><div class="sub">${sub}</div></div>`;
+const barraRange = (b, i, a) => `<div class="bar-b" style="width:${b}%"></div><div class="bar-i" style="width:${i}%"></div><div class="bar-a" style="width:${a}%"></div>`;
+const variazione = v => v === null || v === undefined ? '--' : (v >= 0 ? `+${v}` : `${v}`);
 
 /* ---------- TAB 1: LIVE ---------- */
 function renderLiveHero() {
@@ -646,7 +643,7 @@ function renderLiveHero() {
   const bgEl = document.getElementById('liveBg');
   if (l) {
     const minAgo = Math.max(0, Math.round((Date.now() - l.t) / 60000)), vecchio = minAgo > DATO_VECCHIO_MIN;
-    const dStr = l.delta === null ? '--' : (l.delta >= 0 ? `+${l.delta}` : `${l.delta}`) + ' mg/dL';
+    const dStr = l.delta === null ? '--' : variazione(l.delta) + ' mg/dL';
     const eta = minAgo <= 1 ? 'adesso' : minAgo < 120 ? `${minAgo} min fa` : `${Math.round(minAgo / 60)} h fa`;
     // un dato vecchio perde colore, freccia e variazione: non deve sembrare la glicemia di adesso
     bgEl.textContent = vecchio ? `${l.sgv}` : `${l.sgv} ${l.arrow}`;
@@ -745,13 +742,12 @@ function renderEvents24h() {
   list.innerHTML = evs.map(e => {
     const hhmm = String(e.dt || '').slice(11, 16);
     if (e.type === 'sport') {
-      const d = e.delta === null ? '--' : (e.delta >= 0 ? `+${e.delta}` : e.delta);
       return `<div class="item">
         <div class="item-top">
           <div class="item-title c-purple">${hhmm} · ${esc(e.desc)}</div>
-          <span class="badge ${tierBadgeClass(e.tier)}">${String(e.tier || '--').replace(/_/g, ' ')}</span>
+          <span class="badge ${tierBadgeClass(e.tier)}">${pulito(e.tier || '--')}</span>
         </div>
-        <div class="item-sub">${e.fascia} · ${e.dur} min · Δ ${d} mg/dL</div>
+        <div class="item-sub">${e.fascia} · ${e.dur} min · Δ ${variazione(e.delta)} mg/dL</div>
       </div>`;
     }
     const esito = e.fascia === 'Carbo Sport' ? 'Durante lo sport' : e.esito;
@@ -759,7 +755,7 @@ function renderEvents24h() {
     return `<div class="item">
       <div class="item-top">
         <div class="item-title">${hhmm} · ${esc(e.fascia)}${e.fascia === 'Carbo Sport' ? '' : ': ' + esc(String(e.desc).replace(/^\s*\[(PASTO|SPORT)\]\s*/i, '').replace(/\btipo:\w+\s*/i, ''))}</div>
-        <span class="badge ${bCls}">${String(esito || '--').replace(/_/g, ' ')}</span>
+        <span class="badge ${bCls}">${pulito(esito || '--')}</span>
       </div>
       <div class="item-sub">${e.cho}g CHO · ${e.bolo}U${e.note ? ' · ' + esc(e.note) : ''}</div>
     </div>`;
@@ -784,9 +780,7 @@ function renderGlicemia() {
       </div>
     </div>
     <div class="tir-bar-big">
-      <div class="bar-b" style="width:${a.tbr}%"></div>
-      <div class="bar-i" style="width:${a.tir}%"></div>
-      <div class="bar-a" style="width:${tar}%"></div>
+      ${barraRange(a.tbr, a.tir, tar)}
     </div>
     <div class="tir-legend">
       <span class="c-red">TBR &lt;70: <strong>${a.tbr}%</strong></span>
@@ -814,18 +808,12 @@ function renderGlicemia() {
     { lbl: 'RIMBALZI', val: `${a.reboundPct}%`, cls: overSett <= 3 ? 'c-green' : 'c-amber', sub: `${a.overtreatment} ipo poi >180` },
     { lbl: 'BASALE 30G', val: `${a.basalRef}`, cls: 'c-teal', sub: 'U/h CamAPS' }
   ];
-  document.getElementById('kpiGrid').innerHTML = kpis.map(k =>
-    `<div class="kpi"><div class="lbl">${k.lbl}</div><div class="val ${k.cls}">${k.val}</div><div class="sub">${k.sub}</div></div>`
-  ).join('');
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k => riquadro(k.lbl, k.val, k.sub, k.cls)).join('');
 
   document.getElementById('slotsBox').innerHTML = (a.slots || []).map(s =>
     `<div class="bar-row">
       <div class="bar-lbl">${s.l}</div>
-      <div class="bar-track">
-        <div class="bar-b" style="width:${s.tbr}%"></div>
-        <div class="bar-i" style="width:${s.tir}%"></div>
-        <div class="bar-a" style="width:${s.tar}%"></div>
-      </div>
+      <div class="bar-track">${barraRange(s.tbr, s.tir, s.tar)}</div>
       <div class="bar-stat">${s.tir}% · <span class="${s.tbr < 4 ? '' : 'c-red'}">ipo ${s.tbr}%</span><br>media ${s.mean}</div>
     </div>`
   ).join('');
@@ -855,11 +843,7 @@ function renderGlicemia() {
   document.getElementById('dailyBarsBox').innerHTML = (state.hud.analytics['14']?.dailyBars || a.dailyBars || []).slice(-14).reverse().map(d =>
     `<div class="bar-row">
       <div class="bar-lbl">${d.d}</div>
-      <div class="bar-track">
-        <div class="bar-b" style="width:${d.b}%"></div>
-        <div class="bar-i" style="width:${d.i}%"></div>
-        <div class="bar-a" style="width:${d.a}%"></div>
-      </div>
+      <div class="bar-track">${barraRange(d.b, d.i, d.a)}</div>
       <div class="bar-stat">${d.i}% · <span class="${d.b < 4 ? '' : 'c-red'}">ipo ${d.b}%</span></div>
     </div>`
   ).join('');
@@ -881,13 +865,13 @@ function criterioErrore(e) {
 
 /* ---------- TAB 3: SALUTE ---------- */
 const TARGET_SONNO = 7.5;
-const MESI_MS = 86400000;
+const GIORNO_MS = 86400000;
 const f1 = v => (v === null || v === undefined || isNaN(v)) ? '--' : String(Math.round(v * 10) / 10).replace('.', ',');
 const segno = v => (v > 0 ? '+' : '') + String(v).replace('.', ',').replace('-', '−');
 const media = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
 
 function oggiKey() { return String(state.hud?.updatedAt || new Date().toISOString()).slice(0, 10); }
-function spostaGiorno(key, n) { return new Date(Date.parse(key + 'T12:00:00Z') + n * MESI_MS).toISOString().slice(0, 10); }
+function spostaGiorno(key, n) { return new Date(Date.parse(key + 'T12:00:00Z') + n * GIORNO_MS).toISOString().slice(0, 10); }
 function ultimiGiorni(n) { const t = oggiKey(); return Array.from({ length: n }, (_, i) => spostaGiorno(t, i - n + 1)); }
 function ddmm(key) { return key.slice(8, 10) + '/' + key.slice(5, 7); }
 
@@ -923,6 +907,12 @@ function datiSalute() {
       if (s.f) { g.forza += s.m; g.nForza++; } else g.aero += s.m;
     });
   return { iv, sonno, sport, hrv: mappaSerie(iv.hrvSeries), rhr: mappaSerie(iv.rhrSeries), ctl: mappaSerie(iv.loadSeries, 'c'), atl: mappaSerie(iv.loadSeries, 'a') };
+}
+
+function sommaSport(D, days) {
+  const s = { aero: 0, forza: 0, nForza: 0, min: 0 };
+  days.forEach(d => { const g = D.sport[d]; if (g) { s.aero += g.aero; s.forza += g.forza; s.nForza += g.nForza; s.min += g.aero + g.forza; } });
+  return s;
 }
 
 // Indice personale 0–100: ogni voce è confrontata con i 30 giorni precedenti, non con valori di altri
@@ -988,9 +978,7 @@ function renderProntezza(D) {
 function renderSettimana(D) {
   const g7 = ultimiGiorni(7), g30 = ultimiGiorni(30);
   const s7 = valori(D.sonno, g7), h7 = valori(D.hrv, g7), r7 = valori(D.rhr, g7);
-  const sp = g7.map(d => D.sport[d]).filter(Boolean);
-  const min7 = sp.reduce((a, g) => a + g.forza + g.aero, 0), forza = sp.reduce((a, g) => a + g.nForza, 0);
-  const min30 = g30.map(d => D.sport[d]).filter(Boolean).reduce((a, g) => a + g.forza + g.aero, 0) / 30 * 7;
+  const { min: min7, nForza: forza } = sommaSport(D, g7), min30 = sommaSport(D, g30).min / 30 * 7;
   const spark = (map, col) => {
     const v = g30.map((d, i) => [i, map[d]]).filter(p => typeof p[1] === 'number');
     if (v.length < 3) return '';
@@ -1119,7 +1107,7 @@ function renderCarbo() {
     ['Carbo al giorno', m7 === null ? '--' : Math.round(m7) + ' g', `media 7G · 30G ${m30 === null ? '--' : Math.round(m30) + ' g'}`],
     ['Spuntini al giorno', f1(mediaDi(ult7, d => cnt(d, 'Spuntino'))), `30G ${f1(mediaDi(conDati, d => cnt(d, 'Spuntino')))}`],
     ['Carbo per ipo', (mediaDi(ult7, d => g(d, 'Correzione_Ipo')) ?? 0).toFixed(0) + ' g', 'al giorno, media 7G']
-  ].map(k => `<div class="kpi"><div class="lbl">${k[0]}</div><div class="val sm">${k[1]}</div><div class="sub">${k[2]}</div></div>`).join('');
+  ].map(k => riquadro(...k)).join('');
   const quote = CAT_CARBO.map(c => [c, conDati.reduce((a, d) => a + g(d, c[0]), 0)]), somma = quote.reduce((a, q) => a + q[1], 0) || 1;
   box('carbSplit').innerHTML = quote.map(([c, v]) => v ? `<div style="width:${(v / somma * 100).toFixed(1)}%;background:${c[2]}" title="${c[1]}"></div>` : '').join('');
   box('carbLegend').innerHTML = quote.filter(q => q[1]).map(([c, v]) => `<span><i style="background:${c[2]}"></i>${c[1]} ${Math.round(v / somma * 100)}%</span>`).join('');
@@ -1143,7 +1131,7 @@ function renderSalute() {
     [debito > 0 ? `−${f1(debito)} h` : 'nessuno', 'Debito 7G', `rispetto a ${f1(TARGET_SONNO)} h`],
     [`${s7.filter(v => v >= 7).length}/${s7.length}`, 'Notti ≥7 h', 'ultimi 7 giorni'],
     [s7.length ? `${f1(Math.min(...s7))}–${f1(Math.max(...s7))}` : '--', 'Min–max (h)', 'ultimi 7 giorni']
-  ].map(k => `<div class="kpi"><div class="lbl">${k[1]}</div><div class="val sm">${k[0]}</div><div class="sub">${k[2]}</div></div>`).join('');
+  ].map(k => riquadro(k[1], k[0], k[2])).join('');
   graficoGiorni('chartSleep', { days, min: 0, max: 10, target: TARGET_SONNO,
     serie: [{ map: D.sonno, tipo: 'barre', col: v => v >= 7 ? '#22c55e' : (v >= 6 ? '#f59e0b' : '#ef4444') }, { map: mS, tipo: 'linea', col: '#f8fafc' }],
     leggi: d => `${val(D.sonno, d, ' h')}${mS[d] ? ` · media 7G ${f1(mS[d])} h` : ''}` });
@@ -1158,7 +1146,7 @@ function renderSalute() {
   const a = Number(iv.acwr), st = !(a > 0) ? ['--', 'b-info'] : a > 1.3 ? ['Carico in salita rapida', 'b-bad'] : a >= 0.8 ? ['Zona equilibrata', 'b-ok'] : ['Carico in calo', 'b-warn'];
   const pos = limita((a - 0.4) / 1.4 * 100, 1, 99);
   document.getElementById('loadGrid').innerHTML = [['Forma', iv.ctl, `media 30G ${f1(iv.ctlAvg30)}`], ['Fatica', iv.atl, 'ultimi 7 giorni'], ['Freschezza', iv.tsb, iv.tsb >= 0 ? 'più fresco che stanco' : 'più stanco che fresco']]
-    .map(k => `<div class="kpi"><div class="lbl">${k[0]}</div><div class="val sm">${f1(k[1]).replace('-', '−').replace('−−', '--')}</div><div class="sub">${k[2]}</div></div>`).join('');
+    .map(k => riquadro(k[0], f1(k[1]).replace('-', '−').replace('−−', '--'), k[2])).join('');
   document.getElementById('acwrBox').innerHTML = `
     <div class="item-top"><div class="item-title">Fatica / forma: ${String(iv.acwr ?? '--').replace('.', ',')}</div><span class="badge ${st[1]}">${st[0]}</span></div>
     <div class="acwr"><i style="left:28.6%;width:35.7%"></i><b style="left:${a > 0 ? pos : 0}%;${a > 0 ? '' : 'display:none'}"></b></div>
@@ -1168,7 +1156,7 @@ function renderSalute() {
 
   const fo = {}, ae = {}, tot = {};
   days.forEach(d => { const g = D.sport[d]; if (g) { fo[d] = g.forza; ae[d] = g.aero; tot[d] = g.forza + g.aero; } });
-  const g7s = g7.map(d => D.sport[d]).filter(Boolean), aero7 = g7s.reduce((x, g) => x + g.aero, 0), forza7 = g7s.reduce((x, g) => x + g.nForza, 0);
+  const { aero: aero7, nForza: forza7 } = sommaSport(D, g7);
   document.getElementById('moveBadge').textContent = `${Object.keys(tot).length} giorni attivi su 30`;
   document.getElementById('moveGoals').innerHTML = [['Aerobico', aero7, 150, 'min'], ['Pesi', forza7, 3, 'sedute']].map(([l, v, t, u]) =>
     `<div class="check-card"><div class="check-head"><span class="check-lbl">${l}</span><span class="badge ${v >= t ? 'b-ok' : 'b-warn'}">${v >= t ? 'Raggiunto' : 'Mancano ' + (t - v)}</span></div>
@@ -1198,14 +1186,13 @@ function renderSport() {
   const list = state.hud?.recentSport || [], adesso = oraHud();
   document.getElementById('sportList').innerHTML = list.map(s => {
     const bCls = tierBadgeClass(s.tier);
-    const dStr = s.delta === null ? '--' : (s.delta >= 0 ? `+${s.delta}` : s.delta);
     const choStr = s.choTot > 0 ? ` · CHO ${s.choTot}g (Corr ${s.choCorr ?? 0} / Integ ${s.choInteg ?? 0})` : '';
     return `<div class="item">
       <div class="item-top">
         <div class="item-title">${ddmm(String(s.dt))} ${String(s.dt).slice(11, 16)} · ${esc(s.note || s.disc)}</div>
-        <span class="badge ${bCls}">${String(s.tier || '--').replace(/_/g, ' ')}</span>
+        <span class="badge ${bCls}">${pulito(s.tier || '--')}</span>
       </div>
-      <div class="item-sub">${pulito(s.prof)} · ${s.dur} min · ${isNaN(parseFloat(s.iob)) ? 'IOB in attesa' : `IOB ${s.iob} U`} · BG ${s.bgPre ?? '--'}→${s.bgFine ?? '--'} (Δ ${dStr}) · min dopo ${s.min6h ?? '--'}${finestraDopo(s, adesso)}${choStr}</div>
+      <div class="item-sub">${pulito(s.prof)} · ${s.dur} min · ${isNaN(parseFloat(s.iob)) ? 'IOB in attesa' : `IOB ${s.iob} U`} · BG ${s.bgPre ?? '--'}→${s.bgFine ?? '--'} (Δ ${variazione(s.delta)}) · min dopo ${s.min6h ?? '--'}${finestraDopo(s, adesso)}${choStr}</div>
       ${s.conf ? `<div class="item-sub" style="color:#fbbf24">Conf: ${esc(s.conf)}</div>` : ''}
     </div>`;
   }).join('');

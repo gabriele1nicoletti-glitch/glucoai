@@ -102,6 +102,8 @@
   /* LIVE HERO */
   .live-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
   .live-bg { font-size: 50px; font-weight: 900; letter-spacing: -1.5px; line-height: 1; }
+  .live-bg.vecchio { color: var(--dim); }
+  .card-title .tag-sub.vecchio { color: var(--amber); }
   .live-meta { text-align: right; display: flex; flex-direction: column; gap: 3px; }
   .live-delta { font-size: 17px; font-weight: 800; color: var(--text); }
   .live-sub { font-size: 12px; color: var(--muted); }
@@ -554,16 +556,19 @@ async function fetchLiveCGM() {
       return e.sgv && !d.includes('glooko') && !d.includes('connect');
     });
     if (!xdrip.length) return;
+    xdrip.sort((a, b) => b.date - a.date);
     const cur = xdrip[0];
-    const prev = xdrip.find(e => (cur.date - e.date) >= 4 * 60000) || xdrip[1];
+    // variazione su circa 5 minuti: se l'ultima lettura utile è più lontana non si mostra
+    const prev = xdrip.find(e => cur.date - e.date >= 4 * 60000 && cur.date - e.date <= 11 * 60000);
     state.live = {
       sgv: cur.sgv,
       arrow: ARROWS[cur.direction] || '',
       delta: prev ? Math.round(cur.sgv - prev.sgv) : null,
       t: cur.date
     };
-    renderLiveHero();
-  } catch (_) {}
+  } catch (_) {
+    // rete assente: renderLiveHero aggiorna comunque l'età del dato
+  } finally { renderLiveHero(); }
 }
 
 function fetchHUD() {
@@ -608,6 +613,8 @@ function fetchHUD() {
   document.body.appendChild(script);
 }
 
+const DATO_VECCHIO_MIN = 15;
+
 function bgClass(v) {
   if (v === null || v === undefined) return '';
   if (v < 70) return 'c-red';
@@ -637,12 +644,16 @@ function renderLiveHero() {
   const l = state.live;
   const bgEl = document.getElementById('liveBg');
   if (l) {
-    bgEl.textContent = `${l.sgv} ${l.arrow}`;
-    bgEl.className = 'live-bg ' + bgClass(l.sgv);
+    const minAgo = Math.max(0, Math.round((Date.now() - l.t) / 60000)), vecchio = minAgo > DATO_VECCHIO_MIN;
     const dStr = l.delta === null ? '--' : (l.delta >= 0 ? `+${l.delta}` : `${l.delta}`) + ' mg/dL';
-    document.getElementById('liveDelta').textContent = dStr;
-    const minAgo = Math.max(0, Math.round((Date.now() - l.t) / 60000));
-    document.getElementById('liveAge').textContent = minAgo <= 1 ? 'adesso' : `${minAgo} min fa`;
+    const eta = minAgo <= 1 ? 'adesso' : minAgo < 120 ? `${minAgo} min fa` : `${Math.round(minAgo / 60)} h fa`;
+    // un dato vecchio perde colore, freccia e variazione: non deve sembrare la glicemia di adesso
+    bgEl.textContent = vecchio ? `${l.sgv}` : `${l.sgv} ${l.arrow}`;
+    bgEl.className = 'live-bg ' + (vecchio ? 'vecchio' : bgClass(l.sgv));
+    document.getElementById('liveDelta').textContent = vecchio ? 'Dato vecchio' : (l.sgv < 54 ? 'Sotto 54 · ' : '') + dStr;
+    const etaEl = document.getElementById('liveAge');
+    etaEl.textContent = eta;
+    etaEl.classList.toggle('vecchio', vecchio);
   }
   const basal = state.hud?.analytics?.['14']?.basalRef;
   if (basal) document.getElementById('liveBasal').textContent = basal;

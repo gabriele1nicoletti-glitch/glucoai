@@ -802,8 +802,8 @@ function renderGlicemia() {
   const ipoSett = aSett(a.ipoTotali), overSett = aSett(a.overtreatment);
   const kpis = [
     { lbl: 'CV%', val: `${a.cv}%`, cls: a.cv <= 36 ? 'c-green' : 'c-amber', sub: 'Target ≤36%' },
-    { lbl: 'GRI', val: `${a.gri}`, cls: a.gri <= 30 ? 'c-green' : 'c-amber', sub: 'Rischio' },
-    { lbl: 'GMI', val: `${a.gmi}%`, cls: 'c-accent', sub: 'stima da sensore' },
+    { lbl: 'GRI', val: `${a.gri}`, cls: a.gri <= 20 ? 'c-green' : (a.gri <= 60 ? 'c-amber' : 'c-red'), sub: `Zona ${zonaGri(a.gri)} (A–E)` },
+    { lbl: 'GMI', val: `${a.gmi}%`, cls: 'c-accent', sub: a.actualDays >= 10 ? 'stima da sensore' : 'indicativa: pochi giorni' },
     { lbl: 'IPO A SETT.', val: f1(ipoSett), cls: ipoSett <= 5 ? 'c-green' : 'c-red', sub: `${a.ipoTotali} in ${a.actualDays} gg` },
     { lbl: 'RIMBALZI', val: `${a.reboundPct}%`, cls: overSett <= 3 ? 'c-green' : 'c-amber', sub: `${a.overtreatment} ipo poi >180` },
     { lbl: 'BASALE 30G', val: `${a.basalRef}`, cls: 'c-teal', sub: 'U/h CamAPS' }
@@ -858,6 +858,9 @@ function renderGlicemia() {
     </div>`
   ).join('');
 }
+
+// Zone del Glycemia Risk Index: A 0–20, B 21–40, C 41–60, D 61–80, E oltre 80
+function zonaGri(g) { return 'ABCDE'[limita(Math.ceil(g / 20) - 1, 0, 4)]; }
 
 function criterioErrore(e) {
   const l = String(e.label);

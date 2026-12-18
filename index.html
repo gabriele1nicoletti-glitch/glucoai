@@ -234,6 +234,10 @@
   .cross-nota { grid-column: 1 / -1; font-size: 11px; color: var(--muted); margin-top: -7px; }
   .cross-r.poche { opacity: .5; }
   .spunto { background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.25); border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 13px; }
+  .sett-r { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 8px; padding: 7px 0; border-top: 1px solid var(--border); font-size: 13px; }
+  .sett-r > :not(:first-child) { text-align: right; }
+  .sett-r > :nth-child(2), .sett-h { color: var(--muted); }
+  .sett-h { border-top: none; font-size: 11px; padding-top: 0; }
   .cross-v { text-align: right; font-size: 14px; }
   .cross-v span { display: block; font-size: 11px; color: var(--muted); }
   .readout { font-size: 12.5px; color: var(--muted); margin-bottom: 6px; min-height: 18px; }
@@ -368,6 +372,11 @@
   <!-- TAB 2: GLICEMIA -->
   <section class="tab-panel" id="tab-glicemia">
     <div class="card" id="tirHeroCard"></div>
+
+    <div class="card">
+      <div class="card-title"><span>QUESTA SETTIMANA E LA SCORSA</span><span class="tag-sub">7G CONTRO 7G</span></div>
+      <div id="settimaneBox"></div>
+    </div>
 
     <div class="card">
       <div class="card-title"><span>METRICHE DETTAGLIATE</span><span class="tag-sub" id="winDays">-- GG</span></div>
@@ -973,6 +982,39 @@ function renderGlicemia() {
 // Zone del Glycemia Risk Index: A 0–20, B 21–40, C 41–60, D 61–80, E oltre 80
 function zonaGri(g) { return 'ABCDE'[limita(Math.ceil(g / 20) - 1, 0, 4)]; }
 
+/* Ultimi 7 giorni contro i 7 precedenti, da xDrip e senza escludere giorni.
+   Una differenza si colora solo oltre la soglia: sotto è normale variabilità. */
+function renderSettimane() {
+  const box = document.getElementById('settimaneBox'), attesa = avvisoStorico();
+  if (attesa) { box.innerHTML = attesa; return; }
+  const ora = Date.now(), W = 7 * GIORNO_MS, A = metriche(ora - W, ora), B = metriche(ora - 2 * W, ora - W);
+  if (!A || !B || A.copertura < 0.5 || B.copertura < 0.5) { box.innerHTML = '<div class="item-sub">Servono due settimane con almeno metà delle letture del sensore.</div>'; return; }
+  const ipo = episodiIpo(), nIpo = (a, b) => ipo.filter(e => e.t >= a && e.t < b).length;
+  const D = datiSalute(), g14 = ultimiGiorni(14), sonno = g => { const v = valori(D.sonno, g); return v.length >= 4 ? media(v) : null; };
+  // nome, adesso, prima, unità, verso buono (1 = più alto, -1 = più basso, 0 = neutro), soglia
+  const righe = [
+    ['Tempo in range', A.tir, B.tir, '%', 1, 3], ['Sotto 70', A.tbr, B.tbr, '%', -1, 1], ['Sotto 54', A.tbr54, B.tbr54, '%', -1, 0.5],
+    ['Sopra 180', A.tar, B.tar, '%', -1, 3], ['Episodi di ipo', nIpo(ora - W, ora), nIpo(ora - 2 * W, ora - W), '', -1, 2],
+    ['Media', A.media, B.media, '', 0, 5], ['Variabilità (CV)', A.cv, B.cv, '%', -1, 2],
+    ['Sonno a notte', sonno(g14.slice(7)), sonno(g14.slice(0, 7)), ' h', 1, 0.3], ['Sport', sommaSport(D, g14.slice(7)).min, sommaSport(D, g14.slice(0, 7)).min, ' min', 0, 1]
+  ];
+  const n = (v, u) => v === null ? '--' : (u === '' || u === ' min' ? Math.round(v) : f1(v)) + u;
+  const tab = righe.map(([nome, a, b, u, verso, soglia]) => {
+    const d = a === null || b === null ? null : a - b, conta = d !== null && verso && Math.abs(d) >= soglia;
+    const dt = d === null ? '--' : segno(u === '' || u === ' min' ? Math.round(a) - Math.round(b) : Math.round((Math.round(a * 10) - Math.round(b * 10))) / 10);
+    return `<div class="sett-r"><span>${nome}</span><span>${n(b, u)}</span><strong>${n(a, u)}</strong><span class="${conta ? (d * verso > 0 ? 'c-green' : 'c-red') : ''}">${dt}</span></div>`;
+  }).join('');
+  // fascia oraria con più tempo sotto 70 questa settimana
+  const fasce = [['notte (00–06)', 0, 6], ['mattina (06–12)', 6, 12], ['pomeriggio (12–18)', 12, 18], ['sera (18–24)', 18, 24]].map(([l, x, y]) =>
+    ({ l, a: metriche(ora - W, ora, [x, y]), b: metriche(ora - 2 * W, ora - W, [x, y]) })).filter(f => f.a && f.b);
+  const peggio = fasce.length ? fasce.reduce((p, f) => f.a.tbr > p.a.tbr ? f : p) : null;
+  const spunto = peggio && peggio.a.tbr >= 4 ? `Dove guardare prima: <strong>${peggio.l}</strong>, ${f1(peggio.a.tbr)}% del tempo sotto 70 (la settimana scorsa ${f1(peggio.b.tbr)}%).` : 'Nessuna fascia oraria supera il 4% di tempo sotto 70.';
+  const parziale = Math.min(A.copertura, B.copertura) < 0.7 ? ` Sensore attivo solo il ${Math.round(Math.min(A.copertura, B.copertura) * 100)}% del tempo in una delle due: confronto indicativo.` : '';
+  box.innerHTML = `<div class="spunto">${spunto}</div>
+    <div class="sett-r sett-h"><span></span><span>Scorsa</span><span>Questa</span><span>Diff.</span></div>${tab}
+    <div class="item-sub mt">Letture xDrip di tutti i giorni, anche quelli fuori dal calcolo del riquadro sopra: per questo il tempo in range può essere un po' diverso.${parziale}</div>`;
+}
+
 function criterioErrore(e) {
   const l = String(e.label);
   if (/^Picco/.test(l)) return 'pasti partiti sotto 180: la glicemia ha superato 180 nelle 4 ore dopo';
@@ -1433,7 +1475,7 @@ function renderRegole() {
 // Si disegna solo la scheda aperta; le altre quando vengono aperte
 const SCHEDE = {
   live: [renderLiveHero, renderChart24h, renderEvents24h],
-  glicemia: [renderGlicemia],
+  glicemia: [renderGlicemia, renderSettimane],
   salute: [renderSalute],
   sport: [renderIpoSport, renderSport, renderFueling],
   regole: [renderRegole]

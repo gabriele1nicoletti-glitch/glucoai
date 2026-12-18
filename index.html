@@ -160,12 +160,13 @@
   /* BARS & LISTS */
   .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
   .bar-row:last-child { margin-bottom: 0; }
-  .bar-lbl { width: 88px; color: var(--muted); font-size: 11px; flex-shrink: 0; }
+  .bar-lbl { width: 84px; color: var(--muted); font-size: 11px; flex-shrink: 0; }
   .bar-track { flex: 1; height: 9px; background: rgba(5,8,16,.75); border-radius: 99px; overflow: hidden; display: flex; }
   .bar-b { background: var(--red); }
   .bar-i { background: var(--green); }
   .bar-a { background: var(--amber); }
-  .bar-stat { width: 78px; text-align: right; font-size: 11px; color: var(--muted); flex-shrink: 0; }
+  .obiettivi { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+  .bar-stat { width: 94px; text-align: right; font-size: 11px; color: var(--muted); flex-shrink: 0; }
 
   .list { display: flex; flex-direction: column; gap: 8px; }
   .item {
@@ -764,12 +765,14 @@ function renderGlicemia() {
   const a = state.hud?.analytics?.[state.win];
   if (!a) return;
   const tar = Math.max(0, +(100 - a.tir - a.tbr).toFixed(1));
+  const OB = { tir: a.tir >= 70, tbr: a.tbr < 4, tar: tar < 25 };
+  const esclusi = (a.giorniEsclusi || []).map(ddmm);
   const scoreCls = a.score >= 75 ? 'b-ok' : (a.score >= 60 ? 'b-warn' : 'b-bad');
 
   document.getElementById('tirHeroCard').innerHTML = `
     <div class="card-title"><span>TIME IN RANGE (${state.win}G)</span><span class="badge ${scoreCls}">Score ${a.score}/100</span></div>
     <div class="tir-hero-top">
-      <div class="tir-big ${a.tir >= 70 ? 'c-green' : 'c-amber'}">${a.tir}%</div>
+      <div class="tir-big ${OB.tir ? 'c-green' : 'c-amber'}">${a.tir}%</div>
       <div style="text-align:right;font-size:12px;color:var(--muted)">
         TITR (70-140): <strong style="color:var(--text)">${a.titr}%</strong>
       </div>
@@ -784,6 +787,13 @@ function renderGlicemia() {
       <span class="c-green">TIR: <strong>${a.tir}%</strong></span>
       <span class="c-amber">TAR &gt;180: <strong>${tar}%</strong></span>
     </div>
+    <div class="obiettivi">
+      <span class="badge ${OB.tbr ? 'b-ok' : 'b-bad'}">Ipo &lt;4%: ${OB.tbr ? 'sì' : 'no'}</span>
+      <span class="badge ${OB.tir ? 'b-ok' : 'b-warn'}">Range ≥70%: ${OB.tir ? 'sì' : 'no'}</span>
+      <span class="badge ${OB.tar ? 'b-ok' : 'b-warn'}">Sopra 180 &lt;25%: ${OB.tar ? 'sì' : 'no'}</span>
+    </div>
+    ${OB.tbr ? '' : `<div class="item-sub mt">Il tempo sotto 70 è <strong class="c-red">${a.tbr}%</strong>, oltre l'obiettivo del 4%: viene prima del tempo in range, che da solo può sembrare buono.</div>`}
+    ${esclusi.length ? `<div class="item-sub mt">Giorni fuori dal calcolo: ${esclusi.join(', ')}.</div>` : ''}
   `;
 
   document.getElementById('winDays').textContent = `${a.actualDays} GG VALIDI`;
@@ -807,7 +817,7 @@ function renderGlicemia() {
         <div class="bar-i" style="width:${s.tir}%"></div>
         <div class="bar-a" style="width:${s.tar}%"></div>
       </div>
-      <div class="bar-stat">${s.tir}% · μ${s.mean}</div>
+      <div class="bar-stat">${s.tir}% · <span class="${s.tbr < 4 ? '' : 'c-red'}">ipo ${s.tbr}%</span><br>media ${s.mean}</div>
     </div>`
   ).join('');
 
@@ -841,7 +851,7 @@ function renderGlicemia() {
         <div class="bar-i" style="width:${d.i}%"></div>
         <div class="bar-a" style="width:${d.a}%"></div>
       </div>
-      <div class="bar-stat">${d.i}% TIR</div>
+      <div class="bar-stat">${d.i}% · <span class="${d.b < 4 ? '' : 'c-red'}">ipo ${d.b}%</span></div>
     </div>`
   ).join('');
 }

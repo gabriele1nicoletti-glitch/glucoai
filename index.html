@@ -375,7 +375,7 @@
 
     <div class="card">
       <div class="card-title"><span>QUESTA SETTIMANA E LA SCORSA</span><span class="tag-sub">7G CONTRO 7G</span></div>
-      <div id="settimaneBox"></div>
+      <div id="settimaneBox"><div class="item-sub">In attesa dei dati…</div></div>
     </div>
 
     <div class="card">
@@ -470,7 +470,7 @@
     <div class="card">
       <div class="card-title"><span>IPO E SPORT: QUANDO ARRIVANO</span><span class="tag-sub" id="ipoSportBadge">--</span></div>
       <div class="hint">In quante sessioni è iniziata un'ipo (sotto 70 per almeno 15 minuti), per distanza dalla fine. Si conta fino alla sessione successiva.</div>
-      <div id="ipoSportBox"></div>
+      <div id="ipoSportBox"><div class="item-sub">In attesa dei dati…</div></div>
     </div>
 
     <div class="card">
@@ -917,10 +917,10 @@ function renderGlicemia() {
       <span class="c-amber">TAR &gt;180: <strong>${tar}%</strong></span>
     </div>
     <div class="obiettivi">
-      <span class="badge ${OB.tbr ? 'b-ok' : 'b-bad'}">Ipo &lt;4%: ${OB.tbr ? 'sì' : 'no'}</span>
-      <span class="badge ${OB.tir ? 'b-ok' : 'b-warn'}">Range ≥70%: ${OB.tir ? 'sì' : 'no'}</span>
-      <span class="badge ${OB.tar ? 'b-ok' : 'b-warn'}">Sopra 180 &lt;25%: ${OB.tar ? 'sì' : 'no'}</span>
-      ${grave ? `<span class="badge ${grave.tbr54 < 1 ? 'b-ok' : 'b-bad'}">Sotto 54 &lt;1%: ${f1(grave.tbr54)}%</span>` : ''}
+      <span class="badge ${OB.tbr ? 'b-ok' : 'b-bad'}">${OB.tbr ? '✓' : '✗'} sotto 70: meno del 4%</span>
+      <span class="badge ${OB.tir ? 'b-ok' : 'b-warn'}">${OB.tir ? '✓' : '✗'} in range: almeno 70%</span>
+      <span class="badge ${OB.tar ? 'b-ok' : 'b-warn'}">${OB.tar ? '✓' : '✗'} sopra 180: meno del 25%</span>
+      ${grave ? `<span class="badge ${grave.tbr54 < 1 ? 'b-ok' : 'b-bad'}">${grave.tbr54 < 1 ? '✓' : '✗'} sotto 54: meno dell'1% (ora ${f1(grave.tbr54)}%)</span>` : ''}
     </div>
     ${OB.tbr ? '' : `<div class="item-sub mt">Il tempo sotto 70 è <strong class="c-red">${a.tbr}%</strong>, oltre l'obiettivo del 4%: viene prima del tempo in range, che da solo può sembrare buono.</div>`}
     ${esclusi.length ? `<div class="item-sub mt">Giorni fuori dal calcolo: ${esclusi.join(', ')}.</div>` : ''}
@@ -1012,7 +1012,7 @@ function renderSettimane() {
   const parziale = Math.min(A.copertura, B.copertura) < 0.7 ? ` Sensore attivo solo il ${Math.round(Math.min(A.copertura, B.copertura) * 100)}% del tempo in una delle due: confronto indicativo.` : '';
   box.innerHTML = `<div class="spunto">${spunto}</div>
     <div class="sett-r sett-h"><span></span><span>Scorsa</span><span>Questa</span><span>Diff.</span></div>${tab}
-    <div class="item-sub mt">Letture xDrip di tutti i giorni, anche quelli fuori dal calcolo del riquadro sopra: per questo il tempo in range può essere un po' diverso.${parziale}</div>`;
+    <div class="item-sub mt">Letture xDrip di tutti i giorni, anche quelli fuori dal calcolo del riquadro sopra: per questo i valori, soprattutto il tempo sotto 70, possono essere diversi.${parziale}</div>`;
 }
 
 function criterioErrore(e) {

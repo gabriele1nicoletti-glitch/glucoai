@@ -19,13 +19,17 @@ function renderSport() {
   const list = state.hud?.recentSport || [], adesso = oraHud();
   document.getElementById('sportList').innerHTML = list.map(s => {
     const bCls = tierBadgeClass(s.tier), cgm = s.bgPre !== null || s.min6h !== null;
+    // Uscita_Pulita arriva dal foglio Sport (calcolata dallo script, include il rimbalzo nelle 2 h dopo)
+    const uscita = s.pulita === 'SI' ? '<span class="badge b-ok">Uscita pulita</span>' : (s.pulita === 'NO' ? '<span class="badge b-bad">Uscita non pulita</span>' : '');
+    const rimbalzo = Number(s.piccoPost2h) > 190 || Number(s.minOver180Post2h) >= 30;
     const choStr = s.choTot > 0 ? ` · CHO ${s.choTot}g (Corr ${s.choCorr ?? 0} / Integ ${s.choInteg ?? 0})` : '';
     return `<div class="item">
       <div class="item-top">
         <div class="item-title">${ddmm(String(s.dt))} ${String(s.dt).slice(11, 16)} · ${esc(s.note || s.disc)}</div>
-        <span class="badge ${bCls}">${pulito(s.tier || '--')}</span>
+        <span>${uscita} <span class="badge ${bCls}">${pulito(s.tier || '--')}</span></span>
       </div>
       <div class="item-sub">${pulito(s.prof)} · ${s.dur} min · ${isNaN(parseFloat(s.iob)) ? 'IOB in attesa' : `IOB ${s.iob} U`}${cgm ? ` · BG ${s.bgPre ?? '--'}→${s.bgFine ?? '--'} (Δ ${variazione(s.delta)}) · min dopo ${s.min6h ?? '--'}${finestraDopo(s, adesso)}` : ''}${choStr}</div>
+      ${rimbalzo ? `<div class="item-sub" style="color:#f87171">Post 2h: ${s.piccoPost2h} mg/dL${s.minOver180Post2h ? ` · ${s.minOver180Post2h} min sopra 180` : ''}</div>` : ''}
       ${s.conf ? `<div class="item-sub" style="color:#fbbf24">Conf: ${esc(s.conf)}</div>` : ''}
     </div>`;
   }).join('');

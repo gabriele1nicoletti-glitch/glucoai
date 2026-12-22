@@ -3,13 +3,14 @@
    Letture ridotte a una media ogni 5 minuti e tenute sul dispositivo: dopo la prima volta si scaricano solo le nuove.
    Si esclude Glooko: in Nightscout le sue letture prima del 10/12/2026 compaiono in più copie con orari spostati. */
 const CGM_KEY = 'glucoai_cgm_5min_v2', PASSO = 300000, GIORNI_STORICO = 90;
+const PRIMO_DATO = Date.UTC(2026, 10, 22); // prima non c'è nulla in Nightscout: inutile chiederlo
 const storico = { da: 0, v: [], stato: 'vuoto', fase: '', letto: 0 }; // v[i] = media nei 5 minuti da (da + i) * PASSO, 0 = manca
 
 async function caricaStorico() {
   if (storico.stato === 'carico' || Date.now() - storico.letto < 10 * 60000) return;
   storico.stato = 'carico';
   try { localStorage.removeItem('glucoai_cgm_5min_v1'); } catch (_) { /* la vecchia copia da 30 giorni non serve più */ }
-  const fine = Math.floor(Date.now() / PASSO), inizio = fine - GIORNI_STORICO * 288;
+  const fine = Math.floor(Date.now() / PASSO), inizio = Math.max(fine - GIORNI_STORICO * 288, PRIMO_DATO / PASSO);
   if (!storico.v.length) {
     const m = leggiMemoria(CGM_KEY);
     if (m && Array.isArray(m.v)) { storico.da = m.da; storico.v = m.v; }
@@ -48,7 +49,7 @@ function ridisegnaStorico() { aggiorna('live', 'glicemia', 'sport'); }
 function avvisoStorico() {
   if (storico.stato === 'errore') return '<div class="item-sub">Nightscout non risponde: storico della glicemia non disponibile. Riprova con ↻.</div>';
   if (storico.letto || storico.stato === 'parziale') return '';
-  return `<div class="item-sub">Leggo lo storico della glicemia${storico.fase ? ' (' + storico.fase + ')' : ''}. Solo la prima volta serve qualche secondo.</div>`;
+  return `<div class="item-sub">Leggo lo storico della glicemia${storico.fase ? ' (' + storico.fase + ')' : ''}. La prima volta può servire fino a un minuto.</div>`;
 }
 
 // Metriche su [da, a), pesate sul tempo perché ogni valore copre 5 minuti. fascia: [ora inizio, ora fine)

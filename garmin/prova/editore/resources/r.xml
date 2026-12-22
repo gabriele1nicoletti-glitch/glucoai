@@ -1,0 +1,5 @@
+<resources>
+  <strings><string id="AppName">Editore</string><string id="Lunga">CompWatchdrip</string></strings>
+  <drawables><bitmap id="LauncherIcon" filename="icon.png"/><bitmap id="C" filename="c.svg"/></drawables>
+  <complications><complication id="0" access="public" longLabel="@Strings.Lunga" shortLabel="@Strings.Lunga" icon="@Drawables.C"><faceIt defaultText="@Strings.Lunga"/></complication></complications>
+</resources>

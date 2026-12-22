@@ -15,6 +15,10 @@ function renderLiveHero() {
     etaEl.textContent = eta;
     etaEl.classList.toggle('vecchio', vecchio);
   }
+  // oltre un'ora il numero non vale più: si nasconde, non deve sembrare l'insulina di adesso
+  const io = state.iobCamaps, ioEta = io ? Math.max(0, Math.round((Date.now() - io.t) / 60000)) : null, ioEl = document.getElementById('liveIob');
+  ioEl.style.display = io && ioEta <= 60 ? '' : 'none';
+  if (io && ioEta <= 60) ioEl.innerHTML = `Insulina attiva CamAPS: <strong>${String(io.u).replace('.', ',')}</strong> U, ${ioEta < 2 ? 'adesso' : ioEta + ' min fa'}`;
   const basal = state.hud?.analytics?.['30']?.basalRef;
   if (basal) document.getElementById('liveBasal').textContent = String(basal).replace('.', ',');
 

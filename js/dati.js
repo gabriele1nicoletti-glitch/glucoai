@@ -22,6 +22,18 @@ async function fetchLiveCGM() {
   } catch (_) {
     // rete assente: renderLiveHero aggiorna comunque l'età del dato
   } finally { renderLiveHero(); }
+  fetchIobCamaps();
+}
+
+// Insulina attiva che CamAPS mostra sullo schermo (boli e basale), letta da FX Watcher quando si apre CamAPS
+async function fetchIobCamaps() {
+  try {
+    const r = await fetch(`${NIGHTSCOUT_URL}/api/v1/devicestatus.json?count=1&find[device]=fx-watcher`, { cache: 'no-store' });
+    if (!r.ok) return;
+    const i = (await r.json())[0]?.pump?.iob, t = Date.parse(i?.timestamp);
+    if (Number.isFinite(i?.iob) && t) state.iobCamaps = { u: i.iob, t };
+  } catch (_) { /* rete assente: resta l'ultima lettura, con la sua ora */ }
+  renderLiveHero();
 }
 
 // Ultimi dati ricevuti, tenuti solo su questo dispositivo: l'app si apre subito mentre arrivano i nuovi

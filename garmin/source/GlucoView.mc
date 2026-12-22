@@ -107,7 +107,7 @@ class GlucoView extends WatchUi.WatchFace {
 
     // Ultime 3 ore: fascia 70-180 sullo sfondo, una tacca ogni ora
     private function grafico(dc as Graphics.Dc, x0 as Float, y0 as Float, w as Float, h as Float) as Void {
-        var ora = Time.now().value(), basso = 40.0, alto = 300.0, k = h / (alto - basso), px = null, py = null, pt = 0;
+        var ora = Time.now().value(), basso = 40.0, alto = 300.0, k = h / (alto - basso), px = 0.0, py = 0.0, pt = 0;
         dc.setColor(0x005500, Graphics.COLOR_TRANSPARENT);
         dc.fillRectangle(x0, y0 + k * (alto - 180), w, k * 110);
         dc.setColor(0x555555, Graphics.COLOR_TRANSPARENT);
@@ -122,7 +122,7 @@ class GlucoView extends WatchUi.WatchFace {
             var v = l[i + 1] < basso ? basso : l[i + 1] > alto ? alto : l[i + 1];
             var x = x0 + w * (1 - q), y = y0 + k * (alto - v);
             dc.setColor(colore(l[i + 1]), Graphics.COLOR_TRANSPARENT);
-            if (px != null && pt - l[i] < 720) { dc.drawLine(px, py, x, y); } // buco oltre 12 minuti: niente linea
+            if (pt > 0 && pt - l[i] < 720) { dc.drawLine(px, py, x, y); } // buco oltre 12 minuti: niente linea
             else { dc.fillCircle(x, y, 2); }
             px = x; py = y; pt = l[i];
         }

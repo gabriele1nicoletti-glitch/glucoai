@@ -1,9 +1,16 @@
 // Scheda SPORT (contiene ipo e sport, fueling).
 /* ---------- TAB 4: SPORT ---------- */
+// Se lo script non manda il valore (succede per Forza) si calcola dalle sessioni recenti con sensore
+function fuelingMediano(prof) {
+  const v = (state.hud?.recentSport || []).filter(s => s.prof.replace(/ /g, '_') === prof && s.tier !== 'Senza_CGM' && Number(s.dur) >= 25)
+    .map(s => ((Number(s.choInteg) || 0) + (Number(s.choCorr) || 0)) / (Number(s.dur) / 60));
+  return v.length ? Math.round(quantile(v, 0.5)) : null;
+}
+
 function renderSport() {
   const sp = state.hud?.sportStats || {};
   document.getElementById('correlSportList').innerHTML = Object.keys(sp).map(k => {
-    const s = sp[k];
+    const s = sp[k], fuel = s.choHMed ?? fuelingMediano(k);
     const fmt = (lbl, g) => g.n ? `${lbl} (n=${g.n}): Δ <strong>${g.deltaMed}</strong> · min dopo <strong>${g.min6hMed}</strong>` : `${lbl}: --`;
     return `<div class="item">
       <div class="item-top">
@@ -12,7 +19,7 @@ function renderSport() {
       </div>
       <div class="item-sub">${fmt('IOB <1.5U', s.lowIob)}</div>
       <div class="item-sub">${fmt('IOB ≥1.5U', s.highIob)}</div>
-      ${k !== 'Forza' && s.choHMed !== null ? `<div class="item-sub">Fueling mediano: ${s.choHMed} g/h${s.choTotMed ? ` (tot ${s.choTotMed} g)` : ''}</div>` : ''}
+      ${fuel !== null ? `<div class="item-sub">Fueling mediano: ${fuel} g/h${s.choTotMed ? ` (tot ${s.choTotMed} g)` : ''}</div>` : ''}
     </div>`;
   }).join('');
 

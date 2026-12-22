@@ -95,6 +95,14 @@ function cho24Fino() {
   return t && oraHud() - t > 2 * 3600000 ? ` · fino a ${ddmm(fino)} ${fino.slice(11, 16)}` : ' (24h)';
 }
 
+// Un pasto "Pulito" non resta tale se nelle 4,5 ore dopo il sensore è sceso sotto 70 (almeno 2 letture di fila)
+const ORE_PULITO = 4.5;
+function minimoIpoDopo(e) {
+  const fine = Number(e.t) + ORE_PULITO * 3600000;
+  const v = (state.hud?.cgm24h || []).filter(p => p.t > e.t && p.t <= fine).map(p => p.v);
+  return v.some((x, i) => x < 70 && v[i + 1] < 70) ? Math.min(...v) : null;
+}
+
 function renderEvents24h() {
   const list = document.getElementById('events24hList');
   const evs = state.hud?.events24h || [];
@@ -112,8 +120,9 @@ function renderEvents24h() {
         <div class="item-sub">${e.fascia} · ${e.dur} min · Δ ${variazione(e.delta)} mg/dL</div>
       </div>`;
     }
-    const esito = e.fascia === 'Carbo Sport' ? 'Durante lo sport' : e.esito;
-    const bCls = esito === 'Pulito' ? 'b-ok' : (esito === 'Ipo_Tardiva' ? 'b-bad' : (esito === 'Durante lo sport' ? 'b-info' : 'b-warn'));
+    const minIpo = e.esito === 'Pulito' ? minimoIpoDopo(e) : null;
+    const esito = e.fascia === 'Carbo Sport' ? 'Durante lo sport' : (minIpo ? `Ipo dopo · min ${minIpo}` : e.esito);
+    const bCls = esito === 'Pulito' ? 'b-ok' : (esito === 'Ipo_Tardiva' || minIpo ? 'b-bad' : (esito === 'Durante lo sport' ? 'b-info' : 'b-warn'));
     return `<div class="item">
       <div class="item-top">
         <div class="item-title">${hhmm} · ${esc(e.fascia)}${e.fascia === 'Carbo Sport' ? '' : ': ' + esc(String(e.desc).replace(/^\s*\[(PASTO|SPORT)\]\s*/i, '').replace(/\btipo:\w+\s*/i, ''))}</div>

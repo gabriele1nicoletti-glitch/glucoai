@@ -117,11 +117,13 @@ function renderSettimane() {
   const fasce = [['notte (00–06)', 0, 6], ['mattina (06–12)', 6, 12], ['pomeriggio (12–18)', 12, 18], ['sera (18–24)', 18, 24]].map(([l, x, y]) =>
     ({ l, a: metriche(ora - W, ora, [x, y]), b: metriche(ora - 2 * W, ora - W, [x, y]) })).filter(f => f.a && f.b);
   const peggio = fasce.length ? fasce.reduce((p, f) => f.a.tbr > p.a.tbr ? f : p) : null;
-  const spunto = peggio && peggio.a.tbr >= 4 ? `Dove guardare prima: <strong>${peggio.l}</strong>, ${f1(peggio.a.tbr)}% del tempo sotto 70 (la settimana scorsa ${f1(peggio.b.tbr)}%).` : 'Nessuna fascia oraria supera il 4% di tempo sotto 70.';
+  const spunto = peggio && peggio.a.tbr >= 4 ? `Dove guardare prima: <strong>${peggio.l}</strong>, ${f1(peggio.a.tbr)}% del tempo sotto 70 (nei 7 giorni precedenti ${f1(peggio.b.tbr)}%).` : 'Nessuna fascia oraria supera il 4% di tempo sotto 70.';
   const parziale = Math.min(A.copertura, B.copertura) < 0.7 ? ` Sensore attivo solo il ${Math.round(Math.min(A.copertura, B.copertura) * 100)}% del tempo in una delle due: confronto indicativo.` : '';
+  // finestre mobili di 7 x 24 ore: oggi è incluso fino a questo momento
+  const g = t => new Date(t).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' });
   box.innerHTML = `<div class="spunto">${spunto}</div>
-    <div class="sett-r sett-h"><span></span><span>Scorsa</span><span>Questa</span><span>Diff.</span></div>${tab}
-    <div class="item-sub mt">Letture xDrip di tutti i giorni, anche quelli fuori dal calcolo del riquadro sopra: per questo i valori, soprattutto il tempo sotto 70, possono essere diversi.${parziale}</div>`;
+    <div class="sett-r sett-h"><span></span><span>Precedenti<br>${g(ora - 2 * W)}–${g(ora - W)}</span><span>Ultimi 7G<br>${g(ora - W)}–${g(ora)}</span><span>Diff.</span></div>${tab}
+    <div class="item-sub mt">Glicemia: 7 giorni mobili fino a ora, oggi compreso. Sonno e sport: giorni di calendario. Letture xDrip di tutti i giorni, anche quelli fuori dal calcolo del riquadro sopra: per questo i valori, soprattutto il tempo sotto 70, possono essere diversi.${parziale}</div>`;
 }
 
 function criterioErrore(e) {

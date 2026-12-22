@@ -259,11 +259,16 @@
   @media (max-width: 430px) {
     header { gap: 6px; padding: 10px; flex-wrap: nowrap; }
     .brand { font-size: 12.5px; letter-spacing: 0; white-space: nowrap; gap: 6px; }
-    .pill { padding: 5px 8px; }
+    .pill { padding: 5px 6px; }
     .chip-sync { padding: 5px 6px; white-space: nowrap; }
     .icon-btn { flex-shrink: 0; }
   }
-  @media (max-width: 385px) { .chip-sync { display: none; } }
+  /* sul telefono l'ora dell'ultimo aggiornamento sta sotto il nome, così entrano cinque periodi */
+  @media (max-width: 430px) {
+    header { position: sticky; }
+    header .brand { margin-bottom: 12px; }
+    header .chip-sync { position: absolute; left: 24px; bottom: 12px; padding: 0; border: 0; background: none; font-size: 10px; }
+  }
 
   /* SETTINGS & ERRORS */
   .err-banner {

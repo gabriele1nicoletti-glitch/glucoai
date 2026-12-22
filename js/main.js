@@ -36,6 +36,7 @@ document.querySelectorAll('.pill').forEach(btn => {
     document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     state.win = btn.dataset.win;
+    if (FINESTRE_LOCALI.includes(state.win)) caricaStorico();
     aggiorna('live', 'glicemia');
   });
 });

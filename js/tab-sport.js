@@ -47,7 +47,7 @@ function renderSport() {
 const ORA_MS = 3600000;
 const FINESTRE = [['Durante', null, 0], ['Prime 2 ore', 0, 2], ['Da 2 a 6 ore', 2, 6], ['Da 6 a 12 ore', 6, 12], ['Da 12 a 24 ore', 12, 24]];
 function analizzaIpoSport() {
-  const ipo = episodiIpo(), ora = Date.now(), inizio = storico.da * PASSO;
+  const ipo = episodiIpo(), ora = Date.now(), inizio = Math.max(storico.da * PASSO, ora - 30 * GIORNO_MS);
   const sess = (state.hud?.recentSport || []).map(s => {
     const t0 = Date.parse(String(s.dt).replace(' ', 'T'));
     return { t0, t1: t0 + Number(s.dur) * 60000, forza: s.prof === 'Forza' };

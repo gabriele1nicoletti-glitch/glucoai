@@ -19,7 +19,7 @@ function renderLiveHero() {
   if (basal) document.getElementById('liveBasal').textContent = String(basal).replace('.', ',');
 
   const iv = state.hud?.intervals || {};
-  const a7 = state.hud?.analytics?.[state.win] || state.hud?.analytics?.['14'];
+  const a7 = finestra(state.win);
   const sleepCls = iv.sleepH >= 7 ? 'c-green' : (iv.sleepH >= 6 ? 'c-amber' : 'c-red');
   const hrvCls = iv.hrv && iv.hrvAvg30 ? (iv.hrv >= iv.hrvAvg30 ? 'c-green' : 'c-amber') : '';
   const pr = state.hud ? calcolaProntezza(datiSalute()).tot : null;

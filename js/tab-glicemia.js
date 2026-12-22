@@ -1,11 +1,16 @@
 // Scheda GLICEMIA (contiene anche il confronto tra settimane).
 /* ---------- TAB 2: GLICEMIA ---------- */
 function renderGlicemia() {
-  const a = state.hud?.analytics?.[state.win];
-  if (!a) return;
+  const a = finestra(state.win);
+  if (!a) {
+    document.getElementById('tirHeroCard').innerHTML = `<div class="card-title"><span>TIME IN RANGE (${state.win}G)</span></div>` + (avvisoStorico() || '<div class="item-sub">Dati non sufficienti per questo periodo.</div>');
+    document.getElementById('winDays').textContent = '-- GG';
+    ['kpiGrid', 'slotsBox'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+    return;
+  }
   const tar = Math.max(0, +(100 - a.tir - a.tbr).toFixed(1));
   const OB = { tir: a.tir >= 70, tbr: a.tbr < 4, tar: tar < 25 };
-  const ora = Date.now(), g54 = storico.letto ? metriche(ora - state.win * GIORNO_MS, ora) : null, grave = g54 && g54.copertura >= 0.7 ? g54 : null;
+  const ora = Date.now(), g54 = a.locale ? { tbr54: a.tbr54, copertura: 1 } : storico.letto ? metriche(ora - state.win * GIORNO_MS, ora) : null, grave = g54 && g54.copertura >= 0.7 ? g54 : null;
   const esclusi = (a.giorniEsclusi || []).map(ddmm);
   const scoreCls = a.score >= 75 ? 'b-ok' : (a.score >= 60 ? 'b-warn' : 'b-bad');
 
@@ -32,11 +37,13 @@ function renderGlicemia() {
       ${grave ? `<span class="badge ${grave.tbr54 < 1 ? 'b-ok' : 'b-bad'}">${grave.tbr54 < 1 ? '✓' : '✗'} sotto 54: meno dell'1% (ora ${f1(grave.tbr54)}%)</span>` : ''}
     </div>
     ${OB.tbr ? '' : `<div class="item-sub mt">Il tempo sotto 70 è <strong class="c-red">${a.tbr}%</strong>, oltre l'obiettivo del 4%: viene prima del tempo in range, che da solo può sembrare buono.</div>`}
-    ${esclusi.length ? `<div class="item-sub mt">Giorni fuori dal calcolo: ${esclusi.join(', ')}.</div>` : ''}
+    ${a.locale && a.dal > ora - (state.win - 1) * GIORNO_MS ? `<div class="item-sub mt">Lo storico parte dal ${new Date(a.dal).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })}: per ora sono ${a.actualDays} giorni validi, non ${state.win}. Si completa da solo col tempo.</div>` : ''}
+    ${esclusi.length ? `<div class="item-sub mt">${esclusi.length > 8 ? `${esclusi.length} giorni fuori dal calcolo: poche letture del sensore.` : `Giorni fuori dal calcolo: ${esclusi.join(', ')}.`}</div>` : ''}
+    ${state.win === '3' ? '<div class="item-sub mt">Tre giorni servono a vedere come va adesso, non a cambiare le regole.</div>' : ''}
   `;
 
   document.getElementById('winDays').textContent = `${a.actualDays} GG VALIDI`;
-  // conteggi riportati a 7 giorni: così 7G, 14G e 30G si giudicano con lo stesso metro
+  // conteggi riportati a 7 giorni: così tutte le finestre si giudicano con lo stesso metro
   const aSett = n => a.actualDays ? n / a.actualDays * 7 : 0;
   const ipoSett = aSett(a.ipoTotali), overSett = aSett(a.overtreatment);
   const kpis = [

@@ -1,6 +1,7 @@
 import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.PersistedContent;
+import Toybox.System;
 import Toybox.Time;
 import Toybox.WatchUi;
 
@@ -50,8 +51,9 @@ class GlucoDati {
 
     function daXdrip(codice as Number, dati as Dictionary or String or PersistedContent.Iterator or Null) as Void {
         if (codice == 200 && salva(dati, false)) { fine(0, false); return; }
+        System.println("xDrip: codice " + codice + (dati instanceof Array ? ", letture " + dati.size() : ", risposta non valida"));
         // poche letture: una risposta lunga di Nightscout non entra nella memoria dell'orologio
-        Communications.makeWebRequest(NIGHTSCOUT, { "count" => "12", "find[device][$regex]" => "xDrip" }, opzioni(), method(:daNight));
+        Communications.makeWebRequest(NIGHTSCOUT, { "count" => "40", "find[device][$regex]" => "xDrip" }, opzioni(), method(:daNight));
     }
 
     function daNight(codice as Number, dati as Dictionary or String or PersistedContent.Iterator or Null) as Void {

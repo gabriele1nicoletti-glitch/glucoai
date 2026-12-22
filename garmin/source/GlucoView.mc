@@ -54,12 +54,13 @@ class GlucoView extends WatchUi.View {
         var mg = _dati.letture[0][1], vecchio = eta >= VECCHIO, y = h * 0.37;
         var testo = mg.toString(), font = Graphics.FONT_NUMBER_HOT;
         var gradi = vecchio ? null : angolo(_dati.direzione);
-        var x = gradi == null ? cx : cx - w * 0.1;
+        var doppia = _dati.direzione.find("Double") != null;
+        var x = gradi == null ? cx : cx - w * (doppia ? 0.13 : 0.1);
         dc.setColor(vecchio ? Graphics.COLOR_DK_GRAY : colore(mg), Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, font, testo, centro);
         if (gradi != null) {
-            var fx = x + dc.getTextWidthInPixels(testo, font) / 2 + w * 0.1, r = w * 0.065;
-            if (_dati.direzione.find("Double") != null) {
+            var r = w * 0.065, fx = x + dc.getTextWidthInPixels(testo, font) / 2 + w * (doppia ? 0.14 : 0.1);
+            if (doppia) {
                 freccia(dc, fx - r * 0.75, y, r, gradi);
                 freccia(dc, fx + r * 0.75, y, r, gradi);
             } else {

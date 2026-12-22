@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
+  <iq:application entry="GlucoApp" id="5f0c2b7e9a3d4c18b6e2714d9c83ab50" launcherIcon="@Drawables.LauncherIcon" minApiLevel="4.0.0" name="@Strings.AppName" type="watch-app" version="1.0.0">
+    <iq:products>
+      <iq:product id="fenix7spro"/>
+      <iq:product id="fenix7pro"/>
+      <iq:product id="fenix7xpro"/>
+    </iq:products>
+    <iq:permissions><iq:uses-permission id="Communications"/></iq:permissions>
+    <iq:languages/>
+    <iq:barrels/>
+  </iq:application>
+</iq:manifest>

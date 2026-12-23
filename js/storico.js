@@ -88,9 +88,9 @@ function episodiIpo() {
   return out;
 }
 
-/* Finestra scelta in alto. 7, 14 e 30 giorni arrivano da Google; 3 e 90 si calcolano qui, sulle sole letture xDrip,
+/* Finestra scelta in alto. 7, 14 e 30 giorni arrivano da Google; 1, 3 e 90 si calcolano qui, sulle sole letture xDrip,
    con le stesse regole: ogni 5 minuti pesa uguale e i giorni con meno di metà delle letture restano fuori. */
-const FINESTRE_LOCALI = ['3', '90'];
+const FINESTRE_LOCALI = ['1', '3', '90'];
 function finestra(win) {
   return FINESTRE_LOCALI.includes(win) ? analisiLocale(Number(win)) : state.hud?.analytics?.[win];
 }
@@ -101,14 +101,15 @@ function analisiLocale(giorni) {
   if (primo < 0) return null;
   const da = Math.max(inizio, (storico.da + primo) * PASSO), perGiorno = new Map();
   for (let i = Math.ceil(da / PASSO); i * PASSO < ora; i++) {
-    const d = new Date(i * PASSO), k = d.toLocaleDateString('sv-SE');
+    const d = new Date(i * PASSO), k = giorni === 1 ? 'ultime 24 ore' : d.toLocaleDateString('sv-SE'); // 1G è un blocco unico a cavallo di due date
     if (!perGiorno.has(k)) perGiorno.set(k, { attesi: 0, x: [] });
     const g = perGiorno.get(k), v = storico.v[i - storico.da];
     g.attesi++;
     if (v) g.x.push([d.getHours(), v]);
   }
   const validi = [], esclusi = [];
-  perGiorno.forEach((g, k) => (g.x.length / g.attesi >= 0.5 ? validi : esclusi).push([k, g.x]));
+  let attesiValidi = 0; // le finestre sono mobili: il primo giorno e oggi sono parziali, quindi si conta il tempo e non le date
+  perGiorno.forEach((g, k) => { const ok = g.x.length / g.attesi >= 0.5; (ok ? validi : esclusi).push([k, g.x]); if (ok) attesiValidi += g.attesi; });
   const x = validi.flatMap(([, l]) => l.map(e => e[1]));
   if (!x.length) return null;
   const quota = (l, f) => l.filter(f).length / l.length * 100, m = media(x);
@@ -122,7 +123,7 @@ function analisiLocale(giorni) {
   }).length;
   const barre = l => ({ b: Math.round(quota(l, v => v < 70)), i: Math.round(quota(l, v => v >= 70 && v <= 180)), a: Math.round(quota(l, v => v > 180)) });
   return {
-    locale: true, dal: da, tir, tbr, tbr54, cv, actualDays: validi.length, giorniEsclusi: esclusi.map(e => e[0]),
+    locale: true, dal: da, tir, tbr, tbr54, cv, media: Math.round(m), actualDays: Math.max(1, Math.round(attesiValidi / 288)), giorniEsclusi: esclusi.map(e => e[0]),
     titr: r1(quota(x, v => v >= 70 && v <= 140)),
     gri: Math.min(100, Math.round(3 * (tbr54 + 0.8 * quota(x, v => v >= 54 && v < 70)) + 1.6 * (moltoAlto + 0.5 * alto))),
     gmi: r1(3.31 + 0.02392 * m), ipoTotali: ipo.length, overtreatment: rimbalzi, reboundPct: ipo.length ? Math.round(rimbalzi / ipo.length * 100) : 0,

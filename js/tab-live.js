@@ -26,16 +26,16 @@ function renderLiveHero() {
   if (basal) document.getElementById('liveBasal').textContent = String(basal).replace('.', ',');
 
   const iv = state.hud?.intervals || {};
-  const a7 = finestra(state.win);
+  const a14 = finestra('14'); // fisso: in questa scheda il periodo non si sceglie
   const sleepCls = iv.sleepH >= 7 ? 'c-green' : (iv.sleepH >= 6 ? 'c-amber' : 'c-red');
   const hrvCls = iv.hrv && iv.hrvAvg30 ? (iv.hrv >= iv.hrvAvg30 ? 'c-green' : 'c-amber') : '';
   const pr = state.hud ? calcolaProntezza(datiSalute()).tot : null;
-  const tirCls = a7?.tir >= 70 ? 'c-green' : 'c-amber';
+  const tirCls = a14?.tir >= 70 ? 'c-green' : 'c-amber';
   document.getElementById('liveQuickStrip').innerHTML = `
     <div class="q-pill"><div class="ql">Recupero</div><div class="qv" style="color:${pr === null ? 'inherit' : livello(pr).c}">${pr ?? '--'}</div></div>
     <div class="q-pill"><div class="ql">Sonno</div><div class="qv ${sleepCls}">${iv.sleepH ? iv.sleepH + ' h' : '--'}</div></div>
     <div class="q-pill"><div class="ql">HRV</div><div class="qv ${hrvCls}">${iv.hrv ?? '--'}</div></div>
-    <div class="q-pill"><div class="ql">TIR ${state.win}G</div><div class="qv ${tirCls}">${a7 ? String(a7.tir).replace('.', ',') + '%' : '--'}</div></div>
+    <div class="q-pill"><div class="ql">TIR 14G</div><div class="qv ${tirCls}">${a14 ? String(a14.tir).replace('.', ',') + '%' : '--'}</div></div>
   `;
 }
 

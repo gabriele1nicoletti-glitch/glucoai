@@ -37,7 +37,7 @@ document.querySelectorAll('.pill').forEach(btn => {
     btn.classList.add('active');
     state.win = btn.dataset.win;
     if (FINESTRE_LOCALI.includes(state.win)) caricaStorico();
-    aggiorna('live', 'glicemia');
+    aggiorna('glicemia');
   });
 });
 
@@ -47,6 +47,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
     btn.classList.add('active');
     schedaAperta = btn.dataset.tab;
+    document.body.dataset.scheda = schedaAperta;
     if (schedaAperta === 'glicemia' || schedaAperta === 'sport') caricaStorico();
     document.getElementById('tab-' + schedaAperta).classList.add('active');
     disegna();

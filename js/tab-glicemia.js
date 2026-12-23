@@ -1,7 +1,7 @@
 // Scheda GLICEMIA (contiene anche il confronto tra settimane).
 /* ---------- TAB 2: GLICEMIA ---------- */
 function renderGlicemia() {
-  const a = finestra(state.win);
+  const a = finestra(state.win), un1 = state.win === '1';
   if (!a) {
     document.getElementById('tirHeroCard').innerHTML = `<div class="card-title"><span>TIME IN RANGE (${state.win}G)</span></div>` + (avvisoStorico() || '<div class="item-sub">Dati non sufficienti per questo periodo.</div>');
     document.getElementById('winDays').textContent = '-- GG';
@@ -39,18 +39,19 @@ function renderGlicemia() {
     ${OB.tbr ? '' : `<div class="item-sub mt">Il tempo sotto 70 è <strong class="c-red">${a.tbr}%</strong>, oltre l'obiettivo del 4%: viene prima del tempo in range, che da solo può sembrare buono.</div>`}
     ${a.locale && a.dal > ora - (state.win - 1) * GIORNO_MS ? `<div class="item-sub mt">Lo storico parte dal ${new Date(a.dal).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })}: per ora sono ${a.actualDays} giorni validi, non ${state.win}. Si completa da solo col tempo.</div>` : ''}
     ${esclusi.length ? `<div class="item-sub mt">${esclusi.length > 8 ? `${esclusi.length} giorni fuori dal calcolo: poche letture del sensore.` : `Giorni fuori dal calcolo: ${esclusi.join(', ')}.`}</div>` : ''}
+    ${un1 ? '<div class="item-sub mt">Sono le ultime 24 ore: servono a vedere com\'è andata, non a cambiare le regole.</div>' : ''}
     ${state.win === '3' ? '<div class="item-sub mt">Tre giorni servono a vedere come va adesso, non a cambiare le regole.</div>' : ''}
   `;
 
-  document.getElementById('winDays').textContent = `${a.actualDays} GG VALIDI`;
+  document.getElementById('winDays').textContent = un1 ? 'ULTIME 24 ORE' : `${a.actualDays} GG VALIDI`;
   // conteggi riportati a 7 giorni: così tutte le finestre si giudicano con lo stesso metro
   const aSett = n => a.actualDays ? n / a.actualDays * 7 : 0;
   const ipoSett = aSett(a.ipoTotali), overSett = aSett(a.overtreatment);
   const kpis = [
     { lbl: 'CV%', val: `${a.cv}%`, cls: a.cv <= 36 ? 'c-green' : 'c-amber', sub: 'Target ≤36%' },
     { lbl: 'GRI', val: `${a.gri}`, cls: a.gri <= 20 ? 'c-green' : (a.gri <= 60 ? 'c-amber' : 'c-red'), sub: `Zona ${zonaGri(a.gri)} (A–E)` },
-    { lbl: 'GMI', val: `${a.gmi}%`, cls: 'c-accent', sub: a.actualDays >= 10 ? 'stima da sensore' : 'indicativa: pochi giorni' },
-    { lbl: 'IPO A SETT.', val: f1(ipoSett), cls: ipoSett <= 5 ? 'c-green' : 'c-red', sub: `${a.ipoTotali} in ${a.actualDays} gg` },
+    un1 ? { lbl: 'MEDIA', val: `${a.media}`, cls: 'c-accent', sub: 'mg/dL' } : { lbl: 'GMI', val: `${a.gmi}%`, cls: 'c-accent', sub: a.actualDays >= 10 ? 'stima da sensore' : 'indicativa: pochi giorni' },
+    un1 ? { lbl: 'IPO', val: `${a.ipoTotali}`, cls: a.ipoTotali ? 'c-red' : 'c-green', sub: 'nelle ultime 24 ore' } : { lbl: 'IPO A SETT.', val: f1(ipoSett), cls: ipoSett <= 5 ? 'c-green' : 'c-red', sub: `${a.ipoTotali} in ${a.actualDays} gg` },
     { lbl: 'RIMBALZI', val: `${a.reboundPct}%`, cls: overSett <= 3 ? 'c-green' : 'c-amber', sub: `${a.overtreatment} ipo poi >180` },
     { lbl: 'BASALE 30G', val: `${a.basalRef}`, cls: 'c-teal', sub: 'U/h CamAPS' }
   ];

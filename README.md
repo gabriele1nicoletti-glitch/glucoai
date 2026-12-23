@@ -11,7 +11,7 @@ css/style.css       tutta la grafica
 js/base.js          indirizzi (Apps Script, Nightscout) e utilità di base
 js/dati.js          glicemia live da Nightscout, dati da Google, cache sul dispositivo
 js/comuni.js        pezzi grafici usati da più schede, colori della glicemia
-js/storico.js       storico CGM xDrip (fino a 90 giorni), finestre 3G e 90G, TIR/TBR/TAR/CV, episodi di ipo
+js/storico.js       storico CGM xDrip (fino a 90 giorni), finestre 1G, 3G e 90G, TIR/TBR/TAR/CV, episodi di ipo
 js/tab-live.js      scheda Live
 js/tab-glicemia.js  scheda Glicemia + confronto tra settimane
 js/tab-salute.js    scheda Salute + funzioni comuni (f1, media, giorni, quantile)

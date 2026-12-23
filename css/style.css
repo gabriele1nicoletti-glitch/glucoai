@@ -50,6 +50,8 @@
     padding: 5px 10px; min-height: 36px; border-radius: 7px; cursor: pointer; transition: .15s;
   }
   .pill.active { background: var(--accent); color: #04121f; }
+  /* il periodo cambia solo la scheda Glicemia: nelle altre non si mostra */
+  body:not([data-scheda="glicemia"]) .pill-group { display: none; }
   .chip-sync {
     font-size: 11px; color: var(--muted); background: var(--card);
     border: 1px solid var(--border); padding: 5px 8px; border-radius: 8px;

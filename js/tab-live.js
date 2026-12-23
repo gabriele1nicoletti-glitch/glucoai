@@ -126,7 +126,7 @@ function renderEvents24h() {
           <div class="item-title c-purple">${hhmm} · ${esc(e.desc)}</div>
           <span class="badge ${tierBadgeClass(e.tier)}">${pulito(e.tier || '--')}</span>
         </div>
-        <div class="item-sub">${e.fascia} · ${e.dur} min · Δ ${variazione(e.delta)} mg/dL</div>
+        <div class="item-sub">${nomeProfilo(e.fascia)} · ${e.dur} min · Δ ${variazione(e.delta)} mg/dL</div>
       </div>`;
     }
     const minIpo = e.esito === 'Pulito' ? minimoIpoDopo(e) : null;

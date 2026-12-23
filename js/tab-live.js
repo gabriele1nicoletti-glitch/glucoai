@@ -22,21 +22,6 @@ function renderLiveHero() {
   ioEl.innerHTML = attivi.length
     ? `Insulina attiva: <strong>${attivi.reduce((s, b) => s + b.u * (1 - min(b) / DURATA_INS_MIN), 0).toFixed(1).replace('.', ',')}</strong> U<br>bolo ${String(attivi[0].u).replace('.', ',')} U alle ${new Date(attivi[0].t).toTimeString().slice(0, 5)}`
     : 'Nessun bolo<br>nelle ultime 3 h';
-  const basal = state.hud?.analytics?.['30']?.basalRef;
-  if (basal) document.getElementById('liveBasal').textContent = String(basal).replace('.', ',');
-
-  const iv = state.hud?.intervals || {};
-  const a14 = finestra('14'); // fisso: in questa scheda il periodo non si sceglie
-  const sleepCls = iv.sleepH >= 7 ? 'c-green' : (iv.sleepH >= 6 ? 'c-amber' : 'c-red');
-  const hrvCls = iv.hrv && iv.hrvAvg30 ? (iv.hrv >= iv.hrvAvg30 ? 'c-green' : 'c-amber') : '';
-  const pr = state.hud ? calcolaProntezza(datiSalute()).tot : null;
-  const tirCls = a14?.tir >= 70 ? 'c-green' : 'c-amber';
-  document.getElementById('liveQuickStrip').innerHTML = `
-    <div class="q-pill"><div class="ql">Recupero</div><div class="qv" style="color:${pr === null ? 'inherit' : livello(pr).c}">${pr ?? '--'}</div></div>
-    <div class="q-pill"><div class="ql">Sonno</div><div class="qv ${sleepCls}">${iv.sleepH ? iv.sleepH + ' h' : '--'}</div></div>
-    <div class="q-pill"><div class="ql">HRV</div><div class="qv ${hrvCls}">${iv.hrv ?? '--'}</div></div>
-    <div class="q-pill"><div class="ql">TIR 14G</div><div class="qv ${tirCls}">${a14 ? String(a14.tir).replace('.', ',') + '%' : '--'}</div></div>
-  `;
 }
 
 function renderChart24h() {
@@ -105,7 +90,7 @@ function cho24Fino() {
 }
 
 // Un pasto "Pulito" non resta tale se nelle 4,5 ore dopo il sensore è sceso sotto 70 (almeno 2 letture di fila)
-const ORE_PULITO = 4.5;
+const ORE_PULITO = 4.5, EVENTI_VISIBILI = 4;
 function minimoIpoDopo(e) {
   const fine = Number(e.t) + ORE_PULITO * 3600000;
   const v = (state.hud?.cgm24h || []).filter(p => p.t > e.t && p.t <= fine).map(p => p.v);
@@ -118,7 +103,7 @@ function renderEvents24h() {
   const totCho24 = evs.filter(e => e.type !== 'sport').reduce((acc, e) => acc + (Number(e.cho) || 0), 0);
   document.getElementById('cho24hBadge').textContent = evs.some(e => e.type !== 'sport') ? `${Math.round(totCho24)} g CHO${cho24Fino()}` : 'CHO in attesa';
   if (!evs.length) { list.innerHTML = '<div class="item-sub">Nessun evento nelle ultime 24h</div>'; return; }
-  list.innerHTML = evs.map(e => {
+  const aperti = list.querySelector('details')?.open, voci = evs.map(e => {
     const hhmm = String(e.dt || '').slice(11, 16);
     if (e.type === 'sport') {
       return `<div class="item">
@@ -131,7 +116,7 @@ function renderEvents24h() {
     }
     const minIpo = e.esito === 'Pulito' ? minimoIpoDopo(e) : null;
     const esito = e.fascia === 'Carbo Sport' ? 'Durante lo sport' : (minIpo ? `Ipo dopo · min ${minIpo}` : e.esito);
-    const bCls = esito === 'Pulito' ? 'b-ok' : (esito === 'Ipo_Tardiva' || minIpo ? 'b-bad' : (esito === 'Durante lo sport' ? 'b-info' : 'b-warn'));
+    const bCls = esito === 'Pulito' ? 'b-ok' : (esito === 'Ipo_Tardiva' || minIpo ? 'b-bad' : (['Durante lo sport', 'In_Corso', 'Non_Valutabile'].includes(esito) ? 'b-info' : 'b-warn'));
     return `<div class="item">
       <div class="item-top">
         <div class="item-title">${hhmm} · ${esc(e.fascia)}${e.fascia === 'Carbo Sport' || e.desc === 'senza nome' ? '' : ': ' + esc(String(e.desc).replace(/^\s*\[(PASTO|SPORT)\]\s*/i, '').replace(/\btipo:\w+\s*/i, ''))}</div>
@@ -139,6 +124,8 @@ function renderEvents24h() {
       </div>
       <div class="item-sub">${e.cho}g CHO · ${e.bolo}U${e.note ? ' · ' + esc(e.note) : ''}</div>
     </div>`;
-  }).join('');
+  });
+  const altri = voci.slice(EVENTI_VISIBILI);
+  list.innerHTML = voci.slice(0, EVENTI_VISIBILI).join('') + (altri.length ? `<details class="how altri"${aperti ? ' open' : ''}><summary>${altri.length === 1 ? 'Un altro evento' : `Altri ${altri.length} eventi`}</summary><div class="list">${altri.join('')}</div></details>` : '');
 }
 

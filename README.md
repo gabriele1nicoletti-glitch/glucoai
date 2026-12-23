@@ -17,7 +17,7 @@ js/tab-glicemia.js  scheda Glicemia + confronto tra settimane
 js/tab-salute.js    scheda Salute + funzioni comuni (f1, media, giorni, quantile)
 js/tab-sport.js     scheda Sport, ipo e sport, fueling
 js/tab-regole.js    scheda Regole (errori ricorrenti)
-js/tab-sfida.js     scheda Sfida (stelle, serie, livello, calendario, medaglie) e riquadro in Live
+js/tab-sfida.js     scheda Sfida (giorni vinti, regole, calendario, record) e riquadro in Live
 js/main.js          avvio, pulsanti, aggiornamento ogni minuto
 ```
 
@@ -43,8 +43,7 @@ Intervals.icu ─┘        │
 | Soglie del confronto tra settimane | `js/tab-glicemia.js` → `renderSettimane` |
 | Ore di sonno obiettivo | `js/tab-salute.js` → `TARGET_SONNO` |
 | Finestre dopo lo sport | `js/tab-sport.js` → `FINESTRE` |
-| Stelle, tappe e livelli della sfida | `js/tab-sfida.js` → `STELLE`, `TAPPE`, `LIVELLI` |
-| Soglie delle medaglie | `js/tab-sfida.js` → `medaglie` |
+| Regola del giorno vinto e traguardi | `js/tab-sfida.js` → `TIR_MIN`, `IPO_MAX`, `TAPPE` |
 | Colori e dimensioni | `css/style.css` |
 
 ## Provarla in locale

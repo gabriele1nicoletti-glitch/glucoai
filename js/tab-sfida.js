@@ -89,7 +89,7 @@ function medaglie(S) {
     if (w[6].t - w[0].t < 9 * GIORNO_MS && sotto < IPO_MAX && (!sett || m >= sett.m)) sett = { m, da: w[0].k, a: w[6].k };
   }
   const notte = g => { if (g.archivio) return false; const i = Math.round(g.t / PASSO) - storico.da, x = storico.v.slice(Math.max(0, i), Math.max(0, i + 72)).filter(v => v > 0); return x.length >= 50 && x.every(v => v >= 70 && v <= 180); };
-  const pesi = (state.hud?.recentSport || []).filter(s => s.prof === 'Forza').map(s => { const a = Date.parse(String(s.dt).replace(' ', 'T')); return { a, b: a + Number(s.dur) * 60000 + 6 * ORA_MS }; })
+  const pesi = (state.hud?.recentSport || []).filter(s => conPesi(s.prof)).map(s => { const a = Date.parse(String(s.dt).replace(' ', 'T')); return { a, b: a + Number(s.dur) * 60000 + 6 * ORA_MS }; })
     .filter(s => s.b < Date.now() && (metriche(s.a, s.b)?.copertura || 0) >= SENSORE_MIN).sort((x, y) => x.a - y.a);
   let sp = 0, spMax = 0; pesi.forEach(s => { sp = ipo.some(e => e.t >= s.a && e.t < s.b) ? 0 : sp + 1; spMax = Math.max(spMax, sp); });
   const ore = h => h < 48 ? `${Math.floor(h)} h` : `${Math.floor(h / 24)} g${Math.floor(h % 24) ? ` ${Math.floor(h % 24)} h` : ''}`, pc = v => Math.floor(v) + '%', gg = n => plurale(n, 'giorno', 'giorni');

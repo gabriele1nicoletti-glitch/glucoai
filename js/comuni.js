@@ -21,5 +21,8 @@ function pctRange(series) {
 // Pezzi usati in più schede
 const riquadro = (lbl, val, sub, cls = 'sm') => `<div class="kpi"><div class="lbl">${lbl}</div><div class="val ${cls}">${val}</div><div class="sub">${sub}</div></div>`;
 const barraRange = (b, i, a) => `<div class="bar-b" style="width:${b}%"></div><div class="bar-i" style="width:${i}%"></div><div class="bar-a" style="width:${a}%"></div>`;
+// Dentro una seduta di pesi il cardio si riconosce dal battito: "Forza" è solo pesi, "Forza_Cardio" sono pesi con almeno 5 minuti di cardio
+const conPesi = prof => /^Forza/.test(prof || '');
+const nomeProfilo = prof => ({ Forza: 'Solo pesi', 'Forza Cardio': 'Pesi con cardio' })[pulito(prof)] || pulito(prof);
 const variazione = v => v === null || v === undefined ? '--' : (v >= 0 ? `+${v}` : `${v}`);
 

@@ -14,7 +14,7 @@ function renderSport() {
     const fmt = (lbl, g) => g.n ? `${lbl} (n=${g.n}): Δ <strong>${g.deltaMed}</strong> · min dopo <strong>${g.min6hMed}</strong>` : `${lbl}: --`;
     return `<div class="item">
       <div class="item-top">
-        <div class="item-title">${pulito(k)}</div>
+        <div class="item-title">${nomeProfilo(k)}</div>
         <span class="badge ${s.total >= 6 ? 'b-ok' : (s.total >= 3 ? 'b-warn' : 'b-info')}">n=${s.total} (Affidabili: ${s.tierA})</span>
       </div>
       <div class="item-sub">${fmt('IOB <1.5U', s.lowIob)}</div>
@@ -35,7 +35,8 @@ function renderSport() {
         <div class="item-title">${ddmm(String(s.dt))} ${String(s.dt).slice(11, 16)} · ${esc(s.note || s.disc)}</div>
         <span>${uscita} <span class="badge ${bCls}">${pulito(s.tier || '--')}</span></span>
       </div>
-      <div class="item-sub">${pulito(s.prof)} · ${s.dur} min · ${isNaN(parseFloat(s.iob)) ? 'IOB in attesa' : `IOB ${s.iob} U`}${cgm ? ` · BG ${s.bgPre ?? '--'}→${s.bgFine ?? '--'} (Δ ${variazione(s.delta)}) · min dopo ${s.min6h ?? '--'}${finestraDopo(s, adesso)}` : ''}${choStr}</div>
+      <div class="item-sub">${nomeProfilo(s.prof)} · ${s.dur} min · ${isNaN(parseFloat(s.iob)) ? 'IOB in attesa' : `IOB ${s.iob} U`}${cgm ? ` · BG ${s.bgPre ?? '--'}→${s.bgFine ?? '--'} (Δ ${variazione(s.delta)}) · min dopo ${s.min6h ?? '--'}${finestraDopo(s, adesso)}` : ''}${choStr}</div>
+      ${s.fc ? `<div class="item-sub">Battito medio ${s.fc}${s.fcMax ? `, massimo ${s.fcMax}` : ''}${s.cardio > 0 ? ` · cardio ${esc(String(s.cardioDet).replace(/^solo pesi \+ /, ''))}` : ''}</div>` : ''}
       ${rimbalzo ? `<div class="item-sub" style="color:#f87171">Post 2h: ${s.piccoPost2h} mg/dL${s.minOver180Post2h ? ` · ${s.minOver180Post2h} min sopra 180` : ''}</div>` : ''}
       ${s.conf ? `<div class="item-sub" style="color:#fbbf24">Conf: ${esc(s.conf)}</div>` : ''}
     </div>`;
@@ -50,7 +51,7 @@ function analizzaIpoSport() {
   const ipo = episodiIpo(), ora = Date.now(), inizio = Math.max(storico.da * PASSO, ora - 30 * GIORNO_MS);
   const sess = (state.hud?.recentSport || []).map(s => {
     const t0 = Date.parse(String(s.dt).replace(' ', 'T'));
-    return { t0, t1: t0 + Number(s.dur) * 60000, forza: s.prof === 'Forza' };
+    return { t0, t1: t0 + Number(s.dur) * 60000, forza: conPesi(s.prof) };
   }).filter(s => s.t0 >= inizio && s.t1 > s.t0).sort((a, b) => a.t0 - b.t0);
   sess.forEach((s, i) => { s.stop = Math.min(ora, sess[i + 1] ? sess[i + 1].t0 : Infinity); });
   const orePresenti = (a, b) => { let n = 0; for (let i = Math.ceil(a / PASSO); i < b / PASSO; i++) if (storico.v[i - storico.da]) n++; return n / 12; };
@@ -115,14 +116,14 @@ function renderFueling() {
   if (!lista.length) { box.innerHTML = '<div class="item-sub">Nessuna sessione con sensore</div>'; return; }
   const gh = (g, s) => (Number(g) || 0) / (Number(s.dur) / 60);
   const scala = Math.max(60, ...lista.map(s => gh(s.choInteg, s) + gh(s.choCorr, s)));
-  const conCarbo = lista.filter(s => s.prof !== 'Forza' && Number(s.dur) >= 45 && (s.choInteg + s.choCorr) > 0);
+  const conCarbo = lista.filter(s => !conPesi(s.prof) && Number(s.dur) >= 45 && (s.choInteg + s.choCorr) > 0);
   document.getElementById('fuelBadge').textContent = conCarbo.length ? `Mediana ${Math.round(quantile(conCarbo.map(s => gh(s.choInteg, s) + gh(s.choCorr, s)), 0.5))} g/h` : 'Nessun carbo registrato';
   box.innerHTML = lista.map(s => {
     const a = gh(s.choInteg, s), c = gh(s.choCorr, s), m = s.min6h;
     const col = m === null || m === undefined ? 'var(--muted)' : m < 70 ? 'var(--red)' : m < 90 ? 'var(--amber)' : 'var(--green)';
-    const nome = s.prof === 'Forza' ? 'Pesi' : esc(s.note || s.disc);
+    const nome = conPesi(s.prof) ? 'Pesi' : esc(s.note || s.disc);
     return `<div class="fuel-row">
-      <div class="fuel-l">${ddmm(String(s.dt))} · ${nome}<span>${s.dur} min · ${pulito(s.prof).replace('Misto Dislivello', 'Intenso')}</span></div>
+      <div class="fuel-l">${ddmm(String(s.dt))} · ${nome}<span>${s.dur} min · ${nomeProfilo(s.prof).replace('Misto Dislivello', 'Intenso')}</span></div>
       <div class="split-bar">${a ? `<div style="width:${(a / scala * 100).toFixed(1)}%;background:#38bdf8"></div>` : ''}${c ? `<div style="width:${(c / scala * 100).toFixed(1)}%;background:#ef4444"></div>` : ''}</div>
       <div class="fuel-v">${Math.round(a + c)}<span>g/h</span></div>
       <div class="fuel-m" style="color:${col}">${m ?? '--'}<span>min dopo</span></div>

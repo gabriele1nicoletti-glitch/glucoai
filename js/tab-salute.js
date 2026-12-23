@@ -37,7 +37,7 @@ function datiSalute() {
   const sonno = {};
   Object.entries(iv.sleepByDay || {}).forEach(([k, v]) => { if (!isNaN(Number(v))) sonno[k] = Number(v); });
   const sport = {};
-  (state.hud?.sportDays || (state.hud?.recentSport || []).map(s => ({ d: String(s.dt).slice(0, 10), m: Number(s.dur) || 0, f: s.prof === 'Forza' ? 1 : 0 })))
+  (state.hud?.sportDays || (state.hud?.recentSport || []).map(s => ({ d: String(s.dt).slice(0, 10), m: Number(s.dur) || 0, f: conPesi(s.prof) ? 1 : 0 })))
     .forEach(s => {
       const g = sport[s.d] || (sport[s.d] = { forza: 0, aero: 0, nForza: 0 });
       if (s.f) { g.forza += s.m; g.nForza++; } else g.aero += s.m;

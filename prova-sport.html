@@ -509,11 +509,13 @@ S.ult = c.carbo === 'niente' ? 0 : now;
 salva();
 return nome + ' fino alle ' + ora(S.fine);
 }
-const serve = now >= S.t0 && (cur.v < 70 || prob > M.q || (cur.v + 15 * Math.min(0, vel) < 126 && vel < 1));
-if (serve && now - (S.ult || 0) >= SPORT_IPO.PAUSA * 60000) {
+// urgente: ipo in arrivo o discesa rapida che in un quarto d'ora porta sotto 126. Altrimenti la tabella: sotto 126 senza risalire
+const urge = cur.v < 70 || prob > M.q || (vel <= -2 && cur.v < 180 && cur.v + 15 * vel < 126), min = (now - S.t0) / 60000;
+const serve = min >= 5 && (urge || (cur.v < 126 && vel < 0.5 && S.fine - now > 600000));
+if (serve && now - (S.ult || 0) >= (urge && !S.urge ? 10 : SPORT_IPO.PAUSA) * 60000) {
 const g = cur.v < 70 ? '15-20' : cur.v < 80 || prob > M.q ? '12-20' : ipoCarbo_({ g: M.g, sport: S.tilt || 0 }, vel, s.iob).sport;
 if (manda((cur.v < 70 ? '🛑 <b>Fermati: ' : '🏃 <b>Carbo adesso: ') + g + ' g di zuccheri rapidi</b>\n' + adesso + ' · ' + S.tipo + ', minuto ' + Math.round((now - S.t0) / 60000) +
-(prob > M.q && cur.v >= 70 ? '\nIpo probabile: ' + Math.round(prob * 100) + '%. Rallenta finché non risale.' : '') + '\nIn CamAPS segnali come trattamento ipo, mai come pasto. Ricontrolla tra 20 minuti.', nome + ': ' + g + ' g')) { S.ult = now; salva(); }
+(prob > M.q && cur.v >= 70 ? '\nIpo probabile: ' + Math.round(prob * 100) + '%. Rallenta finché non risale.' : '') + '\nIn CamAPS segnali come trattamento ipo, mai come pasto. Ricontrolla tra 20 minuti.', nome + ': ' + g + ' g')) { S.ult = now; S.urge = urge ? 1 : 0; salva(); }
 }
 return nome + ' fino alle ' + ora(S.fine);
 }
@@ -534,7 +536,7 @@ try { S = JSON.parse(p.getProperty('IPO_SPORT') || 'null'); } catch (e) { /* sta
 if (!txt) { if (S) p.setProperty('IPO_SPORT', 'null'); return null; }
 if (!S || S.txt !== txt) {
 const N = ipoSportLeggi_(txt, now, ipoOra_(now, tz));
-if (S && S.tipo === N.tipo && Math.abs(S.t0 - N.t0) < 1800000) { N.ini = S.ini; N.ult = S.ult; N.tilt = S.tilt; }   // stessa seduta, durata corretta
+if (S && S.tipo === N.tipo && Math.abs(S.t0 - N.t0) < 1800000) { N.ini = S.ini; N.ult = S.ult; N.tilt = S.tilt; N.urge = S.urge; }   // stessa seduta, durata corretta
 S = N;
 p.setProperty('IPO_SPORT', JSON.stringify(S));
 }
@@ -555,7 +557,7 @@ return { txt: txt, tipo: t ? t[0] : 'sport', t0: t0, fine: t0 + (d ? Math.min(36
 // Cosa è successo le altre volte con lo stesso sport: calo dopo la fine, minuto in cui inizia a scendere, carbo troppi o pochi.
 // Le sedute all'estero non contano: gli orari non combaciano con la glicemia (Uscita_Pulita vuota).
 function ipoSportStoria_(tipo) {
-const base = { calo: SPORT_IPO.CALO[tipo] || SPORT_IPO.CALO_ALTRI, n: 0, inv: null, tilt: 0 };
+const base = { calo: SPORT_IPO.CALO[tipo] || SPORT_IPO.CALO_ALTRI, n: 0, inv: null, tilt: 0, rimb: [0, 0] };
 try {
 const v = SpreadsheetApp.getActive().getSheetByName('Sport').getDataRange().getValues(), h = v[0], k = SPORT_TIPI_.find(y => y[0] === tipo);
 if (!k) return base;
@@ -563,11 +565,12 @@ const num = (r, c) => { const q = r[h.indexOf(c)]; return q === '' || q === unde
 const R = v.slice(1).filter(r => k[2].test(r[h.indexOf('Disciplina')]) && /^(SI|NO)$/.test(r[h.indexOf('Uscita_Pulita')])).slice(0, 12);
 const med = a => { const b = a.filter(q => q !== null).sort((q, w) => q - w); return b.length < 3 ? null : b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2; };
 const cali = R.map(r => num(r, 'BG_Fine') === null || num(r, 'Min_Post_Attribuibile') === null ? null : num(r, 'BG_Fine') - num(r, 'Min_Post_Attribuibile'));
+const pic = R.map(r => num(r, 'BG_Picco_Post_2h')).filter(q => q !== null);
 const calo = med(cali), esiti = R.filter(r => num(r, 'CHO_tot') > 0).map(r => {
 const mn = [num(r, 'BG_Min_Durante'), num(r, 'Min_Post_Attribuibile')].filter(q => q !== null), pk = num(r, 'BG_Picco_Post_2h');
 return (mn.length && Math.min.apply(null, mn) < 70 ? 1 : 0) - (pk !== null && pk > 180 ? 1 : 0);
 });
-return { calo: calo === null ? base.calo : Math.max(0, Math.round(calo / 5) * 5), n: calo === null ? 0 : cali.filter(q => q !== null).length, inv: med(R.map(r => num(r, 'Min_Inversione'))), tilt: esiti.reduce((a, b) => a + b, 0) / (esiti.length + 4) };
+return { calo: calo === null ? base.calo : Math.max(0, Math.round(calo / 5) * 5), n: calo === null ? 0 : cali.filter(q => q !== null).length, inv: med(R.map(r => num(r, 'Min_Inversione'))), tilt: esiti.reduce((a, b) => a + b, 0) / (esiti.length + 4), rimb: [pic.filter(q => q > 180).length, pic.length] };
 } catch (e) { return base; }
 }
 
@@ -581,13 +584,17 @@ return r('niente', 'Niente carbo adesso, ma portali con te.' + (st.inv ? ' Le al
 }
 
 function ipoSportFine_(tipo, bg, vel, iob, M, st) {
+const poi = '\nRicontrolla dopo 15, 30 e 45 minuti. Se prima del pasto sei sotto 70, prima risali e poi fai il bolo.';
+if (st.calo < 30) {   // corsa e simili: il calo c'è già stato, qui conta non esagerare
+if (bg >= 90 || vel >= 0.5) return null;
+const g = ipoCarbo_({ g: M.g, sport: 0 }, vel, iob).sport;
+return { carbo: g + ' g', testo: '\n<b>Sei basso e non stai risalendo: ' + g + ' g di zuccheri rapidi.</b>' + (st.rimb[1] >= 3 && st.rimb[0] / st.rimb[1] >= 0.5 ? '\nNon di più: le altre volte sei risalito oltre 180 da solo (' + st.rimb[0] + ' su ' + st.rimb[1] + ').' : '') + poi };
+}
 const atteso = bg - st.calo, serve = atteso < 70 || bg < 90;
-if (tipo !== 'pesi' && !serve) return null;
 const g = Math.min(20, ipoCarbo_(M, vel, iob).riposo + (atteso < 40 && vel > -2 && iob < 2 ? 5 : 0));
 return {
 carbo: serve ? g + ' g' : 'niente',
-testo: 'Dopo ' + (tipo === 'pesi' ? 'i pesi' : 'questo sport') + ' di solito scendi di circa ' + st.calo + (st.n ? ' (ultime ' + st.n + ' sedute)' : '') + (serve ? ': rischi di finire sotto 70.\n\n<b>Prendi circa ' + g + ' g di zuccheri rapidi adesso.</b>' : ', arriveresti intorno a ' + atteso + '.\n\nNiente carbo adesso.') +
-'\nRicontrolla dopo 15, 30 e 45 minuti. Se prima del pasto sei sotto 70, prima risali e poi fai il bolo.'
+testo: 'Dopo ' + (tipo === 'pesi' ? 'i pesi' : 'questo sport') + ' di solito scendi di circa ' + st.calo + (st.n ? ' (ultime ' + st.n + ' sedute)' : '') + (serve ? ': rischi di finire sotto 70.\n\n<b>Prendi circa ' + g + ' g di zuccheri rapidi adesso.</b>' : ', arriveresti intorno a ' + atteso + '.\n\nNiente carbo adesso.') + poi
 };
 }
 // FINE

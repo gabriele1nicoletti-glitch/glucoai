@@ -2,13 +2,13 @@ import Toybox.Lang;
 
 module Calcoli {
     // Secondi alla prossima domanda. Le letture arrivano a multipli di 60 secondi dalla precedente:
-    // si chiede in quel momento, poi in fretta per una decina di secondi, più una volta a metà minuto
+    // si chiede in quel momento, poi ogni 2 secondi per una decina, più una volta a metà minuto
     function attesa(eta as Number?) as Number {
         if (eta == null) { return 5; }
         if (eta >= 600) { return 20; } // sensore fermo: niente fretta
         var p = eta % 60;
         if (eta < 58 || p >= 30) { return p >= 60 ? 1 : 61 - p; }
-        return p < 12 ? 1 : 30 - p;
+        return p < 12 ? 2 : 30 - p;
     }
 
     // mg/dL al minuto, retta sugli ultimi 12 minuti. l = [secondi, mg, secondi, mg...] dalla più nuova

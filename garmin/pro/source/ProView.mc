@@ -60,7 +60,7 @@ class ProView extends WatchUi.DataField {
         }
         if (_tipo == 1) { // il grafico sta dalla parte larga del cerchio, il numero verso il bordo
             _su = !(giu && !su);
-            _cx = w * 0.53; _y1 = h * (_su ? 0.36 : 0.64); _y2 = null;
+            _cx = w * 0.56; _y1 = h * (_su ? 0.36 : 0.64); _y2 = null;
             misura(dc, h * 0.52, w * 0.5);
             _fRiga = carattere(w * 0.085, false);
             return;
@@ -108,6 +108,7 @@ class ProView extends WatchUi.DataField {
         dc.drawText(x, y, font, testo, dove);
     }
 
+    private function circa(v as Number) as String { return v <= 40 ? "<40" : "~" + v; }
     private function segno(d as Number) as String { return (d >= 0 ? "+" : "") + d; }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -118,7 +119,7 @@ class ProView extends WatchUi.DataField {
         dc.clear();
         if (dc has :setAntiAlias) { dc.setAntiAlias(true); }
         var fra = perso || vecchio ? null : Calcoli.fra(_g.l, eta, FRA);
-        if (_tipo > 0) { grafico(dc, nero, fra); }
+        if (_tipo == 2 || (_tipo == 1 && !perso)) { grafico(dc, nero, fra); }
         if (_tipo == 2) { contorno(dc, testo, avviso, fra); }
 
         var staccato = !Fonte.finta(_g) && !ProLettura.telefono();
@@ -137,7 +138,7 @@ class ProView extends WatchUi.DataField {
         var cw = coda != null ? dc.getTextWidthInPixels(coda, _fRiga) + _r * 0.4 : gradi == null ? 0 : _r * 2.6;
         var x = _cx - (tw + cw) / 2;
         if (bassa && !rosso) { // con il grafico è rosso solo il riquadro del numero
-            var alto = _h * (_tipo == 2 ? 0.25 : 0.44);
+            var alto = _h * (_tipo == 2 ? 0.25 : 0.42);
             dc.setColor(0xFF0000, Graphics.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(x - _r * 0.5, _y1 - alto / 2, tw + cw + _r, alto, _r * 0.6);
         }
@@ -152,13 +153,13 @@ class ProView extends WatchUi.DataField {
 
         var d = _g.delta(), tempo = minuti < 1 ? "ora" : minuti + " min", tinta = vecchio ? avviso : rosso ? 0xFFFFFF : testo;
         if (_tipo == 1) { // variazione ed età a sinistra, come nel quadrante
-            var lx = _w * 0.17, dy = _h * 0.085;
-            if (vecchio || d != null) { scrivi(dc, lx, _y1 - dy, _fRiga, vecchio ? "vecchio" : segno(d), tinta, CENTRO); }
-            scrivi(dc, lx, _y1 + dy, _fPiccolo, tempo, minuti < 3 ? spento : avviso, CENTRO);
+            var lx = _w * 0.225, dy = _h * 0.085;
+            if (!vecchio && d != null) { scrivi(dc, lx, _y1 - dy, _fRiga, segno(d), tinta, CENTRO); }
+            scrivi(dc, lx, _y1 + (vecchio ? 0 : dy), _fPiccolo, tempo, minuti < 3 ? (nero ? 0xAAAAAA : 0x555555) : avviso, CENTRO);
         } else if (_y2 != null) {
             var riga = (d == null ? "" : segno(d) + "   ") + tempo;
             if (vecchio) { riga = "vecchio  " + tempo; }
-            else if (_tipo == 0 && !bassa && fra != null && fra < 70) { riga = "~" + fra + " fra " + FRA + "'"; tinta = avviso; } // nel piccolo la proiezione compare solo se serve
+            else if (_tipo == 0 && !bassa && fra != null && fra < 70) { riga = circa(fra) + " fra " + FRA + "'"; tinta = avviso; } // nel piccolo la proiezione compare solo se serve
             scrivi(dc, _cx, _y2, _fRiga, riga, tinta, CENTRO);
         }
     }
@@ -170,7 +171,7 @@ class ProView extends WatchUi.DataField {
             var t = (o > 0 ? o + ":" + (s / 60 % 60).format("%02d") : (s / 60).toString()) + ":" + (s % 60).format("%02d");
             scrivi(dc, _w * 0.5, _h * 0.075, _fRiga, t, testo, CENTRO);
         }
-        if (fra != null) { scrivi(dc, _w * 0.5, _h * 0.825, _fPiccolo, "fra " + FRA + " min ~" + fra, fra < 70 || fra > 250 ? avviso : testo, CENTRO); }
+        if (fra != null) { scrivi(dc, _w * 0.5, _h * 0.825, _fPiccolo, "fra " + FRA + " min " + circa(fra), fra < 70 || fra > 250 ? avviso : testo, CENTRO); }
         if (_battito != null) {
             var n = _battito.toString(), r = _w * 0.024, x = _w * 0.5 - (dc.getTextWidthInPixels(n, _fRiga) + r * 3) / 2, y = _h * 0.92;
             dc.setColor(0xFF0055, Graphics.COLOR_TRANSPARENT);

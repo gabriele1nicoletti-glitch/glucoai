@@ -9,7 +9,7 @@ function agganciataAlMinuto(logger as Test.Logger) as Boolean {
         var dopo = (eta + a) % 60;
         if (eta < 58 || eta % 60 >= 30) { Test.assertEqual(dopo, 1); } // un secondo dopo il minuto
     }
-    return Calcoli.attesa(null) == 5 && Calcoli.attesa(900) == 20 && Calcoli.attesa(65) == 1 && Calcoli.attesa(75) == 15;
+    return Calcoli.attesa(null) == 5 && Calcoli.attesa(900) == 20 && Calcoli.attesa(65) == 2 && Calcoli.attesa(75) == 15;
 }
 
 (:test)

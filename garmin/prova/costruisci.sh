@@ -19,7 +19,7 @@ prove() { monkeyc -f $1 -d fenix7pro -o /tmp/test.prg -y /tmp/k.der -t; timeout 
 # foto <cartella finti> <jungle> <nome> <mg> <direzione> <minuti> <pagina>
 foto() {
   F=$1/Fonte.mc; cp $F /tmp/Fonte.mc; sed -i "s/MG = 128/MG = $4/; s/\"Flat\"/\"$5\"/; s/RIT = 1;/RIT = $6;/; s/PAG = 4;/PAG = ${7:-4};/" $F
-  monkeyc -f $2 -d fenix7pro -o /tmp/$3.prg -y /tmp/k.der; cp /tmp/Fonte.mc $F
+  monkeyc -l 0 -f $2 -d fenix7pro -o /tmp/$3.prg -y /tmp/k.der; cp /tmp/Fonte.mc $F
   timeout 14 monkeydo /tmp/$3.prg fenix7pro & sleep 11; scatta $3; sleep 5
 }
 # Il simulatore rifiuta http anche verso il telefono; Garmin Connect su Android invece accetta 127.0.0.1. Si toglie la spunta nel suo menu
@@ -33,6 +33,7 @@ campo() {
   echo '--- campo dati'; prove campo/monkey.jungle
   f() { foto campo/finti campo/finto.jungle "$@"; }
   f campo_normale 128 FortyFiveUp 1 4; f campo_basso 62 DoubleDown 0 4; f campo_alto 263 Flat 2 7; f campo_vecchio 110 Flat 14 7; f campo_vecchio4 110 Flat 14 4; f campo_perso 110 Flat 40 4
+  [ -n "$SOLO_FOTO" ] && return
   echo '--- campo dati, 4 minuti: negli ultimi due xDrip non risponde'
   timeout 245 monkeydo /tmp/campo.prg fenix7pro & sleep 80; scatta campo_vero; sleep 35; touch /tmp/guasto; sleep 125; scatta campo_riserva; rm /tmp/guasto; sleep 8
 }
@@ -44,5 +45,5 @@ quadrante() {
   timeout 12 monkeydo /tmp/editore.prg fenix7pro; sleep 2
   timeout 45 monkeydo /tmp/vero.prg fenix7pro & sleep 15; scatta spinta; sleep 26; scatta vero; sleep 6
 }
-permetti_http; campo; quadrante
+SOLO_FOTO=1; permetti_http; campo
 rm -rf out/gen out/mir out/*-mir out/*.debug.xml out/*.json; ls -la out

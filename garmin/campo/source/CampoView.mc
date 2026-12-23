@@ -33,9 +33,13 @@ class CampoView extends WatchUi.DataField {
         _fit.setData(eta == null || eta >= VECCHIO ? VUOTO : _g.l[1]);
     }
 
+    // Bordi tagliati dallo schermo tondo e colore della pagina: a parte perché le foto di prova li cambiano
+    function posto() { return getObscurityFlags(); }
+    function sfondo() { return getBackgroundColor(); }
+
     // Lo stesso campo può essere tutto lo schermo o un ottavo: le misure si ricavano dallo spazio
     function onLayout(dc as Graphics.Dc) as Void {
-        var w = dc.getWidth(), h = dc.getHeight(), o = getObscurityFlags();
+        var w = dc.getWidth(), h = dc.getHeight(), o = posto();
         var su = (o & OBSCURE_TOP) != 0, giu = (o & OBSCURE_BOTTOM) != 0, sx = (o & OBSCURE_LEFT) != 0, dx = (o & OBSCURE_RIGHT) != 0;
         var taglio = su != giu, largo = w * (taglio && sx && dx ? 0.66 : sx || dx ? 0.8 : 0.92);
         _cx = w * (sx == dx ? 0.5 : sx ? 0.55 : 0.45);
@@ -70,10 +74,10 @@ class CampoView extends WatchUi.DataField {
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
-        var eta = _g.eta(), nero = getBackgroundColor() == 0x000000, testo = nero ? 0xFFFFFF : 0x000000, avviso = nero ? 0xFFAA00 : 0xFF5500;
+        var eta = _g.eta(), nero = sfondo() == 0x000000, testo = nero ? 0xFFFFFF : 0x000000, avviso = nero ? 0xFFAA00 : 0xFF5500;
         var spento = nero ? 0x555555 : 0xAAAAAA, perso = eta == null || eta >= PERSO, vecchio = !perso && eta >= VECCHIO;
         var bassa = !perso && !vecchio && _g.l[1] < 70;
-        dc.setColor(testo, bassa ? 0xFF0000 : getBackgroundColor()); // bassa: tutto il campo rosso
+        dc.setColor(testo, bassa ? 0xFF0000 : sfondo()); // bassa: tutto il campo rosso
         dc.clear();
         if (dc has :setAntiAlias) { dc.setAntiAlias(true); }
         if (perso) {

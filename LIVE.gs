@@ -22,7 +22,7 @@ LIVE_ERRORI_ = [];
 const sgv = liveNsGet_('/api/v1/entries/sgv.json?count=1000&find%5Bdate%5D%5B%24gte%5D=' + (now - LIVE_CFG.ORE_CGM * 3600e3));
 const daIso = new Date(now - LIVE_CFG.ORE_TRATT * 3600e3).toISOString();
 const tratt = liveNsGet_('/api/v1/treatments.json?count=500&find%5Bcreated_at%5D%5B%24gte%5D=' + encodeURIComponent(daIso));
-
+if (typeof guardia_ === 'function') guardia_(now, tz, sgv, tratt);
 const f = t => t ? Utilities.formatDate(new Date(t), tz, 'dd/MM HH:mm') : '';
 const sh = SpreadsheetApp.getActive().getSheetByName(LIVE_CFG.TAB) || SpreadsheetApp.getActive().insertSheet(LIVE_CFG.TAB);
 

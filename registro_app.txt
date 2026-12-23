@@ -1,0 +1,74 @@
+debconf: delaying package configuration, since apt-utils is not installed
+BUILD SUCCESSFUL
+OK fenix7
+BUILD SUCCESSFUL
+OK fenix7s
+BUILD SUCCESSFUL
+OK fenix7x
+BUILD SUCCESSFUL
+OK fenix7pro
+BUILD SUCCESSFUL
+OK fenix7spro
+BUILD SUCCESSFUL
+OK fenix7xpro
+BUILDING FOR 11 DEVICES
+1 OUT OF 11 DEVICES BUILT
+2 OUT OF 11 DEVICES BUILT
+3 OUT OF 11 DEVICES BUILT
+4 OUT OF 11 DEVICES BUILT
+5 OUT OF 11 DEVICES BUILT
+6 OUT OF 11 DEVICES BUILT
+7 OUT OF 11 DEVICES BUILT
+8 OUT OF 11 DEVICES BUILT
+9 OUT OF 11 DEVICES BUILT
+10 OUT OF 11 DEVICES BUILT
+11 OUT OF 11 DEVICES BUILT
+BUILD SUCCESSFUL
+OK pacchetto store
+BUILD SUCCESSFUL
+------------------------------------------------------------------------------
+Executing test agganciataAlMinuto...
+PASS
+------------------------------------------------------------------------------
+Executing test proiezione...
+PASS
+
+==============================================================================
+RESULTS
+Test:                               Status:
+agganciataAlMinuto                  PASS
+proiezione                          PASS
+Ran 2 tests
+
+PASSED (passed=2, failed=0, errors=0)
+BUILD SUCCESSFUL
+BUILD SUCCESSFUL
+BUILD SUCCESSFUL
+BUILD SUCCESSFUL
+BUILD SUCCESSFUL
+BUILD SUCCESSFUL
+BUILD SUCCESSFUL
+BUILD SUCCESSFUL
+BUILD SUCCESSFUL
+BUILD SUCCESSFUL
+total 1556
+drwxr-xr-x  2 root root   4096 Dec 23 21:53 .
+drwxr-xr-x 10 1001 1001   4096 Dec 23 21:49 ..
+-rw-r--r--  1 root root  15644 Dec 23 21:49 GlucoAI_Pro_fenix7.prg
+-rw-r--r--  1 root root  15644 Dec 23 21:49 GlucoAI_Pro_fenix7pro.prg
+-rw-r--r--  1 root root  15644 Dec 23 21:49 GlucoAI_Pro_fenix7s.prg
+-rw-r--r--  1 root root  15644 Dec 23 21:49 GlucoAI_Pro_fenix7spro.prg
+-rw-r--r--  1 root root  15644 Dec 23 21:49 GlucoAI_Pro_fenix7x.prg
+-rw-r--r--  1 root root  15644 Dec 23 21:49 GlucoAI_Pro_fenix7xpro.prg
+-rw-r--r--  1 root root 146615 Dec 23 21:50 GlucoAI_Pro_store.iq
+-rw-r--r--  1 root root 131005 Dec 23 21:50 intera.png
+-rw-r--r--  1 root root 131035 Dec 23 21:50 intera_bassa.png
+-rw-r--r--  1 root root 133269 Dec 23 21:51 intera_bianca.png
+-rw-r--r--  1 root root 130001 Dec 23 21:51 intera_vecchia.png
+-rw-r--r--  1 root root 131685 Dec 23 21:51 mezza.png
+-rw-r--r--  1 root root 131815 Dec 23 21:52 mezza_bassa.png
+-rw-r--r--  1 root root 129928 Dec 23 21:52 mezza_persa.png
+-rw-r--r--  1 root root 132811 Dec 23 21:53 quattro.png
+-rw-r--r--  1 root root   1283 Dec 23 21:53 registro_app.txt
+-rw-r--r--  1 root root 131479 Dec 23 21:53 sette.png
+-rw-r--r--  1 root root 132111 Dec 23 21:52 terzi.png

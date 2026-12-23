@@ -97,7 +97,7 @@ function eseguiSync_(ss, prova) {
   analytics['14'].topErrors = topErrors;
   analytics['7'].topErrors = topErrors;
 
-  // 6. Aggiorna Daily_Physio e AI_MEMORY (con Segnali_Rilevati). Spenti per il test: Check_14gg, Dashboard, L29
+  // 6. Aggiorna Daily_Physio e AI_MEMORY (con Segnali_Rilevati). Spenti per il test: Check_14gg, L29
   syncDailyPhysio_(ss, intervals.summary, sportRows, sgvs, treatments, setChanges, now);
   const physioRows = readSheetObjects_(ss.getSheetByName('Daily_Physio'));
   syncAIMemory_(ss, analytics['14'], basalRef, pastiRows, sportRows, physioRows, topErrors, now);
@@ -110,6 +110,9 @@ function eseguiSync_(ss, prova) {
   writeHudCache_(ss, intervals.summary, analytics, cgm24h, buildApp_(pastiRows, sportRows, now, treatments));
 
   segna('app');
+  // 9. Dashboard (un errore qui non deve bloccare il resto)
+  try { scriviDashboard_(ss, sgvs, treatments, analytics['14'], setChanges, now, pastiResult.episodi, sportRows); } catch (err) { Logger.log('Dashboard: ' + err); }
+  segna('dashboard');
 
   // 10. Riepilogo Telegram: domenica dalle 20, una volta sola
   if (!prova) {
@@ -1895,7 +1898,7 @@ function scriviDashboard_(ss, sgvs, treatments, a14, setChanges, now, episodi, s
     D.getRange(r + 1, c).setFontColor(colore || STILE.PETROLIO);
   };
   D.getRange(1, 1).setNumberFormat('@').setValue('  GlucoAI');
-  D.getRange(2, 1).setNumberFormat('@').setValue('    Aggiornato il ' + f(nowMs, 'dd/MM/yyyy') + ' alle ' + f(nowMs, 'HH:mm') + ', poi ogni 15 minuti');
+  D.getRange(2, 1).setNumberFormat('@').setValue('    Aggiornato il ' + f(nowMs, 'dd/MM/yyyy') + ' alle ' + f(nowMs, 'HH:mm') + ', poi ogni 30 minuti');
   const ls = setChanges.filter(ms => ms <= nowMs).pop();
   const ore = ls ? (nowMs - ls) / 3600000 : null;
   const oggiIn = quota(p => p.v >= 70 && p.v <= 180), oggiLow = quota(p => p.v < 70);

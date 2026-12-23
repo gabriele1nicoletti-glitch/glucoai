@@ -177,7 +177,7 @@ function doGet(e) {
 function buildApp_(pastiRows, sportRows, now, treatments) {
   const num = v => toNum_(v, null);
   const nomi = { Run: 'Corsa', WeightTraining: 'Pesi', Walk: 'Camminata', Hike: 'Escursione', Ride: 'Bici' };
-  const nome = s => nomi[s.Disciplina] || s.Disciplina;
+  const nome = s => s.Profilo_Fisiologico === 'Forza_Cardio' ? 'Pesi + cardio' : nomi[s.Disciplina] || s.Disciplina;
   const da = now.getTime() - 86400000;
   const eventi = pastiRows.map(p => ({
     t: parseDateMs_(p.Data_Ora), dt: p.Data_Ora, type: 'pasto', fascia: String(p.Fascia).replace(/_/g, ' '),
@@ -193,7 +193,7 @@ function buildApp_(pastiRows, sportRows, now, treatments) {
     mealStats: buildMealStatsPayload_(pastiRows),
     sportStats: buildSportStatsPayload_(sportRows),
     sportDays: sportRows.filter(s => parseDateMs_(s.Data_Ora) >= now.getTime() - 31 * 86400000).map(s => ({
-      d: String(s.Data_Ora).slice(0, 10), m: num(s.Durata_min) || 0, f: s.Profilo_Fisiologico === 'Forza' ? 1 : 0
+      d: String(s.Data_Ora).slice(0, 10), m: num(s.Durata_min) || 0, f: s.Profilo_Fisiologico === 'Forza' || s.Profilo_Fisiologico === 'Forza_Cardio' ? 1 : 0
     })),
     ultimoEvento: fmtDate_(new Date((treatments || []).reduce((m, t) => t.insulin > 0 || t.carbs > 0 ? Math.max(m, t.ms) : m, 0)), 'yyyy-MM-dd HH:mm'),
     insulinaFino: treatments ? fmtDate_(new Date(ultimoDatoInsulina_(treatments) || 0), 'yyyy-MM-dd HH:mm') : '',
@@ -205,7 +205,7 @@ function buildApp_(pastiRows, sportRows, now, treatments) {
       note: nome(s), iob: num(s.IOB_Pre) === null ? '-- ' : num(s.IOB_Pre), bgPre: num(s.BG_Pre), bgFine: num(s.BG_Fine),
       delta: num(s.Delta_Durante), min6h: num(s.Min_Post_Attribuibile) ?? num(s.BG_Min_6h), fin: num(s.Finestra_Post_min), pulita: String(s.Uscita_Pulita || ''), piccoPost2h: num(s.BG_Picco_Post_2h), minOver180Post2h: num(s.Min_Over180_Post_2h), choTot: num(s.CHO_tot) || 0,
       choCorr: num(s.CHO_Correzione_g) || 0, choInteg: num(s.CHO_Integrazione_g) || 0,
-      conf: String(s.Confondenti || '').replace(/_/g, ' ')
+      conf: String(s.Confondenti || '').replace(/_/g, ' '), fc: num(s.FC_Media), fcMax: num(s.FC_Max), cardio: num(s.Min_Cardio), cardioDet: String(s.Cardio_Dettaglio || '')
     }))
   };
 }
@@ -555,7 +555,7 @@ function syncSportSheet_(ss, activities, sgvs, treatments, basalRef) {
     'BG_Min_6h', 'CHO_h', 'EaseOff', 'Uscita_Pulita', 'Confondenti', 'Note_Chat',
     'Insulina_Durante_U', 'Tier_Dato', 'CHO_tot', 'BG_Fine', 'Delta_Durante',
     'BG_Min_Durante', 'BG_Min_Post_6h', 'Basale_Rel_pct', 'CHO_Correzione_g', 'CHO_Integrazione_g',
-    'Min_Inversione', 'Slope_Max_Calo', 'Min_Nadir_Post', 'Min_Post_Attribuibile', 'Finestra_Post_min', 'BG_Picco_Post_2h', 'Min_Over180_Post_2h'
+    'Min_Inversione', 'Slope_Max_Calo', 'Min_Nadir_Post', 'Min_Post_Attribuibile', 'Finestra_Post_min', 'BG_Picco_Post_2h', 'Min_Over180_Post_2h', 'FC_Max', 'Min_Cardio', 'Cardio_Dettaglio'
   ];
   if (sh.getMaxColumns() < headers.length) {
     sh.insertColumnsAfter(sh.getMaxColumns(), headers.length - sh.getMaxColumns());
@@ -571,7 +571,7 @@ function syncSportSheet_(ss, activities, sgvs, treatments, basalRef) {
     }
   }
 
-  const mainMealsMs = extractMainMealTimestamps_(treatments);
+  const mainMealsMs = extractMainMealTimestamps_(treatments); activities = pesiConCardio_(activities, existingMap, headers.indexOf('Cardio_Dettaglio'));
   const excludeRe = /yoga|stretch|meditat|breath|relax|mobility|pilates/i;
 
   activities.forEach(a => {
@@ -632,7 +632,7 @@ function syncSportSheet_(ss, activities, sgvs, treatments, basalRef) {
     // Dopo lo sport il minimo conta solo finché agisce lo sport: la finestra si chiude 30 min dopo il primo bolo
     // successivo (quando quell'insulina inizia a lavorare), altrimenti a 6 h
     const primoBolo = treatments.find(t => t.insulin >= 0.3 && t.eventType !== 'Temp Basal' && t.ms > endMs && t.ms < endMs + 6 * 3600000);
-    const fineAttrib = primoBolo ? primoBolo.ms + 30 * 60000 : endMs + 6 * 3600000;
+    const fineAttrib = Math.min(primoBolo ? primoBolo.ms + 30 * 60000 : endMs + 6 * 3600000, prossimaAttivita_(activities, endMs));
     const attribPts = sliceSGV_(sgvs, endMs, fineAttrib);
     try { SPORT_EVENTI_.push.apply(SPORT_EVENTI_, eventiCarbo_(id, startMs, endMs, primoBolo, treatments, sgvs)); } catch (e) { Logger.log('eventiCarbo: ' + e); }
 
@@ -688,7 +688,7 @@ function syncSportSheet_(ss, activities, sgvs, treatments, basalRef) {
       id,
       fmtDate_(new Date(startMs), 'yyyy-MM-dd HH:mm'),
       type,
-      profilo,
+      a.cardioMin >= BATTITO.MIN ? 'Forza_Cardio' : profilo,
       durMin,
       elev,
       hr,
@@ -716,7 +716,7 @@ function syncSportSheet_(ss, activities, sgvs, treatments, basalRef) {
       drop.slopeMax,
       drop.minNadir,
       bgMinAttrib,
-      finestraPost, post2h.picco, post2h.min180
+      finestraPost, post2h.picco, post2h.min180, a.max_heartrate ? Math.round(Number(a.max_heartrate)) : '', a.cardioMin, a.cardioTesto
     ]);
   });
 
@@ -1549,7 +1549,7 @@ function syncAIMemory_(ss, a14, basalRef, pastiRows, sportRows, physioRows, topE
   });
 
   const sportStats = buildSportStatsPayload_(sportRows);
-  const nomiProf = { Forza: 'Pesi', Aerobico_Z1_Z2: 'Aerobico leggero', Misto_Dislivello_Z3_Z5: 'Intenso o in salita' };
+  const nomiProf = { Forza: 'Pesi', Forza_Cardio: 'Pesi con cardio', Aerobico_Z1_Z2: 'Aerobico leggero', Misto_Dislivello_Z3_Z5: 'Intenso o in salita' };
   Object.keys(nomiProf).forEach(prof => {
     const st = sportStats[prof];
     if (!st || !st.total) return;
@@ -1628,7 +1628,7 @@ function detectPhysioSignals_(physioRows, pastiRows) {
 
 function buildSportStatsPayload_(sportRows) {
   const out = {};
-  ['Forza', 'Aerobico_Z1_Z2', 'Misto_Dislivello_Z3_Z5'].forEach(prof => {
+  ['Forza', 'Forza_Cardio', 'Aerobico_Z1_Z2', 'Misto_Dislivello_Z3_Z5'].forEach(prof => {
     const valid = sportRows.filter(s => s.Profilo_Fisiologico === prof && !inViaggio_(parseDateMs_(s.Data_Ora)) && s.Tier_Dato !== 'Senza_CGM' && toNum_(s.Delta_Durante, null) !== null);
     const tierA = valid.filter(s => s.Tier_Dato === 'Dato_Affidabile');
     const low = valid.filter(s => toNum_(s.IOB_Pre, null) !== null && toNum_(s.IOB_Pre, 0) < 1.5);

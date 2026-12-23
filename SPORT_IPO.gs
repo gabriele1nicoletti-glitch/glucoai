@@ -20,7 +20,7 @@ try {
 const S = ipoSportStato_(p, now, tz);
 if (!S || now < S.t0 - 600000) return null;
 const ora = t => Utilities.formatDate(new Date(t), tz, 'HH:mm'), salva = () => p.setProperty('IPO_SPORT', JSON.stringify(S));
-const vel = x[2], nome = S.tipo.charAt(0).toUpperCase() + S.tipo.slice(1), durata = Math.round((S.fine - S.t0) / 60000);
+const vel = x[2], nome = S.misto ? 'Pesi e cardio' : S.tipo.charAt(0).toUpperCase() + S.tipo.slice(1), durata = Math.round((S.fine - S.t0) / 60000);
 const adesso = 'Adesso ' + cur.v + ' ' + s.freccia + (s.iob >= 1 ? ' · insulina attiva dei boli ' + String(s.iob).replace('.', ',') + ' U' : '');
 const manda = (testo, carbo) => {
 const ok = ipoInvia_(testo);
@@ -32,9 +32,9 @@ return ok;
 
 if (now < S.fine) {
 if (!S.ini) {
-const st = ipoSportStoria_(S.tipo);
+const st = ipoSportStoria_(S.tipo, S.misto);
 S.ini = 1; S.tilt = st.tilt;
-const c = ipoSportInizio_(S.tipo, cur.v, vel, st);
+const c = ipoSportInizio_(S.misto ? 'cardio' : S.tipo, cur.v, vel, st);
 manda('🏁 <b>' + nome + ', ' + durata + ' min, fino alle ' + ora(S.fine) + '</b>\n' + adesso + '\n\n' + c.testo, nome + ', inizio: ' + c.carbo);
 S.ult = c.carbo === 'niente' ? 0 : now;
 salva();
@@ -52,7 +52,7 @@ return nome + ' fino alle ' + ora(S.fine);
 }
 
 if (!S.fin && now < S.fine + 45 * 60000 && cur.v >= 70) {
-const st = ipoSportStoria_(S.tipo), f = ipoSportFine_(S.tipo, cur.v, vel, s.iob, M, st);
+const st = ipoSportStoria_(S.tipo, S.misto), f = ipoSportFine_(S.tipo, cur.v, vel, s.iob, M, st);
 S.fin = 1; salva();
 if (f) { manda('🏁 <b>' + nome + ': seduta finita</b>\n' + adesso + '\n' + f.testo, nome + ', fine: ' + f.carbo); return nome + ' finita, avviso inviato'; }
 }
@@ -82,20 +82,21 @@ function ipoSportLeggi_(txt, now, h) {
 const t = SPORT_TIPI_.find(k => k[1].test(txt)), o = /(\d{1,2})[:.](\d{2})/.exec(txt), d = /\d{1,3}/.exec(txt.replace(/\d{1,2}[:.]\d{2}/, ' '));
 let t0 = now;
 if (o) { let k = Number(o[1]) + Number(o[2]) / 60 - h; if (k < -12) k += 24; if (k > 12) k -= 24; t0 = Math.floor(now / 60000) * 60000 + Math.round(k * 60) * 60000; }
-return { txt: txt, tipo: t ? t[0] : 'sport', t0: t0, fine: t0 + (d ? Math.min(360, Math.max(10, Number(d[0]))) : 60) * 60000, ini: 0, fin: 0, ult: 0 };
+return { txt: txt, tipo: t ? t[0] : 'sport', misto: t && t[0] === 'pesi' && /cardio/i.test(txt) ? 1 : 0, t0: t0, fine: t0 + (d ? Math.min(360, Math.max(10, Number(d[0]))) : 60) * 60000, ini: 0, fin: 0, ult: 0 };
 }
 
 // Cosa è successo le altre volte con lo stesso sport: calo dopo la fine, minuto in cui inizia a scendere, carbo troppi o pochi.
 // Le sedute all'estero non contano: gli orari non combaciano con la glicemia (Uscita_Pulita vuota).
-function ipoSportStoria_(tipo) {
+function ipoSportStoria_(tipo, misto) {
 const base = { calo: SPORT_IPO.CALO[tipo] || SPORT_IPO.CALO_ALTRI, n: 0, inv: null, tilt: 0, rimb: [0, 0] };
 try {
 const v = SpreadsheetApp.getActive().getSheetByName('Sport').getDataRange().getValues(), h = v[0], k = SPORT_TIPI_.find(y => y[0] === tipo);
 if (!k) return base;
 const num = (r, c) => { const q = r[h.indexOf(c)]; return q === '' || q === undefined || isNaN(Number(String(q).replace(',', '.'))) ? null : Number(String(q).replace(',', '.')); };
-const R = v.slice(1).filter(r => k[2].test(r[h.indexOf('Disciplina')]) && /^(SI|NO)$/.test(r[h.indexOf('Uscita_Pulita')])).slice(0, 12);
+const T = v.slice(1).filter(r => k[2].test(r[h.indexOf('Disciplina')]) && /^(SI|NO)$/.test(r[h.indexOf('Uscita_Pulita')])).slice(0, 12);
+const P = tipo === 'pesi' ? T.filter(r => (r[h.indexOf('Profilo_Fisiologico')] === 'Forza_Cardio') === !!misto) : T, R = P.length < 3 ? T : P;   // pesi puri e pesi con cardio separati, appena ce ne sono 3
 const med = a => { const b = a.filter(q => q !== null).sort((q, w) => q - w); return b.length < 3 ? null : b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2; };
-const cali = R.map(r => num(r, 'BG_Fine') === null || num(r, 'Min_Post_Attribuibile') === null ? null : num(r, 'BG_Fine') - num(r, 'Min_Post_Attribuibile'));
+const cali = R.map(r => num(r, 'BG_Fine') === null || num(r, 'Min_Post_Attribuibile') === null || num(r, 'Finestra_Post_min') < 45 ? null : num(r, 'BG_Fine') - num(r, 'Min_Post_Attribuibile'));
 const pic = R.map(r => num(r, 'BG_Picco_Post_2h')).filter(q => q !== null);
 const calo = med(cali), esiti = R.filter(r => num(r, 'CHO_tot') > 0).map(r => {
 const mn = [num(r, 'BG_Min_Durante'), num(r, 'Min_Post_Attribuibile')].filter(q => q !== null), pk = num(r, 'BG_Picco_Post_2h');

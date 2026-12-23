@@ -98,10 +98,10 @@ function medaglie(S) {
     { id: 'range', nome: 'Di fila nel range', v: range.max, ora: range.ora, soglie: [12, 24, 48], fmt: ore },
     { id: 'ipo', nome: 'Senza ipo', v: senza.max, ora: senza.ora, soglie: [24, 72, 168], fmt: ore },
     { id: 'giorno', nome: 'Giorno migliore', v: top ? top.tir : 0, soglie: [80, 90, 97], fmt: pc, quando: top && `il ${ddmm(top.k)}` },
-    { id: 'sett', nome: 'Settimana migliore', v: sett ? sett.m : 0, soglie: [70, 80, 90], fmt: pc, quando: sett && `${ddmm(sett.da)}–${ddmm(sett.a)}` },
+    { id: 'sett', nome: 'Settimana migliore', v: sett ? sett.m : 0, soglie: [70, 80, 90], fmt: pc, quando: sett && `${ddmm(sett.da)}–${ddmm(sett.a)}`, vuoto: `serve una settimana con meno del ${IPO_MAX}% sotto 70` },
     { id: 'tre', nome: 'Serie da ★★★', v: tre.max, ora: tre.ora, soglie: [2, 4, 7], fmt: gg },
     { id: 'due', nome: 'Serie da almeno ★★', v: due.max, ora: due.ora, soglie: [3, 7, 14], fmt: gg },
-    { id: 'pesi', nome: 'Pesi senza ipo dopo', v: spMax, ora: sp, soglie: [1, 3, 5], fmt: n => plurale(n, 'seduta', 'sedute') },
+    { id: 'pesi', nome: 'Pesi senza ipo dopo', v: spMax, ora: sp, soglie: [1, 3, 5], fmt: n => plurale(n, 'seduta', 'sedute'), vuoto: pesi.length ? `ipo entro 6 ore in ${pesi.length} su ${pesi.length}` : 'nessuna seduta recente' },
     { id: 'notti', nome: 'Notti tutte nel range', v: chiusi.filter(notte).length, soglie: [5, 15, 40], fmt: n => plurale(n, 'notte', 'notti') }
   ];
   L.forEach(r => {
@@ -213,7 +213,7 @@ function renderSfida() {
   const calendario = `<div class="card">
     <div class="card-title"><span>CALENDARIO</span><span class="tag-sub">ULTIMI 7: ${som(u7)}/${u7.length * 3} ★</span></div>
     <div class="sf-cal">${['L', 'M', 'M', 'G', 'V', 'S', 'D'].map(x => `<div class="sf-g">${x}</div>`).join('')}${celle.join('')}</div>
-    ${p7.length === 7 ? `<div class="item-sub sf-t">Nei 7 giorni precedenti erano ${som(p7)}.</div>` : ''}
+    ${p7.length === 7 ? `<div class="item-sub sf-t">Nei 7 giorni validi precedenti erano ${som(p7)}.</div>` : ''}
   </div>`;
 
   // 5. Medaglie: record e livelli da bronzo a oro. Una medaglia presa resta
@@ -226,7 +226,7 @@ function renderSfida() {
       <div class="sf-mt"><span class="sf-mi m${r.m}">${r.m ? '★' : ''}</span>${r.nome}</div>
       <div class="sf-mx">${r.v ? r.fmt(r.v) : '--'}</div>
       <div class="prog-track"><div class="prog-fill" style="width:${r.verso.toFixed(0)}%;background:${r.m === 3 ? '#fbbf24' : 'var(--accent)'}"></div></div>
-      <div class="item-sub">${r.m < 3 ? `${['Bronzo', 'Argento', 'Oro'][r.m]} a ${r.fmt(r.soglie[r.m])}` : 'Oro preso'}${r.ora === undefined ? '' : r.vivo ? '<br><span class="c-amber">in corso adesso</span>' : `<br>adesso ${r.fmt(r.ora)}`}${r.quando ? `<br>${r.quando}` : ''}</div>
+      <div class="item-sub">${r.m < 3 ? `${['Bronzo', 'Argento', 'Oro'][r.m]} a ${r.fmt(r.soglie[r.m])}` : 'Oro preso'}${!r.v && r.vuoto ? `<br>${r.vuoto}` : r.ora === undefined ? '' : r.vivo ? '<br><span class="c-amber">in corso adesso</span>' : `<br>adesso ${r.fmt(r.ora)}`}${r.quando ? `<br>${r.quando}` : ''}</div>
     </div>`).join('')}</div>
   </div>`;
 

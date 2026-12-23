@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Prova allarme</title><pre id="o">carico…</pre><script>
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Prova allarme</title><input id="s" aria-label="sport"><button id="b">vai</button><pre id="o">carico…</pre><script>
 // Banco di prova 2: logica pura. Tutte le variabili usano solo ciò che si sa in quel momento.
 const M5=300000,OG=864e5;
 function preparaDati(cgm,boli,carbo){ cgm=cgm.slice().sort((a,b)=>a.t-b.t);
@@ -121,6 +121,14 @@ function finale(D){const L=[],R=righe(D,30),T=episodi(D),E=T.filter(e=>R.some(r=
     const lin=[[15,70],[10,70]].map(([H,s])=>{const v=valuta(D,R2,E2,r=>r.x[0]+r.x[2]*H<s&&r.x[2]<-.1);return`retta${H}: ${v.p}/${v.p10}/${v.p15} falsi ${v.falsi} ${(v.n/gg).toFixed(1)}/g`;});L.push(lin.join(' | '));}
   const X=R.filter(r=>r.x[0]<220),m=logit2(X.map(r=>vett(r.x)),X.map(r=>r.y),X.map(r=>r.w),20).map(v=>Number(v.toPrecision(5)));
   L.push('PESI '+JSON.stringify(m),'somma '+m.reduce((a,b)=>a+b,0).toFixed(5),'CONTROLLO '+controllo(m));return L;}
+function sportF(S,t){let dur=0,min=0,fc=0,dopo=360,car=0;for(const s of S){const a=s.t,b=s.t+s.d*6e4;if(t>=a+3e5&&t<=b){dur=1;min=(t-a)/6e4;fc=Math.max(0,s.f-90);}else if(t>b&&t-b<360*6e4){const m=(t-b)/6e4;if(m<dopo){dopo=m;car=s.d*Math.max(0,s.f-60)/1000;}}}
+  return[dur,min/60,fc/50,dur?0:dopo<120?1:0,dur?0:dopo<360?1:0,car];}
+function sport(D,S){const L=[],R0=righe(D,30),T=episodi(D),R=R0.map(r=>({...r,b:sportF(S,r.t)})),E=T.filter(e=>R.some(r=>Math.abs(r.t-e.t)<=6e5));
+  const stato=t=>{const f=sportF(S,t);return f[0]?'durante':f[4]?'dopo':'no';},n={durante:0,dopo:0,no:0},h={durante:0,dopo:0,no:0};E.forEach(e=>n[stato(e.t)]++);R.forEach(r=>h[stato(r.t)]+=1/12);
+  L.push('ipo: '+Object.keys(n).map(k=>`${k} ${n[k]} in ${h[k].toFixed(0)} h = ${(n[k]/h[k]*24).toFixed(1)}/24h`).join(' | '));
+  for(const av of[false,true]){L.push(av?'solo dal passato':'incrociata');const o=[prova(D,R,E,COL,20,av),prova(D,R,E,COL,20,av,true)];o.forEach((x,i)=>L.push((i?'CON sport e battito ':'senza               ')+x.t));
+    o.forEach((x,i)=>{const z=Math.log(.55/.45),i0=x.o.findIndex(v=>v!==null),R2=R.slice(i0),q=x.o.slice(i0);for(const w of['durante','dopo']){const E2=E.filter(e=>e.t>=R2[0].t&&stato(e.t)===w),v=valuta(D,R2,E2,(r,j)=>q[j]>z),f=v.fl.filter(a=>stato(a.t)===w).length;let ll=0,c=0;R2.forEach((r,j)=>{if(!r.w||stato(r.t)!==w)return;const p=1/(1+Math.exp(-q[j]));ll-=Math.log((r.y?p:1-p)+1e-9);c++;});L.push(`  ${i?'CON ':'senza'} ${w}: ${v.p}/${v.p10}/${v.p15} di ${E2.length}, falsi ${f}, ll ${(ll/c*1000).toFixed(0)}`);}});}
+  return L;}
 const NS='https://34.30.169.26.sslip.io',o=document.getElementById('o'),pausa=()=>new Promise(r=>setTimeout(r,30));
 async function dati(){
  const cgm=[],t0=Date.UTC(2026,10,22),W=7*864e5;
@@ -137,10 +145,10 @@ async function dati(){
  ev=ev.filter(e=>!/fx-?watcher/i.test(e.da)||(e.t>fine&&!G.some(g=>Math.abs(g.t-e.t)<=3e5&&((e.u&&g.u===e.u)||(e.g&&g.g===e.g)))));
  const d=k=>{const x=ev.filter(e=>e[k]>0).sort((p,q)=>p.t-q.t);return x.filter((e,i)=>!x.slice(Math.max(0,i-6),i).some(p=>p[k]===e[k]&&e.t-p.t<=180000));};
  return{cgm,u:d('u'),g:d('g'),conta,gc:[...gc].sort()};}
-(async()=>{try{const K=await dati();const n=(Date.now()-Date.UTC(2026,10,22))/864e5;
+document.getElementById('b').onclick=(async()=>{try{const S=document.getElementById('s').value.split(';').map(x=>x.split(',').map(Number)).map(x=>({t:Date.UTC(2026,10,22)+x[0]*6e4,d:x[1],f:x[2]}));const K=await dati();const n=(Date.now()-Date.UTC(2026,10,22))/864e5;
  const L=[`letture ${K.cgm.length}; fonti ${JSON.stringify(K.conta)}; connect dal ${K.gc[0]} (${K.gc.length} gg); boli ${K.u.length} (${(K.u.reduce((a,b)=>a+b.u,0)/n).toFixed(1)} U/g), carbo ${K.g.length} (${(K.g.reduce((a,b)=>a+b.g,0)/n).toFixed(0)} g/g)`];
  const D=preparaDati(K.cgm,K.u,K.g);o.textContent=L.join('\n');await pausa();
- L.push(...finale(D));
- o.textContent=L.join('\n')+'\nFINALE PRONTO';
-}catch(e){o.textContent='ERRORE '+e.message;}})();
+ L.push(...sport(D,S));
+ o.textContent=L.join('\n')+'\nSPORT PRONTO';
+}catch(e){o.textContent='ERRORE '+e.message;}});
 </script></html>

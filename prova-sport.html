@@ -607,12 +607,15 @@ const UrlFetchApp={fetch:u=>{const s=decodeURIComponent(u),R=x=>({getResponseCod
  const a=RD.parse(/created_at\]\[\$gte\]=([^&]+)/.exec(s)[1]);return R(tr.filter(e=>{const t=RD.parse(e.created_at);return t>=a&&t<=NOW;}));}};
 const o=document.getElementById('o');
 document.getElementById('b').onclick=async()=>{try{o.textContent='carico';
- const NS=LIVE_CFG.NS,da=RD.parse('2026-12-10T10:00:00Z'),a=RD.parse('2026-12-22T12:00:00Z'),G=864e5;
- for(let t=da;t<a;t+=4*G){const x=await(await fetch(NS+'/api/v1/entries/sgv.json?count=12000&find[date][$gte]='+t+'&find[date][$lt]='+Math.min(a,t+4*G))).json();cg.push(...x.map(e=>({date:e.date,sgv:e.sgv,device:e.device,direction:e.direction})));}
+ const NS=LIVE_CFG.NS,J=JSON.parse(document.getElementById('s').value),visC={};
+ const prendi=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{return await(await fetch(NS+u,{signal:c.signal})).text();}finally{clearTimeout(t);}};
+ for(const r of J.slice(1)){const t0=parseDateMs_(r[0]),a=t0-7*36e5,b=t0+(+r[2]+190)*6e4;o.textContent='carico '+r[0]+' '+cg.length;
+  const re=/"([^"]*)",(\d{12,}),(\d+),?"?([A-Za-z]*)"?/g;let m;const x=await prendi('/api/v1/entries/sgv.csv?count=2000&find[date][$gte]='+a+'&find[date][$lt]='+b+'&find[device][$regex]='+encodeURIComponent('^(?!.*(glooko|connect))'));
+  while((m=re.exec(x)))if(!visC[m[2]]){visC[m[2]]=1;cg.push({date:+m[2],sgv:+m[3],device:'xDrip',direction:m[4]});}
+  for(const k of ['insulin','carbs'])tr.push(...JSON.parse(await prendi('/api/v1/treatments.json?count=200&find[created_at][$gte]='+new RD(a).toISOString()+'&find[created_at][$lt]='+new RD(b).toISOString()+'&find['+k+'][$gt]=0')));}
  cg.sort((x,y)=>x.date-y.date);
- for(const k of ['insulin','carbs'])tr.push(...await(await fetch(NS+'/api/v1/treatments.json?count=6000&find[created_at][$gte]='+new RD(da).toISOString()+'&find['+k+'][$gt]=0')).json());
  const vis={};tr=tr.filter(e=>!vis[e._id]&&(vis[e._id]=1)&&!/^glooko-(m|vm|termux)$/i.test(e.enteredBy||''));
- const J=JSON.parse(document.getElementById('s').value),out=['cgm '+cg.length+' tratt '+tr.length],real=RD.now;
+ const out=['cgm '+cg.length+' tratt '+tr.length],real=RD.now;
  for(const r of J.slice(1)){const t0=parseDateMs_(r[0]),d=+r[2],tipo=SPORT_TIPI_.find(k=>k[2].test(r[1]))[0];
   props={IPO_PROVA:'3.0',IPO_APPRESO:Utilities.formatDate(new RD(t0),'','yyyy-MM-dd')};msgs=[];fogli={Sport:new Foglio('Sport'),Allarmi:new Foglio('Allarmi')};fogli.Sport.r=J;
   fogli.Allarmi.r=[['x'],['','','','','','',tipo+' '+r[0].slice(11,16)+' '+d]];

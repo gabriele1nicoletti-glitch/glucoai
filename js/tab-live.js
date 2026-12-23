@@ -134,7 +134,7 @@ function renderEvents24h() {
     const bCls = esito === 'Pulito' ? 'b-ok' : (esito === 'Ipo_Tardiva' || minIpo ? 'b-bad' : (esito === 'Durante lo sport' ? 'b-info' : 'b-warn'));
     return `<div class="item">
       <div class="item-top">
-        <div class="item-title">${hhmm} · ${esc(e.fascia)}${e.fascia === 'Carbo Sport' ? '' : ': ' + esc(String(e.desc).replace(/^\s*\[(PASTO|SPORT)\]\s*/i, '').replace(/\btipo:\w+\s*/i, ''))}</div>
+        <div class="item-title">${hhmm} · ${esc(e.fascia)}${e.fascia === 'Carbo Sport' || e.desc === 'senza nome' ? '' : ': ' + esc(String(e.desc).replace(/^\s*\[(PASTO|SPORT)\]\s*/i, '').replace(/\btipo:\w+\s*/i, ''))}</div>
         <span class="badge ${bCls}">${pulito(esito || '--')}</span>
       </div>
       <div class="item-sub">${e.cho}g CHO · ${e.bolo}U${e.note ? ' · ' + esc(e.note) : ''}</div>

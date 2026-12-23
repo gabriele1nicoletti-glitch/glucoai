@@ -33,7 +33,6 @@ campo() {
   echo '--- campo dati'; prove campo/monkey.jungle
   f() { foto campo/finti campo/finto.jungle "$@"; }
   f campo_normale 128 FortyFiveUp 1 4; f campo_basso 62 DoubleDown 0 4; f campo_alto 263 Flat 2 7; f campo_vecchio 110 Flat 14 7; f campo_vecchio4 110 Flat 14 4; f campo_perso 110 Flat 40 4
-  [ -n "$SOLO_FOTO" ] && return
   echo '--- campo dati, 4 minuti: negli ultimi due xDrip non risponde'
   timeout 245 monkeydo /tmp/campo.prg fenix7pro & sleep 80; scatta campo_vero; sleep 35; touch /tmp/guasto; sleep 125; scatta campo_riserva; rm /tmp/guasto; sleep 8
 }
@@ -45,5 +44,5 @@ quadrante() {
   timeout 12 monkeydo /tmp/editore.prg fenix7pro; sleep 2
   timeout 45 monkeydo /tmp/vero.prg fenix7pro & sleep 15; scatta spinta; sleep 26; scatta vero; sleep 6
 }
-SOLO_FOTO=1; permetti_http; campo
+permetti_http; campo; quadrante
 rm -rf out/gen out/mir out/*-mir out/*.debug.xml out/*.json; ls -la out

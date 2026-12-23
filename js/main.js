@@ -1,7 +1,7 @@
 // Avvio: quale scheda disegnare, pulsanti, primo caricamento e aggiornamento ogni minuto. Caricato per ultimo.
 const SCHEDE = {
   live: [renderLiveHero, renderChart24h, renderEvents24h],
-  glicemia: [renderGlicemia, renderSettimane],
+  glicemia: [renderGlicemia, renderSettimane, renderRecord],
   salute: [renderSalute],
   sport: [renderIpoSport, renderSport, renderFueling],
   regole: [renderRegole]

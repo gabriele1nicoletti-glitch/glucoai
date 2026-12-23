@@ -240,6 +240,11 @@
   .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
   .legend i.ln { height: 3px; width: 13px; vertical-align: middle; }
   #acwrBox { margin: 14px 0 12px; }
+  .rec-r { display: flex; gap: 11px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .spunto + .rec-r { border-top: 0; padding-top: 0; }
+  .rec-m { font-size: 24px; line-height: 1.2; width: 28px; text-align: center; flex-shrink: 0; }
+  .rec-c { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .rec-v { font-size: 16px; white-space: nowrap; }
   .split-bar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: rgba(5,8,16,.75); gap: 2px; }
   .split-bar div { height: 100%; }
   .fuel-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 54px 58px; gap: 9px; align-items: center; padding: 7px 0; border-top: 1px solid var(--border); }

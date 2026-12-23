@@ -109,6 +109,18 @@ function rapporto2(D,bas){const L=[],R=righe(D,30);bas.sort((a,b)=>a.t-b.t);cons
   const RB=R.map(r=>({...r,b:basaleF(bas,r.t)})).filter(r=>r.b),EB=vic(RB);L.push(`-- con basale (${(RB.length/288).toFixed(1)} gg, ${EB.length} ipo)`);
   for(const av of[false,true])L.push((av?'passato ':'incr. ')+'senza  '+prova(D,RB,EB,tutto,20,av).t,(av?'passato ':'incr. ')+'BASALE '+prova(D,RB,EB,tutto,20,av,true).t);
   return L;}
+const COL=[...GR.gli,...GR.ora,...GR.ins];
+const vett=x=>{const r=COL.map(j=>x[j]);r.push(Math.max(0,110-x[0]),Math.max(0,90-x[8]),Math.max(0,80-x[7]),100/(5+x[10]));return r;};
+// serie fissa, uguale qui e in locale: serve a controllare che i pesi siano copiati bene
+function serieFissa(){const T=Date.UTC(2026,11,1,10),c=[],b=[{t:T+30*6e4,u:5.2},{t:T+200*6e4,u:3.1}],g=[{t:T+30*6e4,g:55},{t:T+200*6e4,g:20}];for(let i=0;i<=360;i+=2)c.push({t:T+i*6e4,v:Math.round(125+45*Math.sin(i/47)-i/12)});return{c,b,g,T};}
+function controllo(m){const s=serieFissa();return[120,180,210,240,330,350].map(k=>{const t=s.T+k*6e4+1000,hi=s.c.filter(e=>e.t<=t).length;return lin2(m,vett(variabili(s.c,hi,t,s.b,s.g))).toFixed(3);}).join(' ');}
+function finale(D){const L=[],R=righe(D,30),T=episodi(D),E=T.filter(e=>R.some(r=>Math.abs(r.t-e.t)<=6e5));
+  for(const av of[false,true]){const x=prova(D,R,E,COL,20,av),i0=x.o.findIndex(v=>v!==null),R2=R.slice(i0),o=x.o.slice(i0),E2=E.filter(e=>e.t>=R2[0].t),gg=R2.length/288;L.push(av?'solo dal passato':'incrociata');
+    for(const q of[.45,.5,.55,.6,.65,.7]){const z=Math.log(q/(1-q)),v=valuta(D,R2,E2,(r,i)=>o[i]>z);L.push(`p>${q}: ${v.p}/${v.p10}/${v.p15} di ${E2.length} | falsi ${v.falsi} quasi ${v.quasi} mang ${v.tratt} veri ${v.veri} | ${(v.n/gg).toFixed(1)}/g`);
+      if(av&&q===.6)L.push('ultimi: '+v.al.filter(a=>a.t>Date.now()-2.2*OG).map(a=>{const k=Math.floor(a.t/M5)-D.da,mn=Math.min(...D.v.slice(k,k+13).filter(x=>x));return new Date(a.t+36e5).toISOString().slice(8,16)+' '+Math.round(a.ult)+'>'+Math.round(mn);}).join(', '));}
+    const lin=[[15,70],[10,70]].map(([H,s])=>{const v=valuta(D,R2,E2,r=>r.x[0]+r.x[2]*H<s&&r.x[2]<-.1);return`retta${H}: ${v.p}/${v.p10}/${v.p15} falsi ${v.falsi} ${(v.n/gg).toFixed(1)}/g`;});L.push(lin.join(' | '));}
+  const X=R.filter(r=>r.x[0]<220),m=logit2(X.map(r=>vett(r.x)),X.map(r=>r.y),X.map(r=>r.w),20).map(v=>Number(v.toPrecision(5)));
+  L.push('PESI '+JSON.stringify(m),'somma '+m.reduce((a,b)=>a+b,0).toFixed(5),'CONTROLLO '+controllo(m));return L;}
 const NS='https://34.30.169.26.sslip.io',o=document.getElementById('o'),pausa=()=>new Promise(r=>setTimeout(r,30));
 async function dati(){
  const cgm=[],t0=Date.UTC(2026,10,22),W=7*864e5;
@@ -117,8 +129,6 @@ async function dati(){
   for(const m of (await r.text()).matchAll(/",(\d{12,}),(\d+)/g))if(m[2]>=39)cgm.push({t:+m[1],v:+m[2]});o.textContent='letture '+cgm.length;}
  const tr=[],q=async k=>{const r=await fetch(`${NS}/api/v1/treatments.json?count=6000&find[created_at][$gte]=2026-11-21T00:00:00Z&find[${k}][$gt]=0`);if(!r.ok)throw Error(k+' '+r.status);tr.push(...await r.json());};
  await q('insulin');await q('carbs');
- const rb=await fetch(`${NS}/api/v1/treatments.json?count=20000&find[created_at][$gte]=2026-11-21T00:00:00Z&find[eventType]=Temp%20Basal&find[enteredBy][$regex]=connect`);if(!rb.ok)throw Error('basale '+rb.status);
- const bas=(await rb.json()).map(e=>({t:e.mills?+e.mills:Date.parse(e.created_at),r:Number(e.rate??e.absolute),d:(+e.duration||0)*60000})).filter(e=>e.t&&e.d&&!isNaN(e.r));
  const vis=new Set();let ev=tr.filter(e=>!vis.has(e._id)&&vis.add(e._id)).map(e=>({t:e.mills?+e.mills:Date.parse(e.created_at),u:+e.insulin||0,g:+e.carbs||0,da:String(e.enteredBy||'?')})).filter(e=>e.t);
  const conta={},giorno=t=>new Date(t+36e5).toISOString().slice(0,10);ev.forEach(e=>{conta[e.da]=(conta[e.da]||0)+1;});
  const gc=new Set(ev.filter(e=>/connect/i.test(e.da)).map(e=>giorno(e.t)));
@@ -126,11 +136,11 @@ async function dati(){
  const G=ev.filter(e=>/connect/i.test(e.da)),fine=Math.max(...G.map(e=>e.t));
  ev=ev.filter(e=>!/fx-?watcher/i.test(e.da)||(e.t>fine&&!G.some(g=>Math.abs(g.t-e.t)<=3e5&&((e.u&&g.u===e.u)||(e.g&&g.g===e.g)))));
  const d=k=>{const x=ev.filter(e=>e[k]>0).sort((p,q)=>p.t-q.t);return x.filter((e,i)=>!x.slice(Math.max(0,i-6),i).some(p=>p[k]===e[k]&&e.t-p.t<=180000));};
- return{bas,cgm,u:d('u'),g:d('g'),conta,gc:[...gc].sort()};}
+ return{cgm,u:d('u'),g:d('g'),conta,gc:[...gc].sort()};}
 (async()=>{try{const K=await dati();const n=(Date.now()-Date.UTC(2026,10,22))/864e5;
  const L=[`letture ${K.cgm.length}; fonti ${JSON.stringify(K.conta)}; connect dal ${K.gc[0]} (${K.gc.length} gg); boli ${K.u.length} (${(K.u.reduce((a,b)=>a+b.u,0)/n).toFixed(1)} U/g), carbo ${K.g.length} (${(K.g.reduce((a,b)=>a+b.g,0)/n).toFixed(0)} g/g)`];
  const D=preparaDati(K.cgm,K.u,K.g);o.textContent=L.join('\n');await pausa();
- L.push('basali '+K.bas.length,...rapporto2(D,K.bas));
- o.textContent=L.join('\n')+'\nFINE';
+ L.push(...finale(D));
+ o.textContent=L.join('\n')+'\nFINALE PRONTO';
 }catch(e){o.textContent='ERRORE '+e.message;}})();
 </script></html>

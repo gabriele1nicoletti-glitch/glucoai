@@ -45,7 +45,7 @@ async function caricaStorico() {
   scriviMemoria(CGM_KEY, { da: storico.da, v: storico.v });
   ridisegnaStorico();
 }
-function ridisegnaStorico() { aggiorna('live', 'glicemia', 'sport'); }
+function ridisegnaStorico() { aggiorna('live', 'glicemia', 'sport', 'sfida'); }
 function avvisoStorico() {
   if (storico.stato === 'errore') return '<div class="item-sub">Nightscout non risponde: storico della glicemia non disponibile. Riprova con ↻.</div>';
   if (storico.letto || storico.stato === 'parziale') return '';

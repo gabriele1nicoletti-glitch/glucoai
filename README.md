@@ -17,7 +17,7 @@ js/tab-glicemia.js  scheda Glicemia + confronto tra settimane
 js/tab-salute.js    scheda Salute + funzioni comuni (f1, media, giorni, quantile)
 js/tab-sport.js     scheda Sport, ipo e sport, fueling
 js/tab-regole.js    scheda Regole (errori ricorrenti)
-js/record.js        record personali e medaglie (scheda Glicemia)
+js/tab-sfida.js     scheda Sfida (stelle, serie, livello, calendario, medaglie) e riquadro in Live
 js/main.js          avvio, pulsanti, aggiornamento ogni minuto
 ```
 
@@ -29,7 +29,7 @@ I file JS si caricano **in quest'ordine** (vedi fondo di `index.html`) e condivi
 CamAPS/Glooko ─┐
 xDrip+ ────────┼─> Nightscout ──> storico CGM e glicemia live (diretto dal browser)
 Intervals.icu ─┘        │
-                        └─> Apps Script (syncGlucoAI, ogni 15 min) ─> Google Sheet GlucoAI_DB ─> web app /exec ─> pagina
+                        └─> Apps Script (syncGlucoAI, ogni 30 min) ─> Google Sheet GlucoAI_DB ─> web app /exec ─> pagina
 ```
 
 ## Dove cambiare le cose più comuni
@@ -43,7 +43,8 @@ Intervals.icu ─┘        │
 | Soglie del confronto tra settimane | `js/tab-glicemia.js` → `renderSettimane` |
 | Ore di sonno obiettivo | `js/tab-salute.js` → `TARGET_SONNO` |
 | Finestre dopo lo sport | `js/tab-sport.js` → `FINESTRE` |
-| Soglie delle medaglie | `js/record.js` → `soglie` |
+| Stelle, tappe e livelli della sfida | `js/tab-sfida.js` → `STELLE`, `TAPPE`, `LIVELLI` |
+| Soglie delle medaglie | `js/tab-sfida.js` → `medaglie` |
 | Colori e dimensioni | `css/style.css` |
 
 ## Provarla in locale

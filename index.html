@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050810">
 <title>GlucoAI // 360°</title>
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body data-scheda="live">
 
@@ -54,6 +54,8 @@
       <div class="quick-strip" id="liveQuickStrip"></div>
     </div>
 
+    <button class="card sf-live" id="sfidaLive" style="display:none" aria-label="Apri la sfida"></button>
+
     <div class="card">
       <div class="card-title"><span>ULTIMI EVENTI (24H)</span><span class="tag-sub" id="cho24hBadge">-- g CHO</span></div>
       <div class="list" id="events24hList"><div class="item-sub">Caricamento...</div></div>
@@ -67,11 +69,6 @@
     <div class="card">
       <div class="card-title"><span>ULTIMI 7G VS 7G PRECEDENTI</span><span class="tag-sub">FINO A ORA</span></div>
       <div id="settimaneBox"><div class="item-sub">In attesa dei dati…</div></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>RECORD PERSONALI</span><span class="tag-sub" id="recordBadge">--</span></div>
-      <div id="recordBox"><div class="item-sub">In attesa dei dati…</div></div>
     </div>
 
     <div class="card">
@@ -188,6 +185,9 @@
     </div>
   </section>
 
+  <!-- TAB SFIDA -->
+  <section class="tab-panel" id="tab-sfida"><div id="sfidaBox" class="sf-box"></div></section>
+
   <!-- TAB 5: REGOLE -->
   <section class="tab-panel" id="tab-regole">
     <div class="card">
@@ -216,6 +216,10 @@
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
     SPORT
   </button>
+  <button class="nav-btn" data-tab="sfida">
+    <svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg>
+    SFIDA
+  </button>
   <button class="nav-btn" data-tab="regole">
     <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
     REGOLE
@@ -225,13 +229,13 @@
 <script src="js/base.js"></script>
 <script src="js/dati.js?v=5"></script>
 <script src="js/comuni.js"></script>
-<script src="js/storico.js?v=5"></script>
+<script src="js/storico.js?v=6"></script>
 <script src="js/tab-live.js?v=7"></script>
 <script src="js/tab-glicemia.js?v=4"></script>
 <script src="js/tab-salute.js"></script>
 <script src="js/tab-sport.js?v=3"></script>
 <script src="js/tab-regole.js"></script>
-<script src="js/record.js?v=2"></script>
-<script src="js/main.js?v=5"></script>
+<script src="js/tab-sfida.js?v=1"></script>
+<script src="js/main.js?v=6"></script>
 </body>
 </html>

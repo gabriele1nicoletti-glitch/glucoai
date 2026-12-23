@@ -1,9 +1,10 @@
 // Avvio: quale scheda disegnare, pulsanti, primo caricamento e aggiornamento ogni minuto. Caricato per ultimo.
 const SCHEDE = {
-  live: [renderLiveHero, renderChart24h, renderEvents24h],
-  glicemia: [renderGlicemia, renderSettimane, renderRecord],
+  live: [renderLiveHero, renderSfidaLive, renderChart24h, renderEvents24h],
+  glicemia: [renderGlicemia, renderSettimane],
   salute: [renderSalute],
   sport: [renderIpoSport, renderSport, renderFueling],
+  sfida: [renderSfida],
   regole: [renderRegole]
 };
 const daDisegnare = new Set();
@@ -48,12 +49,14 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.classList.add('active');
     schedaAperta = btn.dataset.tab;
     document.body.dataset.scheda = schedaAperta;
-    if (schedaAperta === 'glicemia' || schedaAperta === 'sport') caricaStorico();
+    if (['glicemia', 'sport', 'sfida'].includes(schedaAperta)) caricaStorico();
     document.getElementById('tab-' + schedaAperta).classList.add('active');
     disegna();
     window.scrollTo(0, 0);
   });
 });
+
+document.getElementById('sfidaLive').addEventListener('click', () => document.querySelector('[data-tab=sfida]').click());
 
 document.querySelectorAll('#lessonFilters .f-chip').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -89,7 +92,7 @@ document.getElementById('btnRefresh').addEventListener('click', () => {
   fetchLiveCGM();
   fetchHUD();
   storico.letto = 0;
-  if (schedaAperta === 'glicemia' || schedaAperta === 'sport') caricaStorico();
+  if (schedaAperta !== 'regole') caricaStorico();
 });
 
 // Init
@@ -97,6 +100,7 @@ state.hud = leggiMemoria(HUD_KEY);
 if (state.hud) { scriviSync(); renderAll(); }
 fetchLiveCGM();
 fetchHUD();
+caricaStorico();
 
 // Con l'app in secondo piano non si scarica nulla; al ritorno si aggiorna subito
 const HUD_OGNI_MS = 15 * 60000;
@@ -104,6 +108,7 @@ function giro() {
   if (document.hidden) return;
   fetchLiveCGM();
   if (Date.now() - hudChiesto > HUD_OGNI_MS) fetchHUD();
+  if (schedaAperta === 'live' || schedaAperta === 'sfida') caricaStorico(); // al massimo ogni 10 minuti
 }
 setInterval(giro, 60000);
 document.addEventListener('visibilitychange', giro);

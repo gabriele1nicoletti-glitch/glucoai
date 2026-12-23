@@ -1,4 +1,4 @@
-# Costruisce il campo dati Pro e mette i file pronti nel ramo garmin-pro-build
+# Costruisce il campo dati Pro (ramo garmin-pro-app) e lo prova con un finto xDrip (ramo garmin-pro-vivo)
 name: Campo dati Pro
 on:
   push:
@@ -9,15 +9,19 @@ permissions:
 jobs:
   costruisci:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        cosa: [app, vivo]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: docker run --rm -v "$PWD":/app -w /app --entrypoint bash ghcr.io/matco/connectiq-tester:latest garmin/pro/prova/costruisci.sh
+      - run: docker run --rm -v "$PWD":/app -w /app --entrypoint bash ghcr.io/matco/connectiq-tester:latest garmin/pro/prova/costruisci.sh ${{ matrix.cosa }}
         continue-on-error: true
       - run: |
           sudo chown -R "$USER" garmin/out
-          cd garmin/out && git init -q -b garmin-pro-build && git add -A
-          git -c user.name=garmin -c user.email=actions@users.noreply.github.com commit -qm "App per Fenix, dal commit ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" garmin-pro-build
+          cd garmin/out && git init -q -b garmin-pro-${{ matrix.cosa }} && git add -A
+          git -c user.name=garmin -c user.email=actions@users.noreply.github.com commit -qm "Campo dati Pro, dal commit ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" garmin-pro-${{ matrix.cosa }}

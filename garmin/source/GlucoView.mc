@@ -93,15 +93,15 @@ class GlucoView extends WatchUi.WatchFace {
         else if (d != null) { scrivi(dc, sx, y - w * 0.05, _fMedio, (d >= 0 ? "+" : "") + d, 0xFFFFFF, CENTRO); }
         scrivi(dc, sx, y + w * 0.05, _fPiccolo, min < 1 ? "ora" : min + " min", vecchio ? 0xFFAA00 : 0xAAAAAA, CENTRO);
 
-        var gradi = vecchio ? null : angolo(_g.direzione);
+        var gradi = vecchio ? null : Freccia.angolo(_g.direzione);
         if (gradi == null) { return; }
         var fx = w * 0.855, r = w * 0.062;
         dc.setColor(colore(mg), Graphics.COLOR_TRANSPARENT);
         if (_g.direzione.find("Double") != null) {
-            freccia(dc, fx - r * 0.75, y, r, gradi);
-            freccia(dc, fx + r * 0.75, y, r, gradi);
+            Freccia.disegna(dc, fx - r * 0.75, y, r, gradi);
+            Freccia.disegna(dc, fx + r * 0.75, y, r, gradi);
         } else {
-            freccia(dc, fx, y, r, gradi);
+            Freccia.disegna(dc, fx, y, r, gradi);
         }
     }
 
@@ -151,25 +151,5 @@ class GlucoView extends WatchUi.WatchFace {
         dc.fillCircle(x - r * 0.5, y + r * 1.15, r * 0.3);
         dc.fillEllipse(x + r * 0.5, y - r * 0.6, r * 0.4, r * 0.7);
         dc.fillCircle(x + r * 0.5, y + r * 0.5, r * 0.3);
-    }
-
-    // Gradi: 0 = destra, 90 = su
-    private function angolo(dir as String) as Number? {
-        if (dir.equals("Flat")) { return 0; }
-        if (dir.equals("FortyFiveUp")) { return 45; }
-        if (dir.equals("FortyFiveDown")) { return -45; }
-        if (dir.equals("SingleUp") || dir.equals("DoubleUp")) { return 90; }
-        if (dir.equals("SingleDown") || dir.equals("DoubleDown")) { return -90; }
-        return null;
-    }
-
-    private function freccia(dc as Graphics.Dc, cx as Float, cy as Float, r as Float, gradi as Number) as Void {
-        var forma = [[1, 0], [0.05, 0.8], [0.05, 0.27], [-1, 0.27], [-1, -0.27], [0.05, -0.27], [0.05, -0.8]];
-        var a = Math.toRadians(gradi), c = Math.cos(a), s = Math.sin(a), pt = [] as Array;
-        for (var i = 0; i < forma.size(); i++) {
-            var px = forma[i][0] * r, py = forma[i][1] * r;
-            pt.add([cx + px * c - py * s, cy - (px * s + py * c)]);
-        }
-        dc.fillPolygon(pt);
     }
 }

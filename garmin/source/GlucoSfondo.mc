@@ -21,7 +21,7 @@ class GlucoSfondo extends System.ServiceDelegate {
     }
 
     function daXdrip(codice as Number, dati as Dictionary or String or PersistedContent.Iterator or Null) as Void {
-        var r = codice == 200 ? riduci(dati) : null;
+        var r = codice == 200 ? Riduci.da(dati) : null;
         if (r != null) { Background.exit(r); }
         System.println("xDrip: codice " + codice);
         // poche letture: qui la memoria è poca, il resto del grafico è già salvato
@@ -30,24 +30,6 @@ class GlucoSfondo extends System.ServiceDelegate {
 
     function daNight(codice as Number, dati as Dictionary or String or PersistedContent.Iterator or Null) as Void {
         System.println("Nightscout: codice " + codice);
-        Background.exit(codice == 200 ? riduci(dati) : null);
-    }
-
-    // Tiene solo ora e valore: { "l" => [secondi, mg, secondi, mg...], "d" => direzione }
-    static function riduci(dati) {
-        if (!(dati instanceof Array)) { return null; }
-        var l = [], dir = "";
-        for (var i = 0; i < dati.size(); i++) {
-            var r = dati[i];
-            if (!(r instanceof Dictionary)) { continue; }
-            var d = r["date"], v = r["sgv"];
-            if (d == null || v == null || !(d has :toLong) || !(v has :toNumber)) { continue; }
-            var mg = v.toNumber();
-            if (mg == null || mg < 20 || mg > 600) { continue; }
-            if (l.size() == 0 && r["direction"] instanceof String) { dir = r["direction"]; }
-            l.add((d.toLong() / 1000).toNumber());
-            l.add(mg);
-        }
-        return l.size() == 0 ? null : { "l" => l, "d" => dir };
+        Background.exit(codice == 200 ? Riduci.da(dati) : null);
     }
 }

@@ -1,0 +1,3 @@
+<fitContributions>
+  <fitField id="0" displayInChart="true" sortOrder="0" precision="0" chartTitle="@Strings.Glicemia" dataLabel="@Strings.Glicemia" unitLabel="@Strings.Unita" fillColor="#00AA55"/>
+</fitContributions>

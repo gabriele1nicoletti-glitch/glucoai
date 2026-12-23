@@ -5,7 +5,7 @@ import Toybox.Time;
 (:test)
 function rispostaXdrip(logger as Test.Logger) as Boolean {
     var ora = Time.now().value(), ms = ora.toLong() * 1000, g = new Letture();
-    var r = GlucoSfondo.riduci([{ "date" => ms - 30000, "sgv" => 72, "direction" => "SingleDown" }, { "date" => ms - 330000, "sgv" => 84 }]);
+    var r = Riduci.da([{ "date" => ms - 30000, "sgv" => 72, "direction" => "SingleDown" }, { "date" => ms - 330000, "sgv" => 84 }]);
     g.aggiungi(r["l"], r["d"]);
     Test.assertEqual(g.l[1], 72);
     Test.assertEqual(g.delta(), -12);
@@ -14,9 +14,9 @@ function rispostaXdrip(logger as Test.Logger) as Boolean {
 
 (:test)
 function rispostePessime(logger as Test.Logger) as Boolean {
-    Test.assert(GlucoSfondo.riduci(null) == null);
-    Test.assert(GlucoSfondo.riduci([]) == null);
-    Test.assert(GlucoSfondo.riduci([{ "sgv" => 100 }, { "date" => null, "sgv" => 90 }, "x", { "date" => 1797974801776l, "sgv" => 5 }]) == null);
+    Test.assert(Riduci.da(null) == null);
+    Test.assert(Riduci.da([]) == null);
+    Test.assert(Riduci.da([{ "sgv" => 100 }, { "date" => null, "sgv" => 90 }, "x", { "date" => 1797974801776l, "sgv" => 5 }]) == null);
     Test.assert(GlucoSpinta.leggi("") == null);
     Test.assert(GlucoSpinta.leggi("{\"bg\":{}}") == null);
     Test.assert(GlucoSpinta.leggi("{\"bg\":{\"val\":\"???\",\"time\":1797974801776}}") == null);

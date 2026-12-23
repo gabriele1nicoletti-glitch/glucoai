@@ -3,7 +3,7 @@
    Una regola sola: un giorno è vinto con almeno il 90% del tempo tra 70 e 180 e meno del 4% sotto 70.
    Il limite sotto 70 serve perché tenere bassa la media a forza di ipo non deve convenire.
    Un giorno con poco sensore (sotto il 70% delle letture) non conta e non interrompe la serie. */
-const TIR_MIN = 90, IPO_MAX = 4, SENSORE_MIN = 0.7, TAPPE = [7, 14, 30];
+const TIR_MIN = 90, IPO_MAX = 4, SENSORE_MIN = 0.7, TAPPE = [7, 14, 30], BLOCCHI_GIORNO = 288;
 const plurale = (n, uno, molti) => `${n} ${n === 1 ? uno : molti}`;
 const durataTesto = min => min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ' ' + String(min % 60).padStart(2, '0') : ''}` : `${min} min`;
 

@@ -1,0 +1,108 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Prova allarme</title><pre id="o">carico…</pre><script>
+// Banco di prova 2: logica pura. Tutte le variabili usano solo ciò che si sa in quel momento.
+const M5=300000,OG=864e5;
+function preparaDati(cgm,boli,carbo){ cgm=cgm.slice().sort((a,b)=>a.t-b.t);
+  const da=Math.floor(cgm[0].t/M5), n=Math.floor(cgm[cgm.length-1].t/M5)-da+1, s=Array.from({length:n},()=>[0,0]);
+  cgm.forEach(e=>{const k=s[Math.floor(e.t/M5)-da];k[0]+=e.v;k[1]++;});
+  return {cgm,boli,carbo,da,v:s.map(k=>k[1]?k[0]/k[1]:0)}; }
+function episodi(D){ const out=[];let i=0;const v=D.v;
+  while(i<v.length){ if(v[i]&&v[i]<70&&v[i+1]&&v[i+1]<70&&v[i+2]&&v[i+2]<70){ let f=i,su=0,j=i,mn=v[i];
+      while(j<v.length&&su<3){ if(v[j]&&v[j]<70){f=j;su=0;mn=Math.min(mn,v[j]);} else su++; j++; }
+      if(v.slice(Math.max(0,i-6),i).filter(x=>x>=70).length>=5) out.push({t:(D.da+i)*M5,min:mn}); i=j; } else i++; }
+  return out; }
+function reg(c,hi,t,m){ let n=0,mx=0,my=0,i;for(i=hi-1;i>=0&&t-c[i].t<=m*60000;i--){n++;mx+=(c[i].t-t)/60000;my+=c[i].v;}
+  if(n<4)return null;mx/=n;my/=n;let a=0,b=0,r=0;for(let k=hi-1;k>i;k--){const x=(c[k].t-t)/60000-mx;a+=x*(c[k].v-my);b+=x*x;}if(!b)return null;const q=a/b;
+  for(let k=hi-1;k>i;k--)r+=(c[k].v-my-q*((c[k].t-t)/60000-mx))**2;return{m:q,q:my-q*mx,s:Math.sqrt(r/n)};}
+const NOMI=['bg','ult','m10','m15','m25','m45','acc','p10','p20','p30','min70','rum','max3h','calo','tMax','min2h','iob','att','iobL','ultU','tBolo','cB90','cB240','soccorso20','soccorso45','tCarbo','uSuG','sin','cos','ipo6h'];
+function variabili(c,hi,t,boli,carbo){ const r10=reg(c,hi,t,10),r15=reg(c,hi,t,15),r25=reg(c,hi,t,25),r45=reg(c,hi,t,45);if(!r15||!r25)return null;const a=r10||r15,z=r45||r25;
+  let mx=0,tm=0,mn=999,ip=0;for(let i=hi-1;i>=0&&t-c[i].t<=360*60000;i--){const m=(t-c[i].t)/60000;if(m<=180&&c[i].v>mx){mx=c[i].v;tm=m;}if(m<=120)mn=Math.min(mn,c[i].v);if(c[i].v<70)ip=1;}
+  let iob=0,att=0,iobL=0,uU=0,tB=360,u4=0;boli.forEach(b=>{const m=(t-b.t)/60000;if(m<0||m>360)return;const f=x=>Math.max(0,1-x/180),e=x=>(1+x/70)*Math.exp(-x/70);
+    iob+=b.u*f(m);iobL+=b.u*e(m);att+=b.u*(e(m)-e(m+30));if(m<=240)u4+=b.u;if(b.u>=.5&&m<tB){tB=m;uU=b.u;}});
+  let c90=0,c240=0,s20=0,s45=0,tC=360;carbo.forEach(b=>{const m=(t-b.t)/60000;if(m<0||m>360)return;if(m<=90)c90+=b.g;if(m<=240)c240+=b.g;if(m<tC)tC=m;
+    if(m<=45&&!boli.some(x=>x.u>=.3&&Math.abs(x.t-b.t)<=600000)){s45+=b.g;if(m<=20)s20+=b.g;}});
+  const bg=Math.max(39,r15.q),h=((t+36e5)%OG)/OG*2*Math.PI,m=Math.min(a.m,r15.m);
+  return[bg,c[hi-1].v,a.m,r15.m,r25.m,z.m,a.m-r25.m,bg+10*a.m,bg+20*r15.m,bg+30*r25.m,m<-.1?Math.min(120,Math.max(0,(bg-70)/-m)):120,r15.s,mx,mx-bg,tm,mn,iob,att,iobL,uU,tB,c90,c240,s20,s45,tC,c240>0?u4/c240:0,Math.sin(h),Math.cos(h),ip]; }
+function righe(D,ORIZ){ const R=[],c=D.cgm;let hi=0;const nb=ORIZ/5;
+  for(let k=6;k<D.v.length;k++){ const t=(D.da+k)*M5; while(hi<c.length&&c[hi].t<=t)hi++; if(!hi||t-c[hi-1].t>6*60000)continue;
+    const x=variabili(c,hi,t,D.boli,D.carbo);if(!x)continue; const fut=D.v.slice(k,k+nb+1).filter(q=>q);if(fut.length<nb*.7)continue;
+    const y=Math.min(...fut)<70?1:0, salvato=!y&&Math.min(...fut)<95&&D.carbo.some(b=>b.t>t&&b.t<=t+ORIZ*60000);
+    R.push({t,x,y,w:salvato?0:1,ult:c[hi-1].v}); }
+  return R; }
+// ---- alberi a gradiente
+function bins(X,nb){const p=X[0].length,E=[];for(let j=0;j<p;j++){const v=X.map(r=>r[j]).sort((a,b)=>a-b),e=[];for(let q=1;q<nb;q++){const z=v[Math.floor(q*v.length/nb)];if(!e.length||z>e[e.length-1])e.push(z);}E.push(e);}return E;}
+function binna(X,E){return X.map(r=>Uint8Array.from(r,(v,j)=>{const e=E[j];let a=0,b=e.length;while(a<b){const m=(a+b)>>1;if(v>=e[m])a=m+1;else b=m;}return a;}));}
+let seme=7;const caso=()=>(seme=(seme*16807)%2147483647)/2147483647;
+function gbm(X,y,w,o){seme=7;const E=bins(X,24),B=binna(X,E),n=X.length,p=X[0].length;let s=0,sw=0;y.forEach((v,i)=>{s+=v*w[i];sw+=w[i];});const b0=Math.log(s/(sw-s)),F=new Float64Array(n).fill(b0),A=[];
+  const g=new Float64Array(n),h=new Float64Array(n);
+  for(let k=0;k<o.n;k++){for(let i=0;i<n;i++){const q=1/(1+Math.exp(-F[i]));g[i]=w[i]*(y[i]-q);h[i]=w[i]*q*(1-q);}
+    const idx=[];for(let i=0;i<n;i++)if(w[i]&&caso()<.7)idx.push(i);const col=[];for(let j=0;j<p;j++)if(caso()<.6)col.push(j);
+    const nodo=(ix,d)=>{let G=0,H=0;ix.forEach(i=>{G+=g[i];H+=h[i];});const L=o.l,foglia={v:o.lr*G/(H+L)};if(d===o.d||ix.length<2*o.m)return foglia;
+      let best=1e-3,bj=-1,bb=0;for(const j of col){const nb=E[j].length+1;if(nb<2)continue;const gg=new Float64Array(nb),hh=new Float64Array(nb),cc=new Uint32Array(nb);ix.forEach(i=>{const b=B[i][j];gg[b]+=g[i];hh[b]+=h[i];cc[b]++;});
+        let a=0,b=0,c=0;for(let q=0;q<nb-1;q++){a+=gg[q];b+=hh[q];c+=cc[q];if(c<o.m||ix.length-c<o.m)continue;const gn=a*a/(b+L)+(G-a)**2/(H-b+L)-G*G/(H+L);if(gn>best){best=gn;bj=j;bb=q;}}}
+      if(bj<0)return foglia;const l=[],r=[];ix.forEach(i=>(B[i][bj]<=bb?l:r).push(i));return{j:bj,s:E[bj][bb],l:nodo(l,d+1),r:nodo(r,d+1),g:best};};
+    const T=nodo(idx,0);A.push(T);for(let i=0;i<n;i++)F[i]+=scendi(T,X[i]);}
+  return{b0,A};}
+const scendi=(T,x)=>{while(T.j!==undefined)T=x[T.j]<T.s?T.l:T.r;return T.v;};
+const gbmL=(m,x)=>m.A.reduce((a,T)=>a+scendi(T,x),m.b0);
+// ---- formula lineare (logistica)
+function risolvi(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let j=i;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];
+  for(let j=i+1;j<n;j++){const f=A[j][i]/A[i][i];for(let k=i;k<n;k++)A[j][k]-=f*A[i][k];b[j]-=f*b[i];}}const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=b[i];for(let k=i+1;k<n;k++)s-=A[i][k]*x[k];x[i]=s/A[i][i];}return x;}
+const est=x=>[...x,Math.max(0,110-x[0]),Math.max(0,90-x[8]),Math.max(0,80-x[7]),1/(5+x[10])*100];
+function logit(X0,y,w0,L){const X=X0.map(est),n=X.length,p=X[0].length,mu=Array(p).fill(0),sd=Array(p).fill(0);X.forEach(r=>r.forEach((v,j)=>mu[j]+=v/n));X.forEach(r=>r.forEach((v,j)=>sd[j]+=(v-mu[j])**2/n));for(let j=0;j<p;j++)sd[j]=Math.sqrt(sd[j])||1;
+  const Z=X.map(r=>[1,...r.map((v,j)=>(v-mu[j])/sd[j])]);let w=Array(p+1).fill(0);
+  for(let it=0;it<10;it++){const H=Array.from({length:p+1},(_,i)=>Array.from({length:p+1},(_,j)=>i===j?(i?L:1e-6):0)),g=w.map((v,i)=>i?-L*v:0);
+    Z.forEach((z,i)=>{if(!w0[i])return;let e=0;for(let j=0;j<=p;j++)e+=z[j]*w[j];const q=1/(1+Math.exp(-Math.max(-30,Math.min(30,e)))),s=Math.max(1e-6,q*(1-q));for(let a=0;a<=p;a++){g[a]+=z[a]*(y[i]-q);const sa=s*z[a];for(let b=0;b<=a;b++)H[a][b]+=sa*z[b];}});
+    for(let a=0;a<=p;a++)for(let b=0;b<a;b++)H[b][a]=H[a][b];const d=risolvi(H,g);w=w.map((v,i)=>v+d[i]);if(Math.max(...d.map(Math.abs))<1e-4)break;}
+  return{w,mu,sd};}
+const logL=(m,x)=>est(x).reduce((e,v,j)=>e+m.w[j+1]*(v-m.mu[j])/m.sd[j],m.w[0]);
+// ---- prove fuori campione. avanti=true: impara solo dal passato
+const GB={n:140,lr:.05,d:3,m:30,l:3};
+function prevedi(R,avanti){const g=r=>Math.floor(r.t/(3*OG)),G=[...new Set(R.map(g))],o=R.map(()=>null);
+  G.forEach(k=>{const tr=R.filter(r=>(avanti?g(r)<k:g(r)!==k)&&r.x[0]<220);if(avanti&&new Set(tr.map(r=>Math.floor(r.t/OG))).size<9)return;
+    const X=tr.map(r=>r.x),y=tr.map(r=>r.y),w=tr.map(r=>r.w),A=gbm(X,y,w,GB),B=logit(X,y,w,20);
+    R.forEach((r,i)=>{if(g(r)===k){const a=gbmL(A,r.x),b=logL(B,r.x);o[i]={a,b,c:(a+b)/2};}});});return o;}
+const PAUSA=45*60000;
+function valuta(D,R,E,on,dett){ const al=[];let ult=-1e15,sotto=0;
+  R.forEach((r,i)=>{if(r.ult<70){sotto=r.t;return;} if(on(r,i)&&r.t-ult>=PAUSA&&r.t-sotto>15*60000){al.push(r);ult=r.t;}});
+  let p=0,p10=0,p15=0;const ant=[];
+  E.forEach(e=>{const a=al.filter(x=>x.t<=e.t&&e.t-x.t<=60*60000).pop();if(a){const m=(e.t-a.t)/60000;ant.push(m);p++;if(m>=10)p10++;if(m>=15)p15++;}});
+  let falsi=0,quasi=0,tratt=0,veri=0;const fl=[];
+  al.forEach(a=>{const k=Math.floor(a.t/M5)-D.da,f=D.v.slice(k,k+13).filter(x=>x),mn=Math.min(...f);if(mn<70){veri++;return;}
+    if(D.carbo.some(c=>c.t>=a.t-5*60000&&c.t<=a.t+40*60000)){tratt++;return;} if(mn<80)quasi++;else{falsi++;fl.push(a);}});
+  ant.sort((a,b)=>a-b);return{n:al.length,p,p10,p15,med:ant.length?ant[ant.length>>1]:0,falsi,quasi,tratt,veri,al,fl};}
+function confronto(D,R,E,P,titolo){ const gg=R.length/288,L=[`== ${titolo}: ${gg.toFixed(1)} giorni, ${E.length} ipo`];
+  const S=(nome,cand)=>{const v=cand.map(c=>({c,...valuta(D,R,E,c.on)}));let prima='';
+    [.25,.5,.75,1,1.5].forEach(m=>{const ok=v.filter(x=>x.falsi/gg<=m+1e-9);if(!ok.length)return;ok.sort((a,b)=>(b.p10+b.p15)-(a.p10+a.p15)||a.falsi-b.falsi||a.n-b.n);const x=ok[0];const s=`${x.c.n} | avv ${x.p} >=10 ${x.p10} >=15 ${x.p15} med ${x.med} | falsi ${x.falsi} quasi ${x.quasi} mang ${x.tratt} veri ${x.veri} tot/g ${(x.n/gg).toFixed(1)}`;L.push(`${nome} f<=${m}/g | ${s===prima?'uguale':s}`);prima=s;});};
+  const lin=[];['2','3','4'].forEach(j=>[5,8,10,12,15,20,25,30].forEach(H=>[65,70,75,80].forEach(s=>[0,1].forEach(d=>{const f=q=>q&&q.x[0]+q.x[j]*H<s&&q.x[j]<-.1;lin.push({n:`m${j} H${H}<${s}${d?'x2':''}`,on:(r,i)=>f(r)&&(!d||f(R[i-1]))});}))));
+  S('SOGLIA',[75,80,85,90,95,100].map(s=>({n:'<'+s,on:r=>r.ult<s})));S('RETTA',lin);
+  ['b','a','c'].forEach(k=>{const q=[];for(let z=-3;z<=3;z+=.15)q.push(z);S({a:'ALBERI',b:'FORMULA',c:'INSIEME'}[k],q.map(z=>({n:'p>'+(1/(1+Math.exp(-z))).toFixed(2),on:(r,i)=>P[i]&&P[i][k]>z})));});
+  return L;}
+function rapporto(D,titolo,ORIZ){const R=righe(D,ORIZ),tutti=episodi(D),vicino=(R,e)=>R.some(r=>Math.abs(r.t-e.t)<=10*60000),L=[];
+  const P=prevedi(R,false),E=tutti.filter(e=>vicino(R,e));L.push(...confronto(D,R,E,P,titolo+' or.'+ORIZ+' incrociata'));
+  const Q=prevedi(R,true),i0=Q.findIndex(q=>q);if(i0>0){const R2=R.slice(i0),E2=tutti.filter(e=>e.t>=R2[0].t&&vicino(R2,e));L.push(...confronto(D,R2,E2,Q.slice(i0),titolo+' or.'+ORIZ+' solo dal passato'));}
+  const X=R.filter(r=>r.x[0]<220),m=gbm(X.map(r=>r.x),X.map(r=>r.y),X.map(r=>r.w),GB),im=NOMI.map(()=>0),gi=T=>{if(T.j===undefined)return;im[T.j]+=T.g;gi(T.l);gi(T.r);};m.A.forEach(gi);const st=im.reduce((a,b)=>a+b);
+  L.push('peso variabili: '+im.map((v,j)=>[NOMI[j],v/st*100]).sort((a,b)=>b[1]-a[1]).slice(0,14).map(v=>v[0]+' '+v[1].toFixed(0)+'%').join(', '));return L;}
+if(typeof module!=='undefined')module.exports={preparaDati,rapporto,episodi,righe};
+const NS='https://34.30.169.26.sslip.io',o=document.getElementById('o'),pausa=()=>new Promise(r=>setTimeout(r,30));
+async function dati(){
+ const cgm=[],t0=Date.UTC(2026,10,22),W=7*864e5;
+ for(let a=t0;a<Date.now();a+=W){const f=`find[date][$gte]=${a}&find[date][$lt]=${a+W}&find[device][$regex]=^(?!.*(glooko|connect))&count=12000`;
+  const r=await fetch(`${NS}/api/v1/entries/sgv.csv?${encodeURI(f).replace(/\^/g,'%5E')}`);if(!r.ok)throw Error('sgv '+r.status);
+  for(const m of (await r.text()).matchAll(/",(\d{12,}),(\d+)/g))if(m[2]>=39)cgm.push({t:+m[1],v:+m[2]});o.textContent='letture '+cgm.length;}
+ const tr=[],q=async k=>{const r=await fetch(`${NS}/api/v1/treatments.json?count=6000&find[created_at][$gte]=2026-11-21T00:00:00Z&find[${k}][$gt]=0`);if(!r.ok)throw Error(k+' '+r.status);tr.push(...await r.json());};
+ await q('insulin');await q('carbs');
+ const vis=new Set();let ev=tr.filter(e=>!vis.has(e._id)&&vis.add(e._id)).map(e=>({t:e.mills?+e.mills:Date.parse(e.created_at),u:+e.insulin||0,g:+e.carbs||0,da:String(e.enteredBy||'?')})).filter(e=>e.t);
+ const conta={},giorno=t=>new Date(t+36e5).toISOString().slice(0,10);ev.forEach(e=>{conta[e.da]=(conta[e.da]||0)+1;});
+ const gc=new Set(ev.filter(e=>/connect/i.test(e.da)).map(e=>giorno(e.t)));
+ ev=ev.filter(e=>!/^glooko-(m|vm|termux)$/i.test(e.da)||!gc.has(giorno(e.t)));
+ const G=ev.filter(e=>/connect/i.test(e.da)),fine=Math.max(...G.map(e=>e.t));
+ ev=ev.filter(e=>!/fx-?watcher/i.test(e.da)||(e.t>fine&&!G.some(g=>Math.abs(g.t-e.t)<=3e5&&((e.u&&g.u===e.u)||(e.g&&g.g===e.g)))));
+ const d=k=>{const x=ev.filter(e=>e[k]>0).sort((p,q)=>p.t-q.t);return x.filter((e,i)=>!x.slice(Math.max(0,i-6),i).some(p=>p[k]===e[k]&&e.t-p.t<=180000));};
+ return{cgm,u:d('u'),g:d('g'),conta,gc:[...gc].sort()};}
+(async()=>{try{const K=await dati();const n=(Date.now()-Date.UTC(2026,10,22))/864e5;
+ const L=[`letture ${K.cgm.length}; fonti ${JSON.stringify(K.conta)}; connect dal ${K.gc[0]} (${K.gc.length} gg); boli ${K.u.length} (${(K.u.reduce((a,b)=>a+b.u,0)/n).toFixed(1)} U/g), carbo ${K.g.length} (${(K.g.reduce((a,b)=>a+b.g,0)/n).toFixed(0)} g/g)`];
+ const D=preparaDati(K.cgm,K.u,K.g);o.textContent=L.join('\n');await pausa();
+ for(const h of[30,40]){L.push('',...rapporto(D,'tutto',h));o.textContent=L.join('\n');await pausa();}
+ o.textContent=L.join('\n')+'\nFINE';
+}catch(e){o.textContent='ERRORE '+e.message;}})();
+</script></html>

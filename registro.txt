@@ -1,0 +1,233 @@
+debconf: delaying package configuration, since apt-utils is not installed
+BUILD SUCCESSFUL
+OK fenix7
+BUILD SUCCESSFUL
+OK fenix7s
+BUILD SUCCESSFUL
+OK fenix7x
+BUILD SUCCESSFUL
+OK fenix7pro
+BUILD SUCCESSFUL
+OK fenix7spro
+BUILD SUCCESSFUL
+OK fenix7xpro
+BUILDING FOR 11 DEVICES
+1 OUT OF 11 DEVICES BUILT
+2 OUT OF 11 DEVICES BUILT
+3 OUT OF 11 DEVICES BUILT
+4 OUT OF 11 DEVICES BUILT
+5 OUT OF 11 DEVICES BUILT
+6 OUT OF 11 DEVICES BUILT
+7 OUT OF 11 DEVICES BUILT
+8 OUT OF 11 DEVICES BUILT
+9 OUT OF 11 DEVICES BUILT
+10 OUT OF 11 DEVICES BUILT
+11 OUT OF 11 DEVICES BUILT
+BUILD SUCCESSFUL
+OK pacchetto store
+--- prove
+BUILD SUCCESSFUL
+------------------------------------------------------------------------------
+Executing test agganciataAlMinuto...
+PASS
+------------------------------------------------------------------------------
+Executing test proiezione...
+PASS
+
+==============================================================================
+RESULTS
+Test:                               Status:
+agganciataAlMinuto                  PASS
+proiezione                          PASS
+Ran 2 tests
+
+PASSED (passed=2, failed=0, errors=0)
+--- foto
+ERROR: fenix7pro: /app/garmin/pro/finti/Fonte.mc:34,35: Object of type '$.Toybox.Lang.Number' does not match return type '$.Toybox.WatchUi.DataField.Obscurity'.
+Prg file doesn't exist: /tmp/intera.prg.
+usage: MonkeyDoDeux
+ -a,--additionalFile <arg>   An additional file to send to the simulator
+                             in the form of <source>:<dest>
+ -d,--device <arg>           The device to simulate
+ -f,--file <arg>             The PRG files to run, the PRG files are
+                             separated by ':' and foreground app should be
+                             listed first.
+ -n,--runNativePairing       Run the app in native pairing mode
+ -s,--shell <arg>            The Shell executable to use to communicate to
+                             the CIQ Simulator
+ -t,--test <arg>             Run unit tests. Providing an optional list of
+                             space separated test names will run only
+                             those tests.
+ERROR: fenix7pro: /app/garmin/pro/finti/Fonte.mc:34,35: Object of type '$.Toybox.Lang.Number' does not match return type '$.Toybox.WatchUi.DataField.Obscurity'.
+Prg file doesn't exist: /tmp/intera_bassa.prg.
+usage: MonkeyDoDeux
+ -a,--additionalFile <arg>   An additional file to send to the simulator
+                             in the form of <source>:<dest>
+ -d,--device <arg>           The device to simulate
+ -f,--file <arg>             The PRG files to run, the PRG files are
+                             separated by ':' and foreground app should be
+                             listed first.
+ -n,--runNativePairing       Run the app in native pairing mode
+ -s,--shell <arg>            The Shell executable to use to communicate to
+                             the CIQ Simulator
+ -t,--test <arg>             Run unit tests. Providing an optional list of
+                             space separated test names will run only
+                             those tests.
+ERROR: fenix7pro: /app/garmin/pro/finti/Fonte.mc:34,35: Object of type '$.Toybox.Lang.Number' does not match return type '$.Toybox.WatchUi.DataField.Obscurity'.
+Prg file doesn't exist: /tmp/intera_bianca.prg.
+usage: MonkeyDoDeux
+ -a,--additionalFile <arg>   An additional file to send to the simulator
+                             in the form of <source>:<dest>
+ -d,--device <arg>           The device to simulate
+ -f,--file <arg>             The PRG files to run, the PRG files are
+                             separated by ':' and foreground app should be
+                             listed first.
+ -n,--runNativePairing       Run the app in native pairing mode
+ -s,--shell <arg>            The Shell executable to use to communicate to
+                             the CIQ Simulator
+ -t,--test <arg>             Run unit tests. Providing an optional list of
+                             space separated test names will run only
+                             those tests.
+ERROR: fenix7pro: /app/garmin/pro/finti/Fonte.mc:34,35: Object of type '$.Toybox.Lang.Number' does not match return type '$.Toybox.WatchUi.DataField.Obscurity'.
+Prg file doesn't exist: /tmp/mezza.prg.
+usage: MonkeyDoDeux
+ -a,--additionalFile <arg>   An additional file to send to the simulator
+                             in the form of <source>:<dest>
+ -d,--device <arg>           The device to simulate
+ -f,--file <arg>             The PRG files to run, the PRG files are
+                             separated by ':' and foreground app should be
+                             listed first.
+ -n,--runNativePairing       Run the app in native pairing mode
+ -s,--shell <arg>            The Shell executable to use to communicate to
+                             the CIQ Simulator
+ -t,--test <arg>             Run unit tests. Providing an optional list of
+                             space separated test names will run only
+                             those tests.
+ERROR: fenix7pro: /app/garmin/pro/finti/Fonte.mc:34,35: Object of type '$.Toybox.Lang.Number' does not match return type '$.Toybox.WatchUi.DataField.Obscurity'.
+Prg file doesn't exist: /tmp/mezza_bassa.prg.
+usage: MonkeyDoDeux
+ -a,--additionalFile <arg>   An additional file to send to the simulator
+                             in the form of <source>:<dest>
+ -d,--device <arg>           The device to simulate
+ -f,--file <arg>             The PRG files to run, the PRG files are
+                             separated by ':' and foreground app should be
+                             listed first.
+ -n,--runNativePairing       Run the app in native pairing mode
+ -s,--shell <arg>            The Shell executable to use to communicate to
+                             the CIQ Simulator
+ -t,--test <arg>             Run unit tests. Providing an optional list of
+                             space separated test names will run only
+                             those tests.
+ERROR: fenix7pro: /app/garmin/pro/finti/Fonte.mc:34,35: Object of type '$.Toybox.Lang.Number' does not match return type '$.Toybox.WatchUi.DataField.Obscurity'.
+Prg file doesn't exist: /tmp/terzi.prg.
+usage: MonkeyDoDeux
+ -a,--additionalFile <arg>   An additional file to send to the simulator
+                             in the form of <source>:<dest>
+ -d,--device <arg>           The device to simulate
+ -f,--file <arg>             The PRG files to run, the PRG files are
+                             separated by ':' and foreground app should be
+                             listed first.
+ -n,--runNativePairing       Run the app in native pairing mode
+ -s,--shell <arg>            The Shell executable to use to communicate to
+                             the CIQ Simulator
+ -t,--test <arg>             Run unit tests. Providing an optional list of
+                             space separated test names will run only
+                             those tests.
+ERROR: fenix7pro: /app/garmin/pro/finti/Fonte.mc:34,35: Object of type '$.Toybox.Lang.Number' does not match return type '$.Toybox.WatchUi.DataField.Obscurity'.
+Prg file doesn't exist: /tmp/quattro.prg.
+usage: MonkeyDoDeux
+ -a,--additionalFile <arg>   An additional file to send to the simulator
+                             in the form of <source>:<dest>
+ -d,--device <arg>           The device to simulate
+ -f,--file <arg>             The PRG files to run, the PRG files are
+                             separated by ':' and foreground app should be
+                             listed first.
+ -n,--runNativePairing       Run the app in native pairing mode
+ -s,--shell <arg>            The Shell executable to use to communicate to
+                             the CIQ Simulator
+ -t,--test <arg>             Run unit tests. Providing an optional list of
+                             space separated test names will run only
+                             those tests.
+ERROR: fenix7pro: /app/garmin/pro/finti/Fonte.mc:34,35: Object of type '$.Toybox.Lang.Number' does not match return type '$.Toybox.WatchUi.DataField.Obscurity'.
+Prg file doesn't exist: /tmp/sette.prg.
+usage: MonkeyDoDeux
+ -a,--additionalFile <arg>   An additional file to send to the simulator
+                             in the form of <source>:<dest>
+ -d,--device <arg>           The device to simulate
+ -f,--file <arg>             The PRG files to run, the PRG files are
+                             separated by ':' and foreground app should be
+                             listed first.
+ -n,--runNativePairing       Run the app in native pairing mode
+ -s,--shell <arg>            The Shell executable to use to communicate to
+                             the CIQ Simulator
+ -t,--test <arg>             Run unit tests. Providing an optional list of
+                             space separated test names will run only
+                             those tests.
+ERROR: fenix7pro: /app/garmin/pro/finti/Fonte.mc:34,35: Object of type '$.Toybox.Lang.Number' does not match return type '$.Toybox.WatchUi.DataField.Obscurity'.
+Prg file doesn't exist: /tmp/intera_vecchia.prg.
+usage: MonkeyDoDeux
+ -a,--additionalFile <arg>   An additional file to send to the simulator
+                             in the form of <source>:<dest>
+ -d,--device <arg>           The device to simulate
+ -f,--file <arg>             The PRG files to run, the PRG files are
+                             separated by ':' and foreground app should be
+                             listed first.
+ -n,--runNativePairing       Run the app in native pairing mode
+ -s,--shell <arg>            The Shell executable to use to communicate to
+                             the CIQ Simulator
+ -t,--test <arg>             Run unit tests. Providing an optional list of
+                             space separated test names will run only
+                             those tests.
+ERROR: fenix7pro: /app/garmin/pro/finti/Fonte.mc:34,35: Object of type '$.Toybox.Lang.Number' does not match return type '$.Toybox.WatchUi.DataField.Obscurity'.
+Prg file doesn't exist: /tmp/mezza_persa.prg.
+usage: MonkeyDoDeux
+ -a,--additionalFile <arg>   An additional file to send to the simulator
+                             in the form of <source>:<dest>
+ -d,--device <arg>           The device to simulate
+ -f,--file <arg>             The PRG files to run, the PRG files are
+                             separated by ':' and foreground app should be
+                             listed first.
+ -n,--runNativePairing       Run the app in native pairing mode
+ -s,--shell <arg>            The Shell executable to use to communicate to
+                             the CIQ Simulator
+ -t,--test <arg>             Run unit tests. Providing an optional list of
+                             space separated test names will run only
+                             those tests.
+BUILD SUCCESSFUL
+xDrip: codice 404
+Nightscout: codice 404
+xDrip: codice 404
+Nightscout: codice 404
+voce HTTPS: 167 608
+xDrip: codice 404
+Nightscout: codice 404
+--- dal vivo, 5 minuti: nell ultimo minuto xDrip non risponde
+total 580
+drwxr-xr-x  2 root root   4096 Dec 23 21:29 .
+drwxr-xr-x 10 1001 1001   4096 Dec 23 21:18 ..
+-rw-r--r--  1 root root    415 Dec 23 21:19 GlucoAI_Pro_fenix7-fit_contributions.json
+-rw-r--r--  1 root root  15516 Dec 23 21:19 GlucoAI_Pro_fenix7.prg
+-rw-r--r--  1 root root    415 Dec 23 21:19 GlucoAI_Pro_fenix7pro-fit_contributions.json
+-rw-r--r--  1 root root  15516 Dec 23 21:19 GlucoAI_Pro_fenix7pro.prg
+-rw-r--r--  1 root root    415 Dec 23 21:19 GlucoAI_Pro_fenix7s-fit_contributions.json
+-rw-r--r--  1 root root  15516 Dec 23 21:19 GlucoAI_Pro_fenix7s.prg
+-rw-r--r--  1 root root    415 Dec 23 21:19 GlucoAI_Pro_fenix7spro-fit_contributions.json
+-rw-r--r--  1 root root  15516 Dec 23 21:19 GlucoAI_Pro_fenix7spro.prg
+-rw-r--r--  1 root root    415 Dec 23 21:19 GlucoAI_Pro_fenix7x-fit_contributions.json
+-rw-r--r--  1 root root  15516 Dec 23 21:19 GlucoAI_Pro_fenix7x.prg
+-rw-r--r--  1 root root    415 Dec 23 21:19 GlucoAI_Pro_fenix7xpro-fit_contributions.json
+-rw-r--r--  1 root root  15516 Dec 23 21:19 GlucoAI_Pro_fenix7xpro.prg
+-rw-r--r--  1 root root 144797 Dec 23 21:19 GlucoAI_Pro_store.iq
+-rw-r--r--  1 root root   3264 Dec 23 21:20 intera.png
+-rw-r--r--  1 root root   3264 Dec 23 21:21 intera_bassa.png
+-rw-r--r--  1 root root   3264 Dec 23 21:21 intera_bianca.png
+-rw-r--r--  1 root root   3264 Dec 23 21:23 intera_vecchia.png
+-rw-r--r--  1 root root   3264 Dec 23 21:21 mezza.png
+-rw-r--r--  1 root root   3264 Dec 23 21:22 mezza_bassa.png
+-rw-r--r--  1 root root   3264 Dec 23 21:23 mezza_persa.png
+-rw-r--r--  1 root root   3264 Dec 23 21:22 quattro.png
+-rw-r--r--  1 root root  11053 Dec 23 21:24 registro.txt
+-rw-r--r--  1 root root 130309 Dec 23 21:29 riserva.png
+-rw-r--r--  1 root root   3264 Dec 23 21:23 sette.png
+-rw-r--r--  1 root root   3264 Dec 23 21:22 terzi.png
+-rw-r--r--  1 root root 130309 Dec 23 21:27 vero.png

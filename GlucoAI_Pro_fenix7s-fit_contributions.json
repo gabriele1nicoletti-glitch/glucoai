@@ -1,0 +1,20 @@
+{
+  "datafields" : [ {
+    "id" : 0,
+    "chart-visible" : true,
+    "activity-visible" : false,
+    "lap-visible" : false,
+    "chart-title-key" : "Glicemia",
+    "label-key" : "Glicemia",
+    "unit-label-key" : "Unita",
+    "sort-order" : 0,
+    "precision" : 0,
+    "fill-color" : "rgba(0, 170, 85, 1.0)"
+  } ],
+  "strings" : {
+    "default" : {
+      "Glicemia" : "Glicemia",
+      "Unita" : "mg/dL"
+    }
+  }
+}

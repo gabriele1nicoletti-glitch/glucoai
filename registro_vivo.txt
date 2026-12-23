@@ -1,0 +1,47 @@
+debconf: delaying package configuration, since apt-utils is not installed
+BUILD SUCCESSFUL
+xDrip: codice 404
+Nightscout: codice 404
+xDrip: codice 404
+Nightscout: codice 404
+xDrip: codice 404
+Nightscout: codice 404
+voce HTTPS: 167 608
+--- 9 minuti con gli intervalli veri del sensore: negli ultimi due xDrip non risponde
+sgv finto: secondo 8, count 45, LETTURA NUOVA presa dopo 8.2 s
+sgv finto: secondo 61, count 4, LETTURA NUOVA presa dopo 1.2 s
+sgv finto: secondo 121, count 4
+sgv finto: secondo 123, count 4
+sgv finto: secondo 125, count 4
+sgv finto: secondo 127, count 4
+sgv finto: secondo 129, count 4
+sgv finto: secondo 131, count 4
+sgv finto: secondo 133, count 4
+sgv finto: secondo 150, count 4
+sgv finto: secondo 181, count 4, LETTURA NUOVA presa dopo 1.2 s
+sgv finto: secondo 241, count 4, LETTURA NUOVA presa dopo 1.2 s
+sgv finto: secondo 301, count 4
+sgv finto: secondo 303, count 4
+sgv finto: secondo 305, count 4
+sgv finto: secondo 307, count 4
+sgv finto: secondo 309, count 4
+sgv finto: secondo 311, count 4
+sgv finto: secondo 313, count 4
+sgv finto: secondo 330, count 4
+sgv finto: secondo 361, count 4, LETTURA NUOVA presa dopo 1.2 s
+sgv finto: secondo 421, count 4
+sgv finto: secondo 423, count 4
+sgv finto: secondo 425, count 4
+night finto: secondo 437, count 15
+night finto: secondo 443, count 15
+night finto: secondo 455, count 15
+night finto: secondo 467, count 15
+night finto: secondo 479, count 15
+night finto: secondo 491, count 15, LETTURA NUOVA presa dopo 11.2 s
+night finto: secondo 558, count 15, LETTURA NUOVA presa dopo 18.2 s
+total 276
+drwxr-xr-x  2 root root   4096 Dec 23 21:59 .
+drwxr-xr-x 10 1001 1001   4096 Dec 23 21:49 ..
+-rw-r--r--  1 root root   1557 Dec 23 21:59 registro_vivo.txt
+-rw-r--r--  1 root root 132531 Dec 23 21:59 riserva.png
+-rw-r--r--  1 root root 132558 Dec 23 21:54 vero.png

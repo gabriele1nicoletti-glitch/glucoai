@@ -15,10 +15,13 @@ function renderLiveHero() {
     etaEl.textContent = eta;
     etaEl.classList.toggle('vecchio', vecchio);
   }
-  // oltre un'ora il numero non vale più: si nasconde, non deve sembrare l'insulina di adesso
-  const io = state.iobCamaps, ioEta = io ? Math.max(0, Math.round((Date.now() - io.t) / 60000)) : null, ioEl = document.getElementById('liveIob');
-  ioEl.style.display = io && ioEta <= 60 ? '' : 'none';
-  if (io && ioEta <= 60) ioEl.innerHTML = `Insulina attiva CamAPS: <strong>${String(io.u).replace('.', ',')}</strong> U, ${ioEta < 2 ? 'adesso' : ioEta + ' min fa'}`;
+  // stesso conto di CamAPS: solo boli, calo lineare in 3 ore. Si mostra sempre il bolo da cui viene
+  const ioEl = document.getElementById('liveIob'), ora = Date.now(), min = b => (ora - b.t) / 60000;
+  const attivi = (state.boli || []).filter(b => min(b) >= 0 && min(b) < DURATA_INS_MIN).sort((a, b) => b.t - a.t);
+  ioEl.style.display = state.boliLetti && ora - state.boliLetti < 600000 ? '' : 'none';
+  ioEl.innerHTML = attivi.length
+    ? `Insulina attiva: <strong>${attivi.reduce((s, b) => s + b.u * (1 - min(b) / DURATA_INS_MIN), 0).toFixed(1).replace('.', ',')}</strong> U<br>bolo ${String(attivi[0].u).replace('.', ',')} U alle ${new Date(attivi[0].t).toTimeString().slice(0, 5)}`
+    : 'Nessun bolo<br>nelle ultime 3 h';
   const basal = state.hud?.analytics?.['30']?.basalRef;
   if (basal) document.getElementById('liveBasal').textContent = String(basal).replace('.', ',');
 
@@ -93,8 +96,10 @@ function renderChart24h() {
     </svg>`;
 }
 
-// Glooko invia pasti e boli in ritardo: il totale vale solo fino all'ultimo invio
+// Il totale vale fino all'ultimo bolo o carbo ricevuto, da FX Watcher o da Glooko
 function cho24Fino() {
+  const ult = String(state.hud?.ultimoEvento || '');
+  if (ult) return ` · ultimo dato ${ult.slice(0, 10) === String(state.hud.updatedAt).slice(0, 10) ? '' : ddmm(ult) + ' '}${ult.slice(11, 16)}`;
   const fino = String(state.hud?.insulinaFino || ''), t = Date.parse(fino.replace(' ', 'T'));
   return t && oraHud() - t > 2 * 3600000 ? ` · fino a ${ddmm(fino)} ${fino.slice(11, 16)}` : ' (24h)';
 }

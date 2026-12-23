@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050810">
 <title>GlucoAI // 360°</title>
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 
@@ -16,7 +16,6 @@
     <button class="pill" data-win="7">7G</button>
     <button class="pill active" data-win="14">14G</button>
     <button class="pill" data-win="30">30G</button>
-    <button class="pill" data-win="90">90G</button>
   </div>
   <div class="chip-sync" id="syncBadge">Sync --:--</div>
   <button class="icon-btn" id="btnRefresh" title="Aggiorna" aria-label="Aggiorna i dati">↻</button>
@@ -206,10 +205,7 @@
     <svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
     GLICEMIA
   </button>
-  <button class="nav-btn" data-tab="salute">
-    <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-    SALUTE
-  </button>
+  <!-- SALUTE nascosta per il test 28/12-17/1: la pagina e il recupero in LIVE restano -->
   <button class="nav-btn" data-tab="sport">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
     SPORT
@@ -221,10 +217,10 @@
 </nav>
 
 <script src="js/base.js"></script>
-<script src="js/dati.js?v=4"></script>
+<script src="js/dati.js?v=5"></script>
 <script src="js/comuni.js"></script>
 <script src="js/storico.js?v=4"></script>
-<script src="js/tab-live.js?v=4"></script>
+<script src="js/tab-live.js?v=5"></script>
 <script src="js/tab-glicemia.js?v=3"></script>
 <script src="js/tab-salute.js"></script>
 <script src="js/tab-sport.js?v=3"></script>

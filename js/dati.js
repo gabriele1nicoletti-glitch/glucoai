@@ -22,17 +22,21 @@ async function fetchLiveCGM() {
   } catch (_) {
     // rete assente: renderLiveHero aggiorna comunque l'età del dato
   } finally { renderLiveHero(); }
-  fetchIobCamaps();
+  fetchBoli();
 }
 
-// Insulina attiva che CamAPS mostra sullo schermo (boli e basale), letta da FX Watcher quando si apre CamAPS
-async function fetchIobCamaps() {
+// Boli delle ultime 3 ore. FX Watcher vale solo finché Glooko non copre lo stesso periodo: nessun bolo contato due volte
+const DURATA_INS_MIN = 180;
+async function fetchBoli() {
   try {
-    const r = await fetch(`${NIGHTSCOUT_URL}/api/v1/devicestatus.json?count=1&find[device]=fx-watcher`, { cache: 'no-store' });
+    const da = new Date(Date.now() - 8 * 3600000).toISOString();
+    const r = await fetch(`${NIGHTSCOUT_URL}/api/v1/treatments.json?count=300&find[created_at][$gte]=${da}`, { cache: 'no-store' });
     if (!r.ok) return;
-    const i = (await r.json())[0]?.pump?.iob, t = Date.parse(i?.timestamp);
-    if (Number.isFinite(i?.iob) && t) state.iobCamaps = { u: i.iob, t };
-  } catch (_) { /* rete assente: resta l'ultima lettura, con la sua ora */ }
+    const ev = (await r.json()).map(e => ({ t: Date.parse(e.created_at), u: Number(e.insulin) || 0, da: String(e.enteredBy || '') })).filter(e => e.t);
+    const glooko = ev.filter(e => /connect/i.test(e.da)), fine = Math.max(0, ...glooko.map(e => e.t));
+    state.boli = ev.filter(e => e.u > 0 && (!/fx-?watcher/i.test(e.da) || (e.t > fine && !glooko.some(g => g.u === e.u && Math.abs(g.t - e.t) <= 300000))));
+    state.boliLetti = Date.now();
+  } catch (_) { /* rete assente: dopo 10 minuti renderLiveHero nasconde il valore */ }
   renderLiveHero();
 }
 

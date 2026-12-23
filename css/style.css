@@ -300,7 +300,7 @@
     -webkit-backdrop-filter: blur(14px);
     border-top: 1px solid var(--border);
     padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
     max-width: 720px; margin: 0 auto;
   }
   .nav-btn {

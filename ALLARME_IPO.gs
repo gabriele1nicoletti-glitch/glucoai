@@ -41,6 +41,7 @@ const x = ipoVariabili_(cgm, cgm.length, now, boli, carbo, ipoOra_(now, tz));
 if (!x) return ['', nota('poche letture')];
 const prob = 1 / (1 + Math.exp(-ipoPunti_(M.w, x))), pct = Math.round(prob * 100) + '%';
 const sotto = cgm.reduce((m, e) => e.v < 70 ? e.t : m, 0);
+const sp = typeof ipoSportGiro_ === 'function' ? ipoSportGiro_(p, M, cur, x, s, prob, now, tz) : null; if (sp) return [pct, nota(sp)];
 if (cur.v < 70 || now - sotto < 15 * 60000) return [pct, nota('già sotto 70 o appena risalito: vale CamAPS')];
 if (prob <= M.q || now - ult < IPO.PAUSA * 60000) return [pct, nota('ok')];
 

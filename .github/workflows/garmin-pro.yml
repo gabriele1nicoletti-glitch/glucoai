@@ -1,0 +1,23 @@
+# Costruisce il campo dati Pro e mette i file pronti nel ramo garmin-pro-build
+name: Campo dati Pro
+on:
+  push:
+    branches: [garmin-pro]
+    paths: ['garmin/pro/**', 'garmin/comune/**', '.github/workflows/garmin-pro.yml']
+permissions:
+  contents: write
+jobs:
+  costruisci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker run --rm -v "$PWD":/app -w /app --entrypoint bash ghcr.io/matco/connectiq-tester:latest garmin/pro/prova/costruisci.sh
+        continue-on-error: true
+      - run: |
+          sudo chown -R "$USER" garmin/out
+          cd garmin/out && git init -q -b garmin-pro-build && git add -A
+          git -c user.name=garmin -c user.email=actions@users.noreply.github.com commit -qm "App per Fenix, dal commit ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" garmin-pro-build

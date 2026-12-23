@@ -83,6 +83,32 @@ function rapporto(D,titolo,ORIZ){const R=righe(D,ORIZ),tutti=episodi(D),vicino=(
   const X=R.filter(r=>r.x[0]<220),m=gbm(X.map(r=>r.x),X.map(r=>r.y),X.map(r=>r.w),GB),im=NOMI.map(()=>0),gi=T=>{if(T.j===undefined)return;im[T.j]+=T.g;gi(T.l);gi(T.r);};m.A.forEach(gi);const st=im.reduce((a,b)=>a+b);
   L.push('peso variabili: '+im.map((v,j)=>[NOMI[j],v/st*100]).sort((a,b)=>b[1]-a[1]).slice(0,14).map(v=>v[0]+' '+v[1].toFixed(0)+'%').join(', '));return L;}
 if(typeof module!=='undefined')module.exports={preparaDati,rapporto,episodi,righe};
+// ---- seconda prova: quali informazioni servono davvero
+function basaleF(bas,t){const q=(a,b)=>{let u=0,c=0;for(const x of bas){if(x.t>=b)break;const f=x.t+x.d,s=Math.max(a,x.t),e=Math.min(b,f);if(e>s){u+=x.r*(e-s);c+=e-s;}}return c>(b-a)*.5?u/c:null;};
+  const v=[q(t-15*6e4,t),q(t-60*6e4,t),q(t-120*6e4,t)];return v.some(x=>x===null)?null:v;}
+const GR={gli:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,29],ora:[27,28],ins:[16,17,18,19,20,26],car:[21,22,25],soc:[23,24]};
+function logit2(Z0,y,w0,L){const n=Z0.length,p=Z0[0].length,mu=Array(p).fill(0),sd=Array(p).fill(0);Z0.forEach(r=>r.forEach((v,j)=>mu[j]+=v/n));Z0.forEach(r=>r.forEach((v,j)=>sd[j]+=(v-mu[j])**2/n));for(let j=0;j<p;j++)sd[j]=Math.sqrt(sd[j])||1;
+  const Z=Z0.map(r=>[1,...r.map((v,j)=>(v-mu[j])/sd[j])]);let w=Array(p+1).fill(0);
+  for(let it=0;it<10;it++){const H=Array.from({length:p+1},(_,i)=>Array.from({length:p+1},(_,j)=>i===j?(i?L:1e-6):0)),g=w.map((v,i)=>i?-L*v:0);
+    Z.forEach((z,i)=>{if(!w0[i])return;let e=0;for(let j=0;j<=p;j++)e+=z[j]*w[j];const q=1/(1+Math.exp(-Math.max(-30,Math.min(30,e)))),s=Math.max(1e-6,q*(1-q));for(let a=0;a<=p;a++){g[a]+=z[a]*(y[i]-q);const sa=s*z[a];for(let b=0;b<=a;b++)H[a][b]+=sa*z[b];}});
+    for(let a=0;a<=p;a++)for(let b=0;b<a;b++)H[b][a]=H[a][b];const d=risolvi(H,g);w=w.map((v,i)=>v+d[i]);if(Math.max(...d.map(Math.abs))<1e-4)break;}
+  const c=[w[0]];for(let j=0;j<p;j++){c[j+1]=w[j+1]/sd[j];c[0]-=c[j+1]*mu[j];}return c;}
+const lin2=(c,x)=>x.reduce((e,v,j)=>e+c[j+1]*v,c[0]);
+function prova(D,R,E,col,L,avanti,bas){const f=r=>{const x=col.map(j=>r.x[j]);x.push(Math.max(0,110-r.x[0]),Math.max(0,90-r.x[8]),Math.max(0,80-r.x[7]),100/(5+r.x[10]));if(bas)x.push(...r.b);return x;};
+  const g=r=>Math.floor(r.t/(3*OG)),G=[...new Set(R.map(g))],o=R.map(()=>null);
+  G.forEach(k=>{const tr=R.filter(r=>(avanti?g(r)<k:g(r)!==k)&&r.x[0]<220);if(avanti&&new Set(tr.map(r=>Math.floor(r.t/OG))).size<9)return;const m=logit2(tr.map(f),tr.map(r=>r.y),tr.map(r=>r.w),L);R.forEach((r,i)=>{if(g(r)===k)o[i]=lin2(m,f(r));});});
+  const i0=o.findIndex(v=>v!==null),R2=R.slice(i0),o2=o.slice(i0),E2=E.filter(e=>e.t>=R2[0].t),gg=R2.length/288;let ll=0,n=0;R2.forEach((r,i)=>{if(!r.w||r.x[0]>220)return;const q=1/(1+Math.exp(-o2[i]));ll-=r.y?Math.log(q+1e-9):Math.log(1-q+1e-9);n++;});
+  const v=[];for(let z=-1;z<=1.5;z+=.1)v.push({z,...valuta(D,R2,E2,(r,i)=>o2[i]>z)});const s=m=>{const k=v.filter(x=>x.falsi/gg<=m);if(!k.length)return'-';k.sort((a,b)=>(b.p10+b.p15)-(a.p10+a.p15)||a.falsi-b.falsi);const x=k[0];return`p>${(1/(1+Math.exp(-x.z))).toFixed(2)} ${x.p}/${x.p10}/${x.p15} F${x.falsi} Q${x.quasi} ${(x.n/gg).toFixed(1)}g`;};
+  return{t:`ll ${(ll/n*1000).toFixed(1)} | .3: ${s(.3)} | .5: ${s(.5)} | .8: ${s(.8)} (su ${E2.length} ipo, ${gg.toFixed(1)} gg)`,o,f};}
+function rapporto2(D,bas){const L=[],R=righe(D,30);bas.sort((a,b)=>a.t-b.t);const T=episodi(D),vic=R=>T.filter(e=>R.some(r=>Math.abs(r.t-e.t)<=6e5));
+  const E=vic(R),tutto=[...GR.gli,...GR.ora,...GR.ins,...GR.car,...GR.soc];
+  const x=(H,s)=>{const v=valuta(D,R,E,r=>r.x[0]+r.x[2]*H<s&&r.x[2]<-.1);return`${v.p}/${v.p10}/${v.p15} F${v.falsi} Q${v.quasi} ${(v.n/R.length*288).toFixed(1)}g`;};L.push(`xDrip-like 15 min: ${x(15,70)} | 20 min: ${x(20,70)}  (avvisate / >=10 / >=15, Falsi, Quasi, avvisi al giorno)`);
+  for(const av of[false,true]){L.push(av?'-- impara solo dal passato':'-- incrociata');
+    const c={'solo glicemia':GR.gli,'+ora':[...GR.gli,...GR.ora],'+ora+insulina':[...GR.gli,...GR.ora,...GR.ins],'tutto':tutto,'tutto senza soccorso':[...GR.gli,...GR.ora,...GR.ins,...GR.car]};
+    for(const k in c)L.push(k.padEnd(22)+prova(D,R,E,c[k],20,av).t);for(const l of[60,200])L.push(('tutto L'+l).padEnd(22)+prova(D,R,E,tutto,l,av).t);}
+  const RB=R.map(r=>({...r,b:basaleF(bas,r.t)})).filter(r=>r.b),EB=vic(RB);L.push(`-- con basale (${(RB.length/288).toFixed(1)} gg, ${EB.length} ipo)`);
+  for(const av of[false,true])L.push((av?'passato ':'incr. ')+'senza  '+prova(D,RB,EB,tutto,20,av).t,(av?'passato ':'incr. ')+'BASALE '+prova(D,RB,EB,tutto,20,av,true).t);
+  return L;}
 const NS='https://34.30.169.26.sslip.io',o=document.getElementById('o'),pausa=()=>new Promise(r=>setTimeout(r,30));
 async function dati(){
  const cgm=[],t0=Date.UTC(2026,10,22),W=7*864e5;
@@ -91,6 +117,8 @@ async function dati(){
   for(const m of (await r.text()).matchAll(/",(\d{12,}),(\d+)/g))if(m[2]>=39)cgm.push({t:+m[1],v:+m[2]});o.textContent='letture '+cgm.length;}
  const tr=[],q=async k=>{const r=await fetch(`${NS}/api/v1/treatments.json?count=6000&find[created_at][$gte]=2026-11-21T00:00:00Z&find[${k}][$gt]=0`);if(!r.ok)throw Error(k+' '+r.status);tr.push(...await r.json());};
  await q('insulin');await q('carbs');
+ const rb=await fetch(`${NS}/api/v1/treatments.json?count=20000&find[created_at][$gte]=2026-11-21T00:00:00Z&find[eventType]=Temp%20Basal&find[enteredBy][$regex]=connect`);if(!rb.ok)throw Error('basale '+rb.status);
+ const bas=(await rb.json()).map(e=>({t:e.mills?+e.mills:Date.parse(e.created_at),r:Number(e.rate??e.absolute),d:(+e.duration||0)*60000})).filter(e=>e.t&&e.d&&!isNaN(e.r));
  const vis=new Set();let ev=tr.filter(e=>!vis.has(e._id)&&vis.add(e._id)).map(e=>({t:e.mills?+e.mills:Date.parse(e.created_at),u:+e.insulin||0,g:+e.carbs||0,da:String(e.enteredBy||'?')})).filter(e=>e.t);
  const conta={},giorno=t=>new Date(t+36e5).toISOString().slice(0,10);ev.forEach(e=>{conta[e.da]=(conta[e.da]||0)+1;});
  const gc=new Set(ev.filter(e=>/connect/i.test(e.da)).map(e=>giorno(e.t)));
@@ -98,11 +126,11 @@ async function dati(){
  const G=ev.filter(e=>/connect/i.test(e.da)),fine=Math.max(...G.map(e=>e.t));
  ev=ev.filter(e=>!/fx-?watcher/i.test(e.da)||(e.t>fine&&!G.some(g=>Math.abs(g.t-e.t)<=3e5&&((e.u&&g.u===e.u)||(e.g&&g.g===e.g)))));
  const d=k=>{const x=ev.filter(e=>e[k]>0).sort((p,q)=>p.t-q.t);return x.filter((e,i)=>!x.slice(Math.max(0,i-6),i).some(p=>p[k]===e[k]&&e.t-p.t<=180000));};
- return{cgm,u:d('u'),g:d('g'),conta,gc:[...gc].sort()};}
+ return{bas,cgm,u:d('u'),g:d('g'),conta,gc:[...gc].sort()};}
 (async()=>{try{const K=await dati();const n=(Date.now()-Date.UTC(2026,10,22))/864e5;
  const L=[`letture ${K.cgm.length}; fonti ${JSON.stringify(K.conta)}; connect dal ${K.gc[0]} (${K.gc.length} gg); boli ${K.u.length} (${(K.u.reduce((a,b)=>a+b.u,0)/n).toFixed(1)} U/g), carbo ${K.g.length} (${(K.g.reduce((a,b)=>a+b.g,0)/n).toFixed(0)} g/g)`];
  const D=preparaDati(K.cgm,K.u,K.g);o.textContent=L.join('\n');await pausa();
- for(const h of[30,40]){L.push('',...rapporto(D,'tutto',h));o.textContent=L.join('\n');await pausa();}
+ L.push('basali '+K.bas.length,...rapporto2(D,K.bas));
  o.textContent=L.join('\n')+'\nFINE';
 }catch(e){o.textContent='ERRORE '+e.message;}})();
 </script></html>

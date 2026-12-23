@@ -26,8 +26,8 @@ class Provino extends CampoView {
     private var _o as Number = 15, _f as Number = 0;
 
     function initialize(letture as Letture) { CampoView.initialize(letture); }
-    function getObscurityFlags() { return _o; }
-    function getBackgroundColor() { return _f; }
+    function getObscurityFlags() as WatchUi.DataField.Obscurity { return _o as WatchUi.DataField.Obscurity; }
+    function getBackgroundColor() as Graphics.ColorValue { return _f as Graphics.ColorValue; }
     function onLayout(dc as Graphics.Dc) as Void {}
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -45,7 +45,7 @@ class Provino extends CampoView {
 
     private function pezzo(dc as Graphics.Dc, x, y, w, h, o as Number, f as Number) as Void {
         _o = o; _f = f;
-        var b = Graphics.createBufferedBitmap({ :width => w, :height => h }).get();
+        var b = Graphics.createBufferedBitmap({ :width => w, :height => h }).get() as Graphics.BufferedBitmap;
         CampoView.onLayout(b.getDc());
         CampoView.onUpdate(b.getDc());
         dc.drawBitmap(x, y, b);

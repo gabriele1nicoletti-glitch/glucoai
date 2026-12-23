@@ -1,0 +1,68 @@
+debconf: delaying package configuration, since apt-utils is not installed
+BUILD SUCCESSFUL
+OK fenix7pro
+BUILD SUCCESSFUL
+OK campo fenix7pro
+BUILD SUCCESSFUL
+OK fenix7spro
+BUILD SUCCESSFUL
+OK campo fenix7spro
+BUILD SUCCESSFUL
+OK fenix7xpro
+BUILD SUCCESSFUL
+OK campo fenix7xpro
+BUILDING FOR 3 DEVICES
+1 OUT OF 3 DEVICES BUILT
+2 OUT OF 3 DEVICES BUILT
+3 OUT OF 3 DEVICES BUILT
+BUILD SUCCESSFUL
+OK pacchetto store
+BUILDING FOR 3 DEVICES
+1 OUT OF 3 DEVICES BUILT
+2 OUT OF 3 DEVICES BUILT
+3 OUT OF 3 DEVICES BUILT
+BUILD SUCCESSFUL
+OK pacchetto store del campo
+BUILD SUCCESSFUL
+sgv finto: secondo 23, risponde 120, lettura di 28 secondi prima
+xDrip: codice -1001
+night finto: secondo 23, risponde 120, lettura di 28 secondi prima
+Nightscout: codice -1001
+voce HTTPS: 167 608
+--- campo dati
+BUILD SUCCESSFUL
+------------------------------------------------------------------------------
+Executing test maiOltreIlMinuto...
+PASS
+
+==============================================================================
+RESULTS
+Test:                               Status:
+maiOltreIlMinuto                    PASS
+Ran 1 test
+
+PASSED (passed=1, failed=0, errors=0)
+BUILD SUCCESSFUL
+BUILD SUCCESSFUL
+BUILD SUCCESSFUL
+BUILD SUCCESSFUL
+BUILD SUCCESSFUL
+BUILD SUCCESSFUL
+total 960
+drwxr-xr-x 2 root root   4096 Dec 23 21:38 .
+drwxr-xr-x 9 1001 1001   4096 Dec 23 21:34 ..
+-rw-r--r-- 1 root root  11964 Dec 23 21:35 GlucoAI_campo_fenix7pro.prg
+-rw-r--r-- 1 root root  11964 Dec 23 21:35 GlucoAI_campo_fenix7spro.prg
+-rw-r--r-- 1 root root  11964 Dec 23 21:35 GlucoAI_campo_fenix7xpro.prg
+-rw-r--r-- 1 root root  33139 Dec 23 21:35 GlucoAI_campo_store.iq
+-rw-r--r-- 1 root root  14492 Dec 23 21:35 GlucoAI_fenix7pro.prg
+-rw-r--r-- 1 root root  14492 Dec 23 21:35 GlucoAI_fenix7spro.prg
+-rw-r--r-- 1 root root  14492 Dec 23 21:35 GlucoAI_fenix7xpro.prg
+-rw-r--r-- 1 root root  37150 Dec 23 21:35 GlucoAI_store.iq
+-rw-r--r-- 1 root root 132950 Dec 23 21:37 campo_alto.png
+-rw-r--r-- 1 root root 131269 Dec 23 21:37 campo_basso.png
+-rw-r--r-- 1 root root 132965 Dec 23 21:36 campo_normale.png
+-rw-r--r-- 1 root root 131121 Dec 23 21:38 campo_perso.png
+-rw-r--r-- 1 root root 130467 Dec 23 21:37 campo_vecchio.png
+-rw-r--r-- 1 root root 131511 Dec 23 21:38 campo_vecchio4.png
+-rw-r--r-- 1 root root   1244 Dec 23 21:38 registro.txt

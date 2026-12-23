@@ -153,7 +153,7 @@ class ProView extends WatchUi.DataField {
 
         var d = _g.delta(), tempo = minuti < 1 ? "ora" : minuti + " min", tinta = vecchio ? avviso : rosso ? 0xFFFFFF : testo;
         if (_tipo == 1) { // variazione ed età a sinistra, come nel quadrante
-            var lx = _w * 0.225, dy = _h * 0.085;
+            var lx = _w * 0.225, dy = _h * (_su ? 0.085 : -0.085); // i minuti, più larghi, dalla parte larga del cerchio
             if (!vecchio && d != null) { scrivi(dc, lx, _y1 - dy, _fRiga, segno(d), tinta, CENTRO); }
             scrivi(dc, lx, _y1 + (vecchio ? 0 : dy), _fPiccolo, tempo, minuti < 3 ? (nero ? 0xAAAAAA : 0x555555) : avviso, CENTRO);
         } else if (_y2 != null) {

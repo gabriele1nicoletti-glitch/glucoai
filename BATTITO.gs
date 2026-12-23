@@ -2,9 +2,9 @@
 // Una seduta segnata "Pesi" può contenere cardio, che sulla glicemia fa un altro effetto. Qui lo si trova in due modi:
 // 1) nel battito, minuto per minuto: almeno 3 minuti di fila sopra il 68% del battito massimo (circa 135), 5 contando la salita che li precede;
 // 2) nelle attività registrate entro 20 minuti dai pesi. Quelle sotto i 20 minuti (cyclette, AMRAP) entrano nella stessa seduta: prima venivano ignorate.
-// Con almeno 5 minuti di cardio il profilo diventa Forza_Cardio e la seduta non fa più media con i pesi puri.
+// Con almeno 20 minuti di cardio il profilo diventa Forza_Cardio e la seduta non fa più media con i pesi puri.
 // Il cardio leggero sotto la soglia ha lo stesso battito dei pesi: da solo non si riconosce.
-const BATTITO = { QUOTA: 0.68, CUORE: 3, MIN: 5, VICINO: 20 };
+const BATTITO = { QUOTA: 0.68, CUORE: 3, BLOCCO: 5, MIN: 20, VICINO: 20 };
 const ATTIVITA_ESCLUSE_ = /yoga|stretch|meditat|breath|relax|mobility|pilates/i;
 const PESI_ = /weight|strength|crossfit|gym|workout/i, MACCHINE_ = /run|ride|cycl|ellip|row|stair|swim/i;
 
@@ -74,7 +74,7 @@ for (let i = 0, da = -1; i <= media.length; i++) {
 if (i < media.length && media[i] >= soglia) { if (da < 0) da = i; continue; }
 if (da >= 0 && i - da >= BATTITO.CUORE) {
 while (da > 0 && media[da - 1] < media[da] && media[da - 1] >= soglia * 0.8) da--;   // il battito ci mette qualche minuto a salire
-if (i - da >= BATTITO.MIN) out.push('min ' + (da + 1) + '-' + i + ' a ' + Math.round(media.slice(da, i).reduce((p, q) => p + q, 0) / (i - da)) + ' bpm');
+if (i - da >= BATTITO.BLOCCO) out.push('min ' + (da + 1) + '-' + i + ' a ' + Math.round(media.slice(da, i).reduce((p, q) => p + q, 0) / (i - da)) + ' bpm');
 }
 da = -1;
 }

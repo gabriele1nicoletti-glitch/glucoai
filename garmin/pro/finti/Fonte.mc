@@ -31,8 +31,8 @@ class Provino extends ProView {
     private var _o as Number = 15, _f as Number = 0;
 
     function initialize(letture as Letture) { ProView.initialize(letture); }
-    function getObscurityFlags() as WatchUi.DataField.Obscurity { return _o as WatchUi.DataField.Obscurity; }
-    function getBackgroundColor() as Graphics.ColorValue { return _f as Graphics.ColorValue; }
+    function bordi() { return _o; }
+    function sfondo() { return _f; }
     function onLayout(dc as Graphics.Dc) as Void {}
 
     function compute(info as Activity.Info) as Void {

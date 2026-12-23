@@ -42,8 +42,12 @@ class ProView extends WatchUi.DataField {
         _durata = info.timerTime;
     }
 
+    // A parte, così le foto di prova possono cambiarli
+    function sfondo() { return getBackgroundColor(); }
+    function bordi() { return getObscurityFlags(); }
+
     function onLayout(dc as Graphics.Dc) as Void {
-        var w = dc.getWidth(), h = dc.getHeight(), o = getObscurityFlags();
+        var w = dc.getWidth(), h = dc.getHeight(), o = bordi();
         var su = (o & OBSCURE_TOP) != 0, giu = (o & OBSCURE_BOTTOM) != 0, sx = (o & OBSCURE_LEFT) != 0, dx = (o & OBSCURE_RIGHT) != 0;
         _w = w; _h = h;
         _tipo = w < 200 || h < w * 0.4 ? 0 : h < w * 0.75 ? 1 : 2;
@@ -107,10 +111,10 @@ class ProView extends WatchUi.DataField {
     private function segno(d as Number) as String { return (d >= 0 ? "+" : "") + d; }
 
     function onUpdate(dc as Graphics.Dc) as Void {
-        var eta = _g.eta(), nero = getBackgroundColor() == 0x000000, testo = nero ? 0xFFFFFF : 0x000000, avviso = nero ? 0xFFAA00 : 0xFF5500;
+        var eta = _g.eta(), nero = sfondo() == 0x000000, testo = nero ? 0xFFFFFF : 0x000000, avviso = nero ? 0xFFAA00 : 0xFF5500;
         var spento = nero ? 0x555555 : 0xAAAAAA, perso = eta == null || eta >= PERSO, vecchio = !perso && eta >= VECCHIO;
         var bassa = !perso && !vecchio && _g.l[1] < 70, rosso = bassa && _tipo == 0;
-        dc.setColor(testo, rosso ? 0xFF0000 : getBackgroundColor()); // piccolo e bassa: tutto il campo rosso
+        dc.setColor(testo, rosso ? 0xFF0000 : sfondo()); // piccolo e bassa: tutto il campo rosso
         dc.clear();
         if (dc has :setAntiAlias) { dc.setAntiAlias(true); }
         var fra = perso || vecchio ? null : Calcoli.fra(_g.l, eta, FRA);

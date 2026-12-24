@@ -92,8 +92,8 @@ function carica(testo) {
   for (const [k, v] of coppie(f.giorni)) if (DATA.test(k)) S.giorni[k] = {...v, ...S.giorni[k]};
   for (const [k, v] of coppie(f.tir)) if (DATA.test(k) && !S.tir[k]) S.tir[k] = v;
   for (const [k, v] of coppie(f.turni)) if (DATA.test(k) && TURNI[v]) S.turni[k] = v;
-  for (const [k, v] of coppie(f.muscoli)) if (DATA.test(k) && Array.isArray(v)) { const g = v.filter((x) => GRUPPI[x]); if (g.length) S.muscoli[k] = g; else delete S.muscoli[k]; }
-  for (const [k, v] of coppie(f.km)) if (num(v) && v > 0) S.km[k] = v;
+  for (const [k, v] of coppie(f.muscoli)) if (DATA.test(k) && v && typeof v === 'object') { const g = Object.entries(Array.isArray(v) ? Object.fromEntries(v.map((q) => [q, 0])) : v).filter(([q, n]) => GRUPPI[q] && num(n)); if (g.length) S.muscoli[k] = Object.fromEntries(g); else delete S.muscoli[k]; }
+  for (const [k, v] of coppie(f.km)) if (num(v)) { if (v > 0) S.km[k] = v; else delete S.km[k]; }
   if (/^[0-9a-f]{48}$/.test(f.accesso || '')) S.accesso = f.accesso;
   if (Array.isArray(f.storico) && f.storico.length && !S.sportAuto) S.storico = f.storico.map(rigaStorico).filter(Boolean);
   for (const c of ['viste', 'scelte']) for (const [k, v] of coppie(f[c])) if (DATA.test(k) && SEDUTE[v]) S[c][k] = v;
@@ -132,7 +132,7 @@ function applicaRemoto(f) {
   const prima = S.remotoPrec || {}, ora = {}, nuovo = {...f};
   const diverso = (k, v) => { ora[k] = JSON.stringify(v); return prima[k] !== ora[k]; };
   nuovo.esami = (f.esami || []).filter((e) => diverso(`esame ${e.giorno} ${e.esame}`, e));
-  for (const c of ['misure', 'controlli', 'turni', 'muscoli', 'km']) nuovo[c] = Object.fromEntries(Object.entries(f[c] || {}).filter(([k, v]) => diverso(`${c} ${k}`, v)));
+  for (const c of ['misure', 'controlli', 'turni', 'muscoli', 'km', 'scelte']) nuovo[c] = Object.fromEntries(Object.entries(f[c] || {}).filter(([k, v]) => diverso(`${c} ${k}`, v)));
   if (carica(JSON.stringify(nuovo))) return false;
   S.remotoPrec = ora; S.remoto = f.aggiornato; return scrivi();
 }
@@ -187,8 +187,9 @@ const sedute = conta('sedute', () => {
   const vive = Object.values(S.sedute).map((x) => ({x, y: null, g: x.quando.slice(0, 10), s: Math.max(5, x.minuti * 0.1)}));
   for (const n of [0, -1, 1]) for (const v of vive) v.y = v.y || prendi(v.x, piu(v.g, n), v.s);
   for (const v of vive) v.y = v.y || prendi(v.x, v.g, 9999);
-  for (const {x, y} of vive) out.push({...x, km: S.km[x.quando] ?? (y ? y.km : null), zone: y ? y.zone : null, muscoli: y ? y.muscoli : null});
-  return [...out, ...Object.values(per).flat()].sort((a, b) => b.quando.localeCompare(a.quando));
+  for (const {x, y} of vive) out.push({...x, km: y ? y.km : null, zone: y ? y.zone : null, muscoli: y ? y.muscoli : null});
+  // Chilometri corretti: per inizio esatto oppure per "giorno attività"
+  return [...out, ...Object.values(per).flat()].map((x) => ({...x, km: S.km[x.quando] ?? S.km[x.quando.slice(0, 10) + ' ' + x.cosa] ?? x.km})).sort((a, b) => b.quando.localeCompare(a.quando));
 });
 const fcMassima = conta('fcMassima', () => Math.max(0, ...sedute().map((x) => x.massimo || 0)));
 
@@ -291,7 +292,7 @@ const giorniPesi = conta('giorniPesi', () => {
   const G = {}, d = (k) => G[k] = G[k] || {sedute: 0, minuti: 0, muscoli: {}, fonte: '', tipo: ''}, somma = (g, o, f) => { for (const q of Object.keys(o)) if (GRUPPI[q]) { g.muscoli[q] = (g.muscoli[q] || 0) + o[q]; g.fonte = f; } };
   for (const x of sedute()) if (x.cosa === 'Pesi') { const g = d(x.quando.slice(0, 10)); g.sedute++; g.minuti += x.minuti; if (x.muscoli) somma(g, sicuri(x.muscoli), 'garmin'); }
   for (const x of S.palestra) { const g = d(x.giorno); if (!g.sedute) { g.sedute = 1; g.minuti = x.minuti; } if (!g.fonte) { const o = {}; for (const e of x.es) { const q = gruppoDi(e.nome); if (q) o[q] = (o[q] || 0) + e.serie.length; } somma(g, o, 'app'); } }
-  for (const k of Object.keys(S.muscoli)) { const g = d(k); if (!g.sedute) g.sedute = 1; if (!g.fonte) somma(g, Object.fromEntries(S.muscoli[k].map((q) => [q, 0])), 'mano'); }
+  for (const k of Object.keys(S.muscoli)) { const g = d(k); if (!g.sedute) g.sedute = 1; g.muscoli = {}; somma(g, Array.isArray(S.muscoli[k]) ? Object.fromEntries(S.muscoli[k].map((q) => [q, 0])) : S.muscoli[k], 'mano'); } // quello che dici tu vince sull'orologio
   const fatte = {};
   for (const k of Object.keys(G).sort()) {
     const g = G[k];

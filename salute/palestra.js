@@ -36,7 +36,7 @@ disegni.palestra = (box) => {
   figli.push(el('div', 'card righe', ...Object.keys(SEDUTE).filter((x) => x !== t).map((x) => el('details', '', el('summary', '', el('span', 'n1', SEDUTE[x][0])), listaEsercizi(x, leggera), bottone('Oggi faccio questa', 'btn vuoto', () => { scegliSeduta(k, x); window.scrollTo(0, 0); })))));
   const l = Object.keys(G).filter((x) => G[x].fonte && x <= k).sort().reverse().slice(0, 8);
   figli.push(el('h2', 'tit', 'Sedute contate'), l.length ? el('div', 'card righe', ...l.map((x) => {
-    const g = G[x], nome = g.tipo ? SEDUTE[g.tipo][0] : Object.keys(g.muscoli).map((q) => GRUPPI[q]).join(', '), testa = [el('span', 'n1', nome), el('span', 'nota', `${gm(x)}, ${it(g.minuti, 0)} min`)];
+    const g = G[x], nome = g.tipo ? SEDUTE[g.tipo][0] : Object.keys(g.muscoli).map((q) => GRUPPI[q]).join(', '), testa = [el('span', 'n1', nome), el('span', 'nota', `${gm(x)}, ${g.fonte === 'mano' ? 'corretta' : `${it(g.minuti, 0)} min`}`)];
     if (!g.tipo) return el('div', 'contata r1', ...testa);
     const viste = g.fonte === 'garmin' ? `L'orologio ha visto: ${Object.entries(g.muscoli).sort((a, b) => b[1] - a[1]).map(([q, n]) => `${GRUPPI[q].toLowerCase()} ${n} serie`).join(', ')}. Se la seduta era un'altra, tocca quella giusta.` : 'Contata secondo la scheda. Se hai fatto altro, tocca quella giusta.';
     return el('details', '', el('summary', '', ...testa), nota(viste), el('div', 'chip', ...Object.keys(SEDUTE).map((q) => { const b = bottone(SEDUTE[q][0], '', () => scegliSeduta(x, q)); b.setAttribute('aria-pressed', q === g.tipo); return b; })));

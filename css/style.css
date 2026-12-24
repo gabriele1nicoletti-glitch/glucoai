@@ -285,6 +285,9 @@
   .sp-cosa { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px 10px; margin: 0; font-size: 13px; line-height: 1.45; }
   .sp-cosa dt { font-weight: 700; color: var(--accent); }
   .sp-cosa dd { margin: 0; }
+  .sp-base { margin-top: 7px; font-size: 12.5px; color: var(--muted); }
+  .sp-base strong { color: var(--text, #e5e7eb); }
+  .sp-c b + span { margin-top: 3px; font-size: 10.5px; }
   .sp-t { margin-bottom: 8px; }
   .sp-how { margin-top: 0; }
   .sp-riga { font-size: 13px; margin: 3px 0; }

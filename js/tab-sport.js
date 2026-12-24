@@ -49,7 +49,7 @@ function sedute() {
 }
 
 function renderSport() {
-  const { l, ipo } = sedute(), utili = l.filter(s => !s.viaggio), box = document.getElementById('sportBox'), attesa = avvisoStorico();
+  const { l, ipo } = sedute(), utili = l.filter(s => !s.viaggio && s.tier !== 'Senza_CGM' && typeof s.bgPre === 'number'), box = document.getElementById('sportBox'), attesa = avvisoStorico();
   const gruppi = {};
   utili.forEach(s => (gruppi[s.sport] = gruppi[s.sport] || []).push(s));
   const nomi = Object.keys(gruppi).sort((a, b) => gruppi[b].length - gruppi[a].length), pieni = nomi.filter(n => gruppi[n].length >= SEDUTE_MIN);
@@ -65,18 +65,22 @@ function cartaSport(nome, g, tutte) {
   const fDur = dur.length ? `Sotto 70 <strong>durante ${volteSu(dur.length, g.length)}</strong>${gia.length ? ` (${gia.length === 1 ? 'una' : gia.length} partendo già sotto)` : ''}` : 'Durante mai sotto 70';
   const fDopo = !viste.length ? '' : dopo.length ? `${dur.length ? ' e' : '. Dopo sì:'} <strong>${dur.length ? 'dopo ' : ''}${volteSu(dopo.length, viste.length)}</strong>${quando}` : dur.length ? '. Dopo mai' : ', e nemmeno nelle 6 ore dopo';
   const celle = FINESTRE.map(([lbl, da, a]) => {
-    const f = da === null ? { n: g.length, con: dur.length } : contaFinestra(g, da, a), q = f.con / f.n;
-    return `<div class="sp-c ${f.n < SEDUTE_MIN ? '' : !f.con ? 'ok' : q < 0.34 ? 'mid' : 'no'}"><span>${lbl}</span><b>${f.n < SEDUTE_MIN ? '--' : `${f.con} su ${f.n}`}</b></div>`;
+    const f = da === null ? { n: g.length, con: dur.length } : contaFinestra(g, da, a), q = f.con / f.n, b = senzaSport(g, tutte, da, a);
+    return `<div class="sp-c ${f.n < SEDUTE_MIN ? '' : !f.con ? 'ok' : q < 0.34 ? 'mid' : 'no'}"><span>${lbl}</span><b>${f.n < SEDUTE_MIN ? '--' : `${f.con} su ${f.n}`}</b><span>${b.n < SEDUTE_MIN ? 'senza sport --' : `senza sport ${b.con} su ${b.n}`}</span></div>`;
   }).join('');
-  const b = senzaSport(g, tutte);
-  const base = b.n >= SEDUTE_MIN ? `Alla stessa ora, nei giorni senza sport: <strong>${b.con ? `sotto 70 ${volteSu(b.con, b.n)}` : `mai sotto 70, su ${b.n} giorni`}</strong>.` : 'Ancora troppo pochi giorni senza sport per un confronto.';
+  // Le 6 ore dopo contro le stesse 6 ore nei giorni senza sport: sotto un quarto di differenza non si dà la colpa allo sport
+  const b = senzaSport(g, tutte, 0, ORE_DOPO), diff = viste.length && b.n ? dopo.length / viste.length - b.con / b.n : 0;
+  const base = b.n < SEDUTE_MIN || viste.length < SEDUTE_MIN ? 'Ancora troppo pochi giorni senza sport per un confronto.'
+    : diff >= 0.25 ? `Alla stessa ora, senza sport, succede meno: ${b.con} su ${b.n}. Qui lo sport pesa.`
+    : diff <= -0.25 ? `Alla stessa ora, senza sport, succede di più: ${b.con} su ${b.n}. Non è lo sport.`
+    : b.con ? `<strong>Ma alla stessa ora succede anche senza sport: ${b.con} su ${b.n}.</strong> Non è solo lo sport, guarda anche il pasto e il bolo di quelle ore.`
+    : 'Anche senza sport, alla stessa ora, mai sotto 70.';
   return `<div class="card">
     <div class="card-title"><span>${nome.toUpperCase()}</span><span class="tag-sub">${g.length} sedute</span></div>
-    <div class="spunto">${fDur}${fDopo}.</div>
+    <div class="spunto">${fDur}${fDopo}.<div class="sp-base">${base}</div></div>
     <div class="sp-flow">${passo('Parti a', mediana(numeri(g.map(s => s.bgPre))))}<i>→</i>${passo('Finisci a', mediana(numeri(g.map(s => s.bgFine))))}<i>→</i>${passo('Minimo dopo', mediana(numeri(g.map(s => s.minDopo))))}</div>
     <div class="sp-h">Quante volte sei stato sotto 70</div>
     <div class="sp-celle">${celle}</div>
-    <div class="item-sub mt">${base}</div>
     <div class="sp-h">Cosa fare, in linea di massima</div>
     <dl class="sp-cosa">${consigli(nome, g).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
   </div>`;
@@ -118,13 +122,14 @@ function contaFinestra(g, da, a) {
 
 // Il confronto: le stesse 6 ore della giornata nei giorni in cui non hai fatto sport (dopo l'ultimo viaggio)
 const giornoRoma = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
-function senzaSport(g, tutte) {
+function senzaSport(g, tutte, da, a) {
   const reali = tutte.filter(s => !s.viaggio), conSport = new Set(reali.map(s => giornoRoma(s.t0))), ora = Date.now(), r = { n: 0, con: 0 };
   if (!reali.length) return r;
-  const ritorno = Math.max(0, ...tutte.filter(s => s.viaggio).map(s => s.t1)), da = Math.max(ritorno + 24 * ORA_MS, reali[0].t0);
-  const orario = quantile(g.map(s => s.t1 - romaMs(giornoRoma(s.t1) + ' 00:00')), 0.5);
-  for (let t = da; t < ora; t += 24 * ORA_MS) {
-    const k = giornoRoma(t), x = romaMs(k + ' 00:00') + orario, y = x + ORE_DOPO * ORA_MS;
+  const ritorno = Math.max(0, ...tutte.filter(s => s.viaggio).map(s => s.t1)), primo = Math.max(ritorno + 24 * ORA_MS, reali[0].t0);
+  const orario = f => quantile(g.map(s => f(s) - romaMs(giornoRoma(s.t0) + ' 00:00')), 0.5), inizio = orario(s => s.t0), fine = orario(s => s.t1);
+  const x0 = da === null ? inizio : fine + da * ORA_MS, y0 = da === null ? fine : fine + a * ORA_MS;
+  for (let t = primo; t < ora; t += 24 * ORA_MS) {
+    const k = giornoRoma(t), mezzanotte = romaMs(k + ' 00:00'), x = mezzanotte + x0, y = mezzanotte + y0;
     if (conSport.has(k) || y > ora || !coperta(x, y)) continue;
     r.n++; r.con += minimo(x, y) < 70 ? 1 : 0;
   }
@@ -146,7 +151,7 @@ function cartaDopo(g, ipo, pochi) {
     <details class="how sp-how"><summary>Come si legge</summary>
       <p>Si guarda da quando parti a 6 ore dopo la fine, o fino alla seduta successiva. Basta una lettura sotto 70.</p>
       <p>Parti, finisci e minimo dopo sono i valori di mezzo delle tue sedute: metà stanno sopra, metà sotto.</p>
-      <p>Nelle 6 ore dopo c'è spesso anche la cena con il suo bolo. Per questo c'è il confronto con la stessa ora nei giorni senza sport.</p>
+      <p>Nelle 6 ore dopo c'è spesso anche la cena con il suo bolo. "Senza sport" sono le stesse ore nei giorni in cui non ti sei allenato, da quando sei tornato dal viaggio.</p>
       <p>"Cosa fare" viene dalle tue regole L-05, L-17 e L-23 e dalla tabella europea EASD/ISPAD. Sono zuccheri rapidi, segnati in CamAPS come trattamento ipo. I numeri cambiano con le tue sedute.</p>
       <p>Le sedute sono ancora poche: conta ciò che si ripete. Quelle in viaggio restano fuori dai conti.</p>
     </details>

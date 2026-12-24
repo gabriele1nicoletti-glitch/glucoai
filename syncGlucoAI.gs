@@ -203,10 +203,10 @@ function buildApp_(pastiRows, sportRows, now, treatments) {
     dietMeals: pastiRows.filter(p => parseDateMs_(p.Data_Ora) >= now.getTime() - 32 * 86400000).map(p => ({
       d: String(p.Data_Ora).slice(0, 10), h: String(p.Data_Ora).slice(11, 16), f: p.Fascia, c: num(p.CHO_g) || 0, r: num(p.CHO_Reali_g)
     })),
-    recentSport: sportRows.slice(0, 15).map(s => ({
+    recentSport: sportRows.slice(0, 30).map(s => ({
       dt: s.Data_Ora, disc: s.Disciplina, prof: s.Profilo_Fisiologico, dur: num(s.Durata_min), tier: s.Tier_Dato,
       note: nome(s), iob: num(s.IOB_Pre) === null ? '-- ' : num(s.IOB_Pre), bgPre: num(s.BG_Pre), bgFine: num(s.BG_Fine),
-      delta: num(s.Delta_Durante), min6h: num(s.Min_Post_Attribuibile) ?? num(s.BG_Min_6h), fin: num(s.Finestra_Post_min), pulita: String(s.Uscita_Pulita || ''), piccoPost2h: num(s.BG_Picco_Post_2h), minOver180Post2h: num(s.Min_Over180_Post_2h), choTot: num(s.CHO_tot) || 0,
+      delta: num(s.Delta_Durante), min6h: num(s.Min_Post_Attribuibile) ?? num(s.BG_Min_6h), fin: num(s.Finestra_Post_min), pulita: String(s.Uscita_Pulita || ''), piccoPost2h: num(s.BG_Picco_Post_2h), minOver180Post2h: num(s.Min_Over180_Post_2h), choTot: num(s.CHO_tot) || 0, minDur: num(s.BG_Min_Durante), inv: num(s.Min_Inversione), ease: String(s.EaseOff || ''),
       choCorr: num(s.CHO_Correzione_g) || 0, choInteg: num(s.CHO_Integrazione_g) || 0,
       conf: String(s.Confondenti || '').replace(/_/g, ' '), fc: num(s.FC_Media), fcMax: num(s.FC_Max), cardio: num(s.Min_Cardio), cardioDet: String(s.Cardio_Dettaglio || '')
     }))

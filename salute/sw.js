@@ -1,6 +1,6 @@
 // Tiene l'app sul telefono: si apre subito e anche senza rete.
 // Quando cambi un file dell'app aumenta VERSIONE, altrimenti il telefono continua a usare quello vecchio.
-const VERSIONE = 'salute-1';
+const VERSIONE = 'salute-2';
 const FILE = ['./', 'app.css', 'd3.js', 'dati.js', 'schermo.js', 'manifest.webmanifest', 'icone/192.png', 'icone/512.png'];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(VERSIONE).then((c) => c.addAll(FILE.map((f) => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));

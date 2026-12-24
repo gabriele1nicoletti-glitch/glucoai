@@ -17,9 +17,11 @@
 <main id="benvenuto" class="benvenuto" hidden>
   <img src="icone/192.png" alt="" width="96" height="96">
   <h1>Salute</h1>
-  <p>Per cominciare carica il tuo file <b>salute-dati.json</b>. Resta su questo telefono e non viene pubblicato.</p>
-  <label class="btn pieno">Scegli il file<input type="file" class="file-dati"></label>
-  <p class="err" id="b-err" role="alert" hidden>Questo file non va bene: serve salute-dati.json.</p>
+  <p>Copia il testo dei tuoi dati dalla chat con Claude e incollalo qui. Restano su questo telefono e non vengono pubblicati.</p>
+  <button type="button" class="btn pieno incolla">Incolla i dati</button>
+  <textarea class="incollato" rows="4" placeholder="Tieni premuto qui e tocca Incolla" aria-label="Testo dei dati" autocomplete="off" spellcheck="false" hidden></textarea>
+  <label class="btn vuoto">Oppure scegli il file<input type="file" class="file-dati"></label>
+  <p class="esito err" id="b-err" role="alert" hidden></p>
   <button type="button" class="btn vuoto installa" hidden>Installa sulla schermata Home</button>
 </main>
 
@@ -128,6 +130,8 @@
   <div class="card">
     <p>Esami, peso, pressione e visite stanno solo su questo telefono. Salva una copia ogni tanto, o mandala a Claude per farla leggere.</p>
     <div class="due"><button type="button" class="btn vuoto" id="esporta">Salva una copia</button><label class="btn vuoto">Carica un file<input type="file" class="file-dati"></label></div>
+    <button type="button" class="btn vuoto incolla">Incolla dati dalla chat</button>
+    <textarea class="incollato" rows="4" placeholder="Tieni premuto qui e tocca Incolla" aria-label="Testo dei dati" autocomplete="off" spellcheck="false" hidden></textarea>
     <p class="esito" id="dati-esito" role="status" hidden></p>
   </div>
   <details class="card"><summary>Come si calcola</summary>

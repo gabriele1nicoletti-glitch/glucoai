@@ -260,15 +260,27 @@ $('#esporta').onclick = async () => {
   a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   esito($('#dati-esito'), `Salvata nei download: ${nome}`);
 };
+// File o testo incollato: stessa strada
+function ricevi(testo, cosa) {
+  const primaVolta = !S.caricato, male = carica(testo), p = primaVolta ? $('#b-err') : $('#dati-esito');
+  if (male) { esito(p, `${cosa} ${male}`, true); return; }
+  p.hidden = true; $$('.incollato').forEach((t) => { t.value = ''; t.hidden = true; });
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // chiede a Chrome di non cancellare i dati
+  if (primaVolta) apri(); else { ridisegna(); esito(p, 'Caricato e unito a quello che c\'era.'); }
+}
 $$('.file-dati').forEach((i) => i.addEventListener('change', async () => {
   const f = i.files[0]; if (!f) return;
-  const primaVolta = !S.caricato, ok = f.size < 5e6 && carica(await f.text()); i.value = '';
-  $('#b-err').hidden = ok;
-  if (!primaVolta) esito($('#dati-esito'), ok ? 'Caricato e unito a quello che c\'era.' : 'Questo file non va bene.', !ok);
-  if (!ok) return;
-  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // chiede a Chrome di non cancellare i dati
-  if (primaVolta) apri(); else ridisegna();
+  const cosa = `Il file "${f.name}" (${it(f.size, 0)} byte)`, p = S.caricato ? $('#dati-esito') : $('#b-err');
+  try { if (f.size > 5e6 || /^(image|video|audio)\//.test(f.type)) esito(p, `${cosa} non è quello giusto.`, true); else ricevi(await f.text(), cosa); }
+  catch { esito(p, `${cosa} non si lascia leggere. Usa "Incolla i dati".`, true); }
+  i.value = '';
 }));
+$$('.incolla').forEach((b) => { b.onclick = async () => {
+  const area = b.closest('main, .card').querySelector('.incollato');
+  try { const t = await navigator.clipboard.readText(); if (estrai(t)) return ricevi(t, 'Il testo'); } catch { /* permesso negato: si incolla a mano */ }
+  area.hidden = false; area.focus();
+}; });
+$$('.incollato').forEach((t) => t.addEventListener('input', () => { if (t.value.trim()) ricevi(t.value, 'Il testo'); }));
 
 /* ---- Aggiornamento ---- */
 let inCorso = false, chiesto = 0;
@@ -296,7 +308,12 @@ function mostraInvito() { const si = !!invito && !giaInstallata; $('#installa-ca
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invito = e; mostraInvito(); });
 window.addEventListener('appinstalled', () => { invito = null; mostraInvito(); });
 $$('.installa').filter((b) => b.tagName === 'BUTTON').forEach((b) => { b.onclick = async () => { const i = invito; invito = null; mostraInvito(); if (i) await i.prompt(); }; });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  const avevaVersione = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Arrivata una versione nuova: si ricarica da sola, ma non mentre stai scrivendo
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (avevaVersione && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) location.reload(); });
+}
 
 /* ---- Avvio ---- */
 $$('.nav button').forEach((b) => { b.onclick = () => vai(b.dataset.vai); });

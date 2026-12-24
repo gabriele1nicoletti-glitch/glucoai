@@ -54,10 +54,27 @@ function unisci(p) {
 }
 
 /* ---- File personale ---- */
-// Unisce il file a quello che c'è già. Restituisce false se non è un file di Salute.
+// Trova i dati anche se il testo è stato avvolto in altro: virgolette di codice, una pagina, un altro file JSON
+function estrai(testo) {
+  const cerca = (o, n) => {
+    if (typeof o === 'string') return n < 4 && o.includes('salute') ? leggi(o, n + 1) : null;
+    if (!o || typeof o !== 'object' || n > 4) return null;
+    if (o.app === 'salute') return o;
+    for (const v of Object.values(o)) { const r = cerca(v, n + 1); if (r) return r; }
+    return null;
+  };
+  const leggi = (t, n) => {
+    const pulito = t.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    for (const x of [t, pulito, pulito.replace(/[“”„]/g, '"').replace(/\u00a0/g, ' ')]) for (const y of [x, x.slice(x.indexOf('{'), x.lastIndexOf('}') + 1)]) { try { const r = cerca(JSON.parse(y), n); if (r) return r; } catch { /* si prova la forma dopo */ } }
+    return null;
+  };
+  return leggi(String(testo), 0);
+}
+// Unisce i dati a quelli che ci sono già. Restituisce il problema da mostrare, oppure null.
 function carica(testo) {
-  let f; try { f = JSON.parse(testo); } catch { return false; }
-  if (!f || f.app !== 'salute') return false;
+  if (!String(testo).trim()) return 'è vuoto';
+  const f = estrai(testo);
+  if (!f) return `non contiene i dati di Salute. Comincia con: ${String(testo).trim().slice(0, 60)}`;
   const num = (v) => typeof v === 'number' && isFinite(v), coppie = (o) => Object.entries(o && typeof o === 'object' ? o : {});
   for (const e of Array.isArray(f.esami) ? f.esami : []) if (DATA.test(e.giorno) && ES[e.esame] && num(e.valore)) mettiEsame(e.esame, e.giorno, e.valore, e.nota);
   for (const [k, v] of coppie(f.misure)) if (DATA.test(k)) { const m = {}; for (const c of ['peso', 'sis', 'dia']) if (num(v[c])) m[c] = v[c]; S.misure[k] = {...S.misure[k], ...m}; }
@@ -67,7 +84,7 @@ function carica(testo) {
   for (const [k, v] of coppie(f.tir)) if (DATA.test(k) && !S.tir[k]) S.tir[k] = v;
   if (Array.isArray(f.schede) && f.schede.length) S.schede = f.schede.filter((x) => ES[x.esame]).map((x) => ({esame: x.esame, testo: String(x.testo || ''), domanda: String(x.domanda || '')}));
   S.caricato = true;
-  return scrivi();
+  return scrivi() ? null : 'è giusto, ma il telefono non lascia salvare: libera spazio in Chrome e riprova';
 }
 function mettiEsame(esame, g, valore, nota) { S.esami = S.esami.filter((e) => !(e.esame === esame && e.giorno === g)); S.esami.push({esame, giorno: g, valore, ...(nota ? {nota: String(nota).slice(0, 40)} : {})}); }
 

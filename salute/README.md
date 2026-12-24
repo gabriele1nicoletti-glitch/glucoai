@@ -9,4 +9,4 @@ Sta nella stessa pubblicazione di GlucoAI ma è separata: icona, schermate e mem
 - `sw.js`: apertura senza rete. **A ogni modifica aumenta `VERSIONE`**, altrimenti il telefono tiene i file vecchi
 - `d3.js`: libreria dei grafici, solo le parti usate
 
-**Mai mettere qui valori personali**: questa cartella è pubblica. Esami, misure, visite e note stanno solo nel telefono, caricati dal file `salute-dati.json`.
+**Mai mettere qui valori personali**: questa cartella è pubblica. Esami, misure, visite e note stanno solo nel telefono, incollati dalla chat o caricati dal file `salute-dati.json`.

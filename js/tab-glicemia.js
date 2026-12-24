@@ -93,7 +93,7 @@ function renderSettimane() {
   const fasce = [['notte (00–06)', 0, 6], ['mattina (06–12)', 6, 12], ['pomeriggio (12–18)', 12, 18], ['sera (18–24)', 18, 24]].map(([l, x, y]) =>
     ({ l, a: metriche(ora - W, ora, [x, y]), b: metriche(ora - 2 * W, ora - W, [x, y]) })).filter(f => f.a && f.b);
   const peggio = fasce.length ? fasce.reduce((p, f) => f.a.tbr > p.a.tbr ? f : p) : null;
-  const spunto = peggio && peggio.a.tbr >= 4 ? `Dove guardare prima: <strong>${peggio.l}</strong>, ${f1(peggio.a.tbr)}% del tempo sotto 70 (nei 7 giorni precedenti ${f1(peggio.b.tbr)}%).` : 'Nessuna fascia oraria supera il 4% di tempo sotto 70.';
+  const spunto = peggio && peggio.a.tbr >= 4 ? `In questi 7 giorni il tempo sotto 70 è soprattutto di <strong>${peggio.l}</strong>: ${f1(peggio.a.tbr)}% (nei 7 precedenti ${f1(peggio.b.tbr)}%).` : 'Nessuna fascia oraria supera il 4% di tempo sotto 70.';
   const parziale = Math.min(A.copertura, B.copertura) < 0.7 ? ` Sensore attivo solo il ${Math.round(Math.min(A.copertura, B.copertura) * 100)}% del tempo in una delle due: confronto indicativo.` : '';
   // finestre mobili di 7 x 24 ore: oggi è incluso fino a questo momento
   const g = t => new Date(t).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' });

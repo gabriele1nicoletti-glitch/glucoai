@@ -71,8 +71,8 @@ function cartaSport(nome, g, tutte) {
   // Le 6 ore dopo contro le stesse 6 ore nei giorni senza sport: sotto un quarto di differenza non si dà la colpa allo sport
   const b = senzaSport(g, tutte, 0, ORE_DOPO), diff = viste.length && b.n ? dopo.length / viste.length - b.con / b.n : 0;
   const base = b.n < SEDUTE_MIN || viste.length < SEDUTE_MIN ? 'Ancora troppo pochi giorni senza sport per un confronto.'
-    : diff >= 0.25 ? `Alla stessa ora, senza sport, succede meno: ${b.con} su ${b.n}. Qui lo sport pesa.`
-    : diff <= -0.25 ? `Alla stessa ora, senza sport, succede di più: ${b.con} su ${b.n}. Non è lo sport.`
+    : diff >= 0.25 ? `Alla stessa ora, senza sport, succede meno: ${b.con} su ${b.n}. Qui lo sport sembra pesare.`
+    : diff <= -0.25 ? `Alla stessa ora, senza sport, succede di più: ${b.con} su ${b.n}. Non sembra lo sport.`
     : b.con ? `<strong>Ma alla stessa ora succede anche senza sport: ${b.con} su ${b.n}.</strong> Non è solo lo sport, guarda anche il pasto e il bolo di quelle ore.`
     : 'Anche senza sport, alla stessa ora, mai sotto 70.';
   return `<div class="card">

@@ -43,6 +43,7 @@
   <div class="strumenti" data-draw="strumenti"></div>
   <p class="avviso" id="avviso" role="status" hidden></p>
   <div class="card missione" data-draw="missione"></div>
+  <div class="card" data-draw="cosahai" hidden></div>
   <div class="card" data-draw="prendi" hidden></div>
   <div class="card" id="installa-card" hidden>
     <h2>Mettila sulla schermata Home</h2>
@@ -76,8 +77,10 @@
   </div>
   <div class="vista" id="v-sport" hidden>
   <div class="card"><h2>Minuti a settimana</h2><p class="leg"><i class="c-a"></i>Aerobico<i class="c-f"></i>Pesi</p><div class="graf" data-draw="settimane"></div></div>
-  <div class="card"><h2>Quanto corri forte</h2><p class="nota">Minuti di corsa degli ultimi 30 giorni, per battito medio</p><div data-draw="intensita"></div>
-    <p>Per costruire resistenza la maggior parte dei minuti dovrebbe essere facile. Il battito medio nasconde le variazioni dentro la corsa: leggilo come tendenza.</p></div>
+  <h2 class="tit">Quante volte</h2>
+  <div data-draw="periodosport"></div>
+  <div class="card" data-draw="corsa"></div>
+  <div class="card" data-draw="muscoli"></div>
   <h2 class="tit">Ultime sedute</h2>
   <div class="card"><table class="sedute"><thead><tr><th>Quando</th><th>Cosa</th><th>Minuti</th><th>Battito</th></tr></thead><tbody data-draw="sedute"></tbody></table></div>
   <form class="card modulo" id="f-seduta" autocomplete="off">

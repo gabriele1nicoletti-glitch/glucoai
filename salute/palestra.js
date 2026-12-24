@@ -13,7 +13,7 @@ const quantoVale = (tipo, s) => tipo === 'kg' ? forzaStimata(s) : tipo === 'zav'
 
 // La seduta ferma da più tempo. Se nelle ultime 24 ore c'è stato aerobico lungo, le gambe aspettano
 function sedutaGiusta(k = giorno()) {
-  const quando = (t) => (fattePalestra().find((x) => x.tipo === t) || {giorno: ''}).giorno, l = Object.keys(SEDUTE).sort((a, b) => quando(a).localeCompare(quando(b)));
+  const g = muscoliDa('2000-01-01').per, u = (...q) => q.map((x) => g[x].ultima || '').sort().at(-1), quando = (t) => [(fattePalestra().find((x) => x.tipo === t) || {giorno: ''}).giorno, t === 'spalle' ? u('spalle', 'petto') : u(t)].sort().at(-1), l = Object.keys(SEDUTE).sort((a, b) => quando(a).localeCompare(quando(b)));
   const lungo = sedute().some((x) => x.cosa !== 'Pesi' && x.minuti >= 40 && x.quando.slice(0, 10) >= piu(k, -1));
   return l[0] === 'gambe' && lungo ? l[1] : l[0];
 }

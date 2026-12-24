@@ -181,14 +181,67 @@ disegni.settimane = (box) => {
   s.on('pointerleave', () => { tip.hidden = true; });
   box.replaceChildren(s.node(), tip);
 };
-disegni.intensita = (box) => {
-  const c = corse(), tot = d3.sum(c.zone, (z) => z[1]);
-  if (!tot) return box.replaceChildren(nota('Nessuna corsa con il battito negli ultimi 30 giorni.'));
-  const nomi = {facile: `Facile, fino a ${c.l1} bpm`, media: `Media, fino a ${c.l2} bpm`, forte: `Forte, oltre ${c.l2} bpm`}, bar = el('div', 'zone');
-  c.zone.forEach(([z, m]) => { if (m) { const i = el('i', 'z-' + z); i.style.flex = m; bar.append(i); } });
-  box.replaceChildren(bar, el('ul', 'legzone', ...c.zone.map(([z, m]) => el('li', '', el('span', '', el('i', 'z-' + z), nomi[z]), el('b', '', `${m} min, ${Math.round(m / tot * 100)}%`)))));
+// Periodo scelto per corsa e muscoli
+let giorniSport = 365;
+const daSport = () => giorno(-giorniSport + 1);
+const fa = (k) => { const n = Math.round((quando(giorno()) - quando(k)) / 86400000); return n <= 0 ? 'oggi' : n === 1 ? 'ieri' : `${n} giorni fa`; };
+const rigaBarra = (nome, valore, quota, sotto, classe = '') => { const i = el('i', classe), b = el('span', 'barra2', i); i.style.width = Math.round(quota * 100) + '%'; return el('li', '', el('div', 'r1', el('span', 'n1', nome), el('b', '', valore)), b, sotto ? nota(sotto) : null); };
+disegni.periodosport = (box) => {
+  const primo = sedute().at(-1), g = primo && primo.quando.slice(0, 10);
+  box.replaceChildren(el('div', 'chip', ...[[30, '30 giorni'], [90, '90 giorni'], [365, '1 anno']].map(([n, t]) => { const b = bottone(t, '', () => { giorniSport = n; daRifare.add('andamento'); disegna(); }); b.setAttribute('aria-pressed', n === giorniSport); return b; })),
+    g && g > daSport() ? nota(`Le sedute registrate cominciano il ${gma(g)}.`) : '');
 };
-disegni.sedute = (tb) => tb.replaceChildren(...sedute().slice(0, 12).map((x) => el('tr', '', el('td', '', gm(x.quando) + (x.mano ? '' : ' ' + x.quando.slice(11, 16))), el('td', '', x.cosa), el('td', '', it(x.minuti, 0)), el('td', '', it(x.battito, 0)))));
+disegni.corsa = (box) => {
+  const c = corseDa(daSport()), nz = c.zone.reduce((a, b) => a + b, 0), figli = [el('h2', '', 'Corsa')], fino = (i) => i === 4 ? `oltre ${c.lim[3]} bpm` : i ? `${c.lim[i - 1] + 1}–${c.lim[i]} bpm` : `fino a ${c.lim[0]} bpm`;
+  if (!c.n) return box.replaceChildren(...figli, nota('Nessuna corsa in questo periodo.'));
+  figli.push(el('div', 'trio', ...[[c.n, c.n === 1 ? 'corsa' : 'corse'], [it(c.km, 0), 'km'], [c.dieci, 'da 10 km in su']].map(([a, b]) => el('div', '', el('b', '', a), el('span', '', b)))));
+  if (c.lunga) figli.push(nota(`In media ${it(c.km / c.conKm)} km. La più lunga ${it(c.lunga.km)} km, il ${gma(c.lunga.quando)}.`));
+  for (const x of c.senza.slice(0, 3)) {
+    const f = el('form', 'kmcorsa'), i = el('input'); Object.assign(i, {type: 'text', inputMode: 'decimal', placeholder: 'km'}); i.setAttribute('aria-label', `Chilometri della corsa del ${gma(x.quando)}`);
+    const b = el('button', 'btn vuoto', 'Salva'); b.type = 'submit'; f.append(el('span', '', `Corsa del ${gm(x.quando)}, ${it(x.minuti, 0)} min: quanti km?`), i, b);
+    f.onsubmit = (e) => { e.preventDefault(); const v = numero(i.value); if (!(v > 0 && v <= 200)) { i.classList.add('male'); return i.focus(); } S.km[x.quando] = v; scrivi(); i.blur(); ridisegna(); };
+    figli.push(f);
+  }
+  if (nz) figli.push(el('h3', '', 'Quante corse in ogni zona'), nota('Contate per battito medio'), el('ul', 'righe quante', ...c.zone.map((n, i) => rigaBarra(`Zona ${i + 1}${i === 4 ? ' e oltre' : ''}`, n === 1 ? '1 corsa' : `${n} corse`, n / nz, `${Math.round(n / nz * 100)}%, ${fino(i)}`, `z${i + 1}`))));
+  const P = S.zone ? S.zone.periodi.filter((p) => p.da >= daSport()) : [];
+  if (P.length) {
+    const m = minutiZone(P), t = d3.sum(m), bar = el('div', 'zone'), alta = (p) => { const z = minutiZone([p]); return (z[4] / d3.sum(z)) * 100; };
+    m.forEach((v, i) => { if (v) { const b = el('i', `z${i + 1}`); b.style.flex = v; bar.append(b); } });
+    figli.push(el('h3', '', 'Tempo vero in ogni zona'), nota(`Battito per battito, dal ${gma(P[0].da)} al ${gma(P.at(-1).a)}`), bar,
+      el('ul', 'legzone', ...m.map((v, i) => el('li', '', el('span', '', el('i', `z${i + 1}`), `Zona ${i + 1}${i === 4 ? ' e oltre' : ''}`), el('b', '', `${it(v / t * 100, 0)}%`)))));
+    if (P.length > 1) { const a = alta(P[0]), b = alta(P.at(-1)); figli.push(el('p', '', `Sopra soglia (${S.zone.soglia} bpm) eri al ${it(a)}% del tempo fino al ${gm(P[0].a)}, poi al ${it(b)}%.`)); }
+  }
+  box.replaceChildren(...figli);
+};
+// Sei tasti: tocchi i muscoli allenati quel giorno
+const tastiMuscoli = (k, dopo) => el('div', 'chip muscoli', ...Object.keys(GRUPPI).map((q) => { const b = bottone(GRUPPI[q], '', () => { segnaMuscolo(k, q); b.setAttribute('aria-pressed', (S.muscoli[k] || []).includes(q)); if (dopo) dopo(); }); b.setAttribute('aria-pressed', (S.muscoli[k] || []).includes(q)); return b; }));
+let tutteVuote = false;
+disegni.muscoli = (box) => {
+  const m = muscoliDa(daSport()), figli = [el('h2', '', 'Muscoli')];
+  if (!m.sedute) return box.replaceChildren(...figli, nota('Nessuna seduta di pesi in questo periodo.'));
+  figli.push(nota(`${m.sedute} ${m.sedute === 1 ? 'seduta' : 'sedute'} di pesi, ${it(m.minuti / 60, 0)} ore. Conta il muscolo principale di ogni esercizio.`));
+  const conto = el('div'), rifai = () => {
+    const n = muscoliDa(daSport()).per, L = Object.keys(GRUPPI).map((q) => ({q, ...n[q]})).sort((a, b) => b.volte - a.volte), max = L[0].volte;
+    conto.replaceChildren(max ? el('ul', 'righe quante', ...L.map((x) => rigaBarra(GRUPPI[x.q], x.volte === 1 ? '1 volta' : `${x.volte} volte`, x.volte / max, x.ultima ? `Ultima ${fa(x.ultima)}${x.serie ? `, ${x.serie} serie` : ''}` : 'Mai in questo periodo')))
+      : el('p', '', 'Il Garmin registra i pesi ma non cosa alleni. Tocca i muscoli delle sedute che ricordi: il conto sale subito.'));
+  };
+  rifai(); figli.push(conto);
+  if (m.vuoti.length) {
+    const G = giorniPesi(), l = tutteVuote ? m.vuoti : m.vuoti.slice(0, 4);
+    figli.push(el('h3', '', m.vuoti.length === 1 ? '1 seduta senza muscoli' : `${m.vuoti.length} sedute senza muscoli`), ...l.map((k) => el('div', 'segna', el('p', 'n1', `${gma(k)}, ${it(G[k].minuti, 0)} min${G[k].nota ? `. Su Garmin: ${G[k].nota.toLowerCase()}` : ''}`), tastiMuscoli(k, rifai))));
+    if (m.vuoti.length > l.length) figli.push(bottone(`Mostra le altre ${m.vuoti.length - l.length}`, 'btn vuoto', () => { tutteVuote = true; disegni.muscoli(box); }));
+  }
+  box.replaceChildren(...figli);
+};
+// In Oggi: dopo una seduta di pesi chiede solo cosa hai allenato
+let segno = '';
+disegni.cosahai = (box) => {
+  const G = giorniPesi(), k = [giorno(), giorno(-1)].find((x) => G[x] && (segno === x || !Object.keys(G[x].muscoli).length));
+  box.hidden = !k; if (!k) return;
+  segno = k;
+  box.replaceChildren(el('h2', '', 'Cosa hai allenato?'), nota(`Pesi di ${k === giorno() ? 'oggi' : 'ieri'}, ${it(G[k].minuti, 0)} minuti`), tastiMuscoli(k), bottone('Fatto', 'btn pieno', () => { segno = ''; if (S.muscoli[k]) ridisegna(); else box.hidden = true; }));
+};
+disegni.sedute = (tb) => tb.replaceChildren(...sedute().slice(0, 12).map((x) => el('tr', '', el('td', '', gm(x.quando) + (x.mano || x.storico ? '' : ' ' + x.quando.slice(11, 16))), el('td', '', x.cosa + (vero(x.km) ? `, ${it(x.km)} km` : '')), el('td', '', it(x.minuti, 0)), el('td', '', it(x.battito, 0)))));
 
 /* ---- Esami e visite ---- */
 const sostituisci = (t) => t.replace(/\{(\w+)\}/g, (_, k) => k === 'gmi' ? it((S.finestre['30'] || {}).gmi) : it(((esami()[k] || [])[0] || {}).valore));

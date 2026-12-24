@@ -130,7 +130,14 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .leg{font-size:14px;color:var(--soft)}
 .leg i,.legzone i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
 .leg .c-f{margin-left:16px}
-.c-a,.z-facile{background:var(--aer)}.c-f{background:var(--pesi)}.z-media{background:var(--ambra)}.z-forte{background:var(--rosso)}
+.c-a{background:var(--aer)}.c-f{background:var(--pesi)}
+i.z1,.barra2 i.z1{background:var(--aer)}i.z2,.barra2 i.z2{background:color-mix(in oklab,var(--aer) 45%,var(--ambra))}i.z3,.barra2 i.z3{background:var(--ambra)}i.z4,.barra2 i.z4{background:color-mix(in oklab,var(--ambra) 45%,var(--rosso))}i.z5,.barra2 i.z5{background:var(--rosso)}
+.card h3{margin-top:24px}
+.chip+.nota{margin:10px 4px 0}.quante{margin-top:14px}.quante li{padding:10px 0}.quante .nota{margin:0}
+.muscoli{gap:8px;margin-top:8px}.muscoli button{padding:0 13px}.muscoli+.btn{margin-top:14px}
+.segna{padding:14px 0;border-bottom:1px solid var(--riga)}.segna:last-child{border-bottom:0;padding-bottom:0}.segna+.btn{margin-top:14px}
+.kmcorsa{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding:12px;border-radius:12px;background:var(--incavo);font-size:15px}
+.kmcorsa span{flex:1 1 100%}.kmcorsa input{flex:1;min-width:0;height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--riga);background:var(--carta)}.kmcorsa input.male{border-color:var(--rosso)}
 .zone{display:flex;gap:2px;height:30px;margin:14px 0 12px}.zone i{border-radius:4px}
 .legzone{display:grid;gap:8px;margin-bottom:14px}
 .legzone li{display:flex;justify-content:space-between;gap:12px;font-size:15px}

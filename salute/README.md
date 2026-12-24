@@ -28,3 +28,8 @@ Gabriele vuole che le novità di salute dette in chat arrivino nell'app da sole.
 4. `node salute/strumenti/cifra.mjs chiudi frase.txt dati.json`, poi commit di `personali.json` soltanto e push su `main`.
 
 L'app lo scarica all'apertura. Prende solo le voci cambiate rispetto all'ultima volta: le correzioni fatte sul telefono restano. Per i soli dati non serve aumentare `VERSIONE`.
+
+## Storico da Intervals.icu
+`storico` nei dati cifrati: `[giorno, attività, minuti, km, battito medio, titolo]`, una riga per attività. Le attività del periodo 1/4–3/8/2026 su Intervals sono registrate due volte: qui sono scritte una volta sola.
+`zone`: soglia e minuti misurati nelle 7 zone di corsa, per periodo. `muscoli`: `{giorno: [gambe, schiena, petto, spalle, braccia, addome]}`. `km`: chilometri di una seduta, con la data e l'ora di Garmin come chiave.
+I dati dal vivo non portano i chilometri: per le corse nuove si scrivono nell'app o qui.

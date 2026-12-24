@@ -1,0 +1,166 @@
+// Dati e conti di Salute. Qui non si disegna nulla.
+// Garmin e glicemia arrivano dallo stesso indirizzo di GlucoAI. Esami, peso, pressione e visite stanno solo sul telefono: mai scriverli in questi file.
+const FONTE = 'https://script.google.com/macros/s/AKfycbxmbF5gsfh2SMA7RR8OEIwF68zLtNTeEX9hCkMcVv-qIVhe-mv0zeBq5DD5fyuJpYkPwQ/exec';
+const MEMORIA = 'salute_app_v1';
+const VUOTO = () => ({app: 'salute', versione: 1, caricato: false, esami: [], misure: {}, controlli: {}, schede: [], sedute: {}, giorni: {}, tir: {}, finestre: {}, agg: ''});
+
+let S = VUOTO();
+try { S = {...S, ...JSON.parse(localStorage.getItem(MEMORIA) || '{}')}; } catch { /* memoria illeggibile: si riparte vuoti */ }
+let memo = {};
+function scrivi() { memo = {}; try { localStorage.setItem(MEMORIA, JSON.stringify(S)); return true; } catch { return false; } }
+
+const giorno = (n = 0) => new Date(Date.now() + n * 86400000).toLocaleDateString('sv-SE', {timeZone: 'Europe/Rome'});
+const piu = (k, n) => new Date(Date.parse(k + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+const vero = (v) => typeof v === 'number' && isFinite(v) && v > 0;
+const quantile = (a, p) => { const s = a.slice().sort((x, y) => x - y), i = (s.length - 1) * p, k = Math.floor(i); return s[k] + ((s[k + 1] ?? s[k]) - s[k]) * (i - k); };
+const media = (a) => a.length ? a.reduce((t, x) => t + x, 0) / a.length : null;
+
+/* ---- Dati da Google ---- */
+function chiediDati() {
+  return new Promise((ok, no) => {
+    const nome = 'salute_' + Date.now(), s = document.createElement('script');
+    const chiudi = () => { clearTimeout(t); s.remove(); window[nome] = () => {}; }; // una risposta in ritardo non deve dare errore
+    const t = setTimeout(() => { chiudi(); no(new Error('tempo')); }, 30000);
+    window[nome] = (p) => { chiudi(); if (p && p.analytics && p.intervals) ok(p); else no(new Error('vuoto')); };
+    s.onerror = () => { chiudi(); no(new Error('rete')); };
+    s.src = `${FONTE}?callback=${nome}&_t=${Date.now()}`;
+    document.body.append(s);
+  });
+}
+// Il pacchetto copre circa 30 giorni: si unisce a quello già salvato, così la storia si allunga da sola
+function unisci(p) {
+  const oggi = giorno(), anno = Number(oggi.slice(0, 4)), iv = p.intervals;
+  const intera = (mg) => (mg > oggi.slice(5) ? anno - 1 : anno) + '-' + mg; // le serie arrivano senza anno
+  const metti = (k, campo, v) => { v = Number(v); if (DATA.test(k) && vero(v)) (S.giorni[k] = S.giorni[k] || {})[campo] = v; };
+  for (const [k, v] of Object.entries(iv.sleepByDay || {})) metti(k, 'sonno', v);
+  for (const x of iv.hrvSeries || []) metti(intera(x.d), 'hrv', x.v);
+  for (const x of iv.rhrSeries || []) metti(intera(x.d), 'battito', x.v);
+  for (const x of iv.loadSeries || []) { metti(intera(x.d), 'forma', x.c); metti(intera(x.d), 'fatica', x.a); }
+  for (const k of Object.keys(p.analytics)) { const a = p.analytics[k]; S.finestre[k] = {giorni: a.actualDays, tir: a.tir, tbr: a.tbr, cv: a.cv, gmi: a.gmi}; }
+  for (const b of (p.analytics['30'] || {}).dailyBars || []) S.tir[intera(b.d.slice(3, 5) + '-' + b.d.slice(0, 2))] = {i: b.i, b: b.b};
+  const nomi = {Run: 'Corsa', WeightTraining: 'Pesi', Walk: 'Camminata', Hike: 'Escursione', Ride: 'Bici', Swim: 'Nuoto', BackcountrySki: 'Scialpinismo'};
+  const nuove = (p.recentSport || []).filter((x) => x.dt && x.dur > 0).map((x) => ({quando: x.dt, cosa: nomi[x.disc] || x.disc, minuti: x.dur, battito: x.fc ?? null, massimo: x.fcMax ?? null, cardio: x.cardio ?? null}));
+  if (nuove.length) {
+    const prima = nuove.reduce((m, x) => x.quando < m ? x.quando : m, nuove[0].quando);
+    for (const k of Object.keys(S.sedute)) {
+      const v = S.sedute[k];
+      if (v.mano ? nuove.some((x) => x.cosa === v.cosa && x.quando.slice(0, 10) === v.quando.slice(0, 10)) : k >= prima) delete S.sedute[k]; // le sedute corrette su Garmin non si doppiano
+    }
+    for (const x of nuove) S.sedute[x.quando] = x;
+  }
+  S.agg = p.updatedAt || '';
+  scrivi();
+}
+
+/* ---- File personale ---- */
+// Unisce il file a quello che c'è già. Restituisce false se non è un file di Salute.
+function carica(testo) {
+  let f; try { f = JSON.parse(testo); } catch { return false; }
+  if (!f || f.app !== 'salute') return false;
+  const num = (v) => typeof v === 'number' && isFinite(v), coppie = (o) => Object.entries(o && typeof o === 'object' ? o : {});
+  for (const e of Array.isArray(f.esami) ? f.esami : []) if (DATA.test(e.giorno) && ES[e.esame] && num(e.valore)) mettiEsame(e.esame, e.giorno, e.valore, e.nota);
+  for (const [k, v] of coppie(f.misure)) if (DATA.test(k)) { const m = {}; for (const c of ['peso', 'sis', 'dia']) if (num(v[c])) m[c] = v[c]; S.misure[k] = {...S.misure[k], ...m}; }
+  for (const [k, v] of coppie(f.controlli)) if (CONTROLLI[k] && DATA.test(v) && v > (S.controlli[k] || '')) S.controlli[k] = v;
+  for (const [k, v] of coppie(f.sedute)) if (!S.sedute[k] && v && v.quando && num(v.minuti)) S.sedute[k] = {quando: String(v.quando), cosa: String(v.cosa), minuti: v.minuti, battito: v.battito ?? null, massimo: v.massimo ?? null, cardio: v.cardio ?? null, ...(v.mano ? {mano: true} : {})};
+  for (const [k, v] of coppie(f.giorni)) if (DATA.test(k)) S.giorni[k] = {...v, ...S.giorni[k]};
+  for (const [k, v] of coppie(f.tir)) if (DATA.test(k) && !S.tir[k]) S.tir[k] = v;
+  if (Array.isArray(f.schede) && f.schede.length) S.schede = f.schede.filter((x) => ES[x.esame]).map((x) => ({esame: x.esame, testo: String(x.testo || ''), domanda: String(x.domanda || '')}));
+  S.caricato = true;
+  return scrivi();
+}
+function mettiEsame(esame, g, valore, nota) { S.esami = S.esami.filter((e) => !(e.esame === esame && e.giorno === g)); S.esami.push({esame, giorno: g, valore, ...(nota ? {nota: String(nota).slice(0, 40)} : {})}); }
+
+/* ---- Tabelle ---- */
+// nome, unità, riferimento scritto, è dentro?, valori credibili
+const ES = {
+  hba1c: ['Glicata', 'mmol/mol', 'sotto 53', (v) => v < 53, [20, 180]], ldl: ['LDL', 'mg/dL', 'sotto 70, o 55 se il rischio è molto alto', (v) => v < 70, [10, 400]],
+  apob: ['ApoB', 'mg/dL', 'sotto 80', (v) => v < 80, [20, 300]], hdl: ['HDL', 'mg/dL', 'sopra 40', (v) => v > 40, [10, 150]], trig: ['Trigliceridi', 'mg/dL', 'sotto 150', (v) => v < 150, [20, 2000]], col: ['Colesterolo totale', 'mg/dL', 'conta di più LDL', null, [50, 500]], apoa1: ['ApoA1', 'mg/dL', 'sopra 120', (v) => v > 120, [40, 300]],
+  egfr: ['Filtrato renale (eGFR)', 'mL/min', 'da 90 in su', (v) => v >= 90, [5, 160]], acr: ['Albumina nelle urine (ACR)', 'mg/g', 'sotto 30', (v) => v < 30, [0, 5000]], cistatina: ['Cistatina C', 'mg/L', 'circa 0,6–1,0', (v) => v >= 0.6 && v <= 1, [0.3, 8]],
+  alt: ['ALT', 'U/L', 'fino a circa 41', (v) => v <= 41, [3, 2000]], ast: ['AST', 'U/L', 'fino a circa 40', (v) => v <= 40, [3, 2000]], ggt: ['GGT', 'U/L', 'fino a circa 60', (v) => v <= 60, [3, 2000]], ck: ['CK', 'U/L', 'sale dopo i pesi', null, [10, 50000]],
+  glicemia: ['Glicemia a digiuno', 'mg/dL', '80–130 col diabete', (v) => v >= 80 && v <= 130, [30, 600]], tsh: ['TSH', 'mU/L', 'circa 0,4–4', (v) => v >= 0.4 && v <= 4, [0.01, 100]],
+  b12: ['Vitamina B12', 'pg/mL', 'circa 200–900', (v) => v >= 200 && v <= 900, [50, 3000]], folati: ['Folati', 'ng/mL', 'sopra 4', (v) => v > 4, [0.5, 50]], omocisteina: ['Omocisteina', 'µmol/L', 'sotto 15', (v) => v < 15, [1, 150]], ferritina: ['Ferritina', 'ng/mL', '30–400', (v) => v >= 30 && v <= 400, [1, 5000]], vitd: ['Vitamina D', 'ng/mL', 'sopra 30', (v) => v > 30, [3, 200]],
+  hb: ['Emoglobina', 'g/dL', '13–17', (v) => v >= 13 && v <= 17, [4, 22]], ematocrito: ['Ematocrito', '%', '40–50', (v) => v >= 40 && v <= 50, [15, 65]], mcv: ['MCV', 'fL', '80–100', (v) => v >= 80 && v <= 100, [50, 130]],
+};
+// nome, ogni quanto, mesi
+const CONTROLLI = {
+  occhi: ['Fondo oculare', 'Ogni 1–2 anni se non c\'è retinopatia. ADA', 24], piede: ['Piede e sensibilità', 'Ogni anno', 12], tiroide: ['Tiroide, TSH', 'Ogni 1–2 anni con il tipo 1', 24],
+  glicata: ['Glicata e diabetologo', 'Ogni 6 mesi, 3 se fuori obiettivo', 6], lipidi: ['Colesterolo, reni e urine', 'Ogni anno', 12], pressione: ['Pressione', 'A ogni visita, e a casa ogni 3 mesi', 3],
+  influenza: ['Vaccino antinfluenzale', 'Ogni autunno', 12], denti: ['Dentista e igiene', 'Ogni 6–12 mesi', 12],
+};
+
+/* ---- Conti ---- */
+const conta = (nome, f) => () => nome in memo ? memo[nome] : (memo[nome] = f());
+const sedute = conta('sedute', () => Object.values(S.sedute).sort((a, b) => b.quando.localeCompare(a.quando)));
+const fcMassima = conta('fcMassima', () => Math.max(0, ...sedute().map((x) => x.massimo || 0)));
+
+// HRV 35%, sonno 25%, battito 20%, carico 20%, confrontati con i 30 giorni prima. Sotto il 55% dei dati niente punteggio
+function recuperoDel(k) {
+  const t = S.giorni[k] || {}, prima = [];
+  for (let i = 30; i >= 1; i--) prima.push(S.giorni[piu(k, -i)] || {});
+  const lim = (v) => Math.max(0, Math.min(100, v)), pS = (x) => lim((x - 4) / 3 * 100);
+  const contro = (campo, verso) => {
+    const base = prima.map((g) => g[campo]).filter(vero);
+    if (!vero(t[campo]) || base.length < 10) return {punti: null, solito: base.length ? quantile(base, 0.5) : null};
+    const med = quantile(base, 0.5), sd = Math.max((quantile(base, 0.75) - quantile(base, 0.25)) / 1.349, med * 0.03);
+    return {punti: lim(75 + verso * 25 * (t[campo] - med) / sd), solito: med};
+  };
+  const m7 = media(prima.slice(-6).map((g) => g.sonno).concat(t.sonno).filter(vero)), r = vero(t.forma) && vero(t.fatica) ? t.fatica / t.forma : null;
+  const voci = [
+    {voce: 'hrv', peso: 35, valore: t.hrv ?? null, ...contro('hrv', 1)},
+    {voce: 'sonno', peso: 25, valore: t.sonno ?? null, solito: m7, punti: vero(t.sonno) ? pS(t.sonno) * 0.7 + pS(m7) * 0.3 : null},
+    {voce: 'battito', peso: 20, valore: t.battito ?? null, ...contro('battito', -1)},
+    {voce: 'carico', peso: 20, valore: r, solito: null, punti: r === null ? null : r < 0.8 ? lim(100 - (0.8 - r) * 100) : r > 1.3 ? lim(100 - (r - 1.3) * 200) : 100},
+  ];
+  const ok = voci.filter((v) => v.punti !== null), peso = ok.reduce((a, v) => a + v.peso, 0);
+  return {giorno: k, voci, punti: peso >= 55 ? Math.round(ok.reduce((a, v) => a + v.punti * v.peso, 0) / peso) : null};
+}
+// Al mattino presto la notte può non essere arrivata: si mostra ieri, dicendolo
+const recupero = conta('recupero', () => {
+  const o = recuperoDel(giorno());
+  if (o.punti !== null) return {...o, ieri: false, oggi: o};
+  const i = recuperoDel(giorno(-1));
+  return i.punti !== null ? {...i, ieri: true, oggi: o} : {...o, ieri: false, oggi: o};
+});
+const serie = conta('serie', () => Object.keys(S.giorni).sort().map((k) => ({giorno: k, ...S.giorni[k], recupero: recuperoDel(k).punti})));
+
+const minutiAerobici = (l) => l.reduce((a, x) => a + (x.cosa === 'Pesi' ? x.cardio || 0 : x.minuti * (fcMassima() && x.battito >= fcMassima() * 0.77 ? 2 : 1)), 0);
+const settimana = conta('settimana', () => {
+  const da = giorno(-6), l = sedute().filter((x) => x.quando.slice(0, 10) >= da), g7 = S.finestre['7'] || {};
+  const notti = Object.keys(S.giorni).filter((k) => k >= da).map((k) => S.giorni[k].sonno).filter(vero);
+  return {aerobico: Math.round(minutiAerobici(l)), forza: l.filter((x) => x.cosa === 'Pesi').length, sonno: notti.length ? Math.round(media(notti) * 10) / 10 : null, tir: g7.tir ?? null, tbr: g7.tbr ?? null};
+});
+// Già allenato 25 minuti: basta così. Recupero sotto 40: scarico. Altrimenti quello che manca di più
+const consiglio = conta('consiglio', () => {
+  const p = recupero().oggi.punti, w = settimana(), mancaA = Math.max(0, 1 - w.aerobico / 150), mancaF = Math.max(0, 1 - w.forza / 2);
+  const gia = sedute().filter((x) => x.quando.slice(0, 10) === giorno()).reduce((a, x) => a + x.minuti, 0);
+  return gia >= 25 ? 'fatto' : p !== null && p < 40 ? 'scarico' : !mancaA && !mancaF ? 'libero' : mancaF > mancaA ? 'pesi' : 'corsa';
+});
+const corse = conta('corse', () => {
+  const da = giorno(-29), m = fcMassima(), l = sedute().filter((x) => x.cosa === 'Corsa' && x.battito && x.quando.slice(0, 10) >= da);
+  const z = (a, b) => l.filter((x) => x.battito / m >= a && x.battito / m < b).reduce((t, x) => t + x.minuti, 0);
+  return {zone: [['facile', z(0, 0.7)], ['media', z(0.7, 0.8)], ['forte', z(0.8, 9)]], l1: Math.round(m * 0.7), l2: Math.round(m * 0.8)};
+});
+const perSettimana = conta('perSettimana', () => {
+  const lun = (k) => piu(k, -((new Date(k + 'T12:00:00Z').getUTCDay() + 6) % 7)), questa = lun(giorno());
+  const out = [5, 4, 3, 2, 1, 0].map((i) => ({da: piu(questa, -7 * i), aerobico: 0, pesi: 0}));
+  for (const x of sedute()) { const r = out.find((o) => o.da === lun(x.quando.slice(0, 10))); if (r) r[x.cosa === 'Pesi' ? 'pesi' : 'aerobico'] += x.minuti; }
+  return out;
+});
+const incroci = conta('incroci', () => {
+  const da = giorno(-90), G = Object.keys(S.tir).filter((k) => k < giorno() && k >= da), sonno = (k) => (S.giorni[k] || {}).sonno, fatti = {};
+  for (const x of sedute()) { const g = fatti[x.quando.slice(0, 10)] = fatti[x.quando.slice(0, 10)] || {}; g[x.cosa === 'Pesi' ? 'pesi' : 'aero'] = true; }
+  const f = (k) => fatti[k] || {}, m = (nome, ok) => { const l = G.filter(ok); return {nome, n: l.length, tir: media(l.map((k) => S.tir[k].i)), tbr: media(l.map((k) => S.tir[k].b))}; };
+  return [m('Dormito 7 ore o più', (k) => sonno(k) >= 7), m('Dormito meno di 7 ore', (k) => sonno(k) > 0 && sonno(k) < 7), m('Giorni di pesi', (k) => f(k).pesi), m('Solo aerobico', (k) => !f(k).pesi && f(k).aero), m('Senza sport', (k) => !f(k).pesi && !f(k).aero)].filter((x) => x.n);
+});
+// Per ogni esame tutti i valori, dal più recente
+const esami = conta('esami', () => { const per = {}; for (const e of S.esami.slice().sort((a, b) => b.giorno.localeCompare(a.giorno))) (per[e.esame] = per[e.esame] || []).push(e); return per; });
+const misure = conta('misure', () => Object.keys(S.misure).sort().map((k) => ({giorno: k, ...S.misure[k]})));
+function scadenza(k) {
+  const ult = S.controlli[k];
+  if (!ult) return {stato: 'muto', testo: 'Data da inserire', ordine: 1};
+  const gl = k === 'glicata' && (esami().hba1c || [])[0], p = new Date(ult + 'T12:00:00Z');
+  p.setUTCMonth(p.getUTCMonth() + (gl && gl.valore >= 53 ? 3 : CONTROLLI[k][2])); // glicata fuori obiettivo: ogni 3 mesi
+  const mesi = Math.round((p - Date.now()) / 2629800000), q = Math.abs(mesi), quanto = q >= 24 ? `${Math.floor(q / 12)} anni` : q >= 12 ? '1 anno' : q === 1 ? '1 mese' : q === 0 ? 'meno di un mese' : `${q} mesi`;
+  return p < Date.now() ? {stato: 'bad', testo: `In ritardo di ${quanto}`, ordine: 100 + q} : {stato: mesi <= 1 ? 'warn' : 'ok', testo: `Prossimo tra ${quanto}`, ordine: -mesi};
+}

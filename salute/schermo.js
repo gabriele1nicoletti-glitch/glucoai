@@ -275,10 +275,11 @@ $$('.file-dati').forEach((i) => i.addEventListener('change', async () => {
   catch { esito(p, `${cosa} non si lascia leggere. Usa "Incolla i dati".`, true); }
   i.value = '';
 }));
+// Il riquadro compare subito: se Chrome chiede il permesso per gli appunti si può comunque incollare a mano
 $$('.incolla').forEach((b) => { b.onclick = async () => {
   const area = b.closest('main, .card').querySelector('.incollato');
-  try { const t = await navigator.clipboard.readText(); if (estrai(t)) return ricevi(t, 'Il testo'); } catch { /* permesso negato: si incolla a mano */ }
   area.hidden = false; area.focus();
+  try { const t = await navigator.clipboard.readText(); if (!area.hidden && !area.value && estrai(t)) ricevi(t, 'Il testo'); } catch { /* permesso negato */ }
 }; });
 $$('.incollato').forEach((t) => t.addEventListener('input', () => { if (t.value.trim()) ricevi(t.value, 'Il testo'); }));
 

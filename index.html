@@ -65,36 +65,32 @@
     <div class="card" id="tirHeroCard"></div>
 
     <div class="card">
-      <div class="card-title"><span>ULTIMI 7G VS 7G PRECEDENTI</span><span class="tag-sub">FINO A ORA</span></div>
+      <div class="card-title"><span>IL TUO GIORNO TIPO</span><span class="tag-sub" id="tipoTag">--</span></div>
+      <div id="tipoBox"><div class="item-sub">In attesa dei dati…</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>TUTTI I GIORNI, ORA PER ORA</span></div>
+      <div id="tappetoBox"><div class="item-sub">In attesa dei dati…</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>COSA SUCCEDE DOPO</span><span class="tag-sub" id="dopoTag">--</span></div>
+      <div id="dopoBox"><div class="item-sub">In attesa dei dati…</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>QUESTA SETTIMANA E LA SCORSA</span></div>
       <div id="settimaneBox"><div class="item-sub">In attesa dei dati…</div></div>
     </div>
 
-    <div class="card">
-      <div class="card-title"><span>METRICHE DETTAGLIATE</span><span class="tag-sub" id="winDays">-- GG</span></div>
+    <details class="card altri-num">
+      <summary>Altri numeri</summary>
+      <div class="card-title mt"><span>METRICHE</span><span class="tag-sub" id="winDays">-- GG</span></div>
       <div class="grid-3" id="kpiGrid"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>FASCE ORARIE</span></div>
-      <div id="slotsBox"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>MEDIANE PASTI PER FASCIA</span><span class="tag-sub">STORICO 30G</span></div>
-      <div class="hint">Criterio severo: "Pulito" = picco ≤180 e zero ipo &lt;70 in 4,5h. Include pasti con confondenti (pasti ravvicinati / partenza alta).</div>
-      <div class="list" id="correlMealList"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>TOP ERRORI RICORRENTI</span><span class="tag-sub">30G</span></div>
-      <div class="hint">Sempre sugli ultimi 30 giorni, qualunque finestra scegli in alto. Un picco conta come errore solo se il pasto partiva sotto 180.</div>
+      <div class="card-title mt"><span>ERRORI CHE SI RIPETONO</span><span class="tag-sub">30G</span></div>
       <div class="list" id="topErrorsList"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>ANDAMENTO GIORNALIERO</span><span class="tag-sub">ULTIMI 14GG</span></div>
-      <div id="dailyBarsBox"></div>
-    </div>
+    </details>
   </section>
 
   <!-- TAB 3: SALUTE -->
@@ -212,11 +208,12 @@
 <script src="js/comuni.js?v=4"></script>
 <script src="js/storico.js?v=6"></script>
 <script src="js/tab-live.js?v=10"></script>
-<script src="js/tab-glicemia.js?v=4"></script>
+<script src="js/tab-glicemia.js?v=5"></script>
 <script src="js/tab-salute.js?v=2"></script>
 <script src="js/tab-sport.js?v=6"></script>
 <script src="js/tab-regole.js"></script>
 <script src="js/tab-sfida.js?v=5"></script>
-<script src="js/main.js?v=7"></script>
+<script src="js/scoperte.js?v=1"></script>
+<script src="js/main.js?v=8"></script>
 </body>
 </html>

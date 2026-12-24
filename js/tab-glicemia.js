@@ -5,7 +5,7 @@ function renderGlicemia() {
   if (!a) {
     document.getElementById('tirHeroCard').innerHTML = `<div class="card-title"><span>TIME IN RANGE (${state.win}G)</span></div>` + (avvisoStorico() || '<div class="item-sub">Dati non sufficienti per questo periodo.</div>');
     document.getElementById('winDays').textContent = '-- GG';
-    ['kpiGrid', 'slotsBox'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+    document.getElementById('kpiGrid').innerHTML = '';
     return;
   }
   const tar = Math.max(0, +(100 - a.tir - a.tbr).toFixed(1));
@@ -57,27 +57,6 @@ function renderGlicemia() {
   ];
   document.getElementById('kpiGrid').innerHTML = kpis.map(k => riquadro(k.lbl, k.val, k.sub, k.cls)).join('');
 
-  document.getElementById('slotsBox').innerHTML = (a.slots || []).map(s =>
-    `<div class="bar-row">
-      <div class="bar-lbl">${s.l}</div>
-      <div class="bar-track">${barraRange(s.tbr, s.tir, s.tar)}</div>
-      <div class="bar-stat">${s.tir}% · <span class="${s.tbr < 4 ? '' : 'c-red'}">ipo ${s.tbr}%</span><br>media ${s.mean}</div>
-    </div>`
-  ).join('');
-
-  const ml = state.hud?.mealStats || {};
-  document.getElementById('correlMealList').innerHTML = Object.keys(ml).map(k => {
-    const m = ml[k];
-    const pctOk = m.n ? Math.round((m.puliti / m.n) * 100) : 0;
-    return `<div class="item">
-      <div class="item-top">
-        <div class="item-title">${k}</div>
-        <span class="badge ${pctOk >= 50 ? 'b-ok' : (pctOk >= 25 ? 'b-warn' : 'b-bad')}">${m.puliti}/${m.n} puliti (${pctOk}%)</span>
-      </div>
-      <div class="item-sub">Picco med <strong>${m.piccoMed ?? '--'}</strong> (Δ ${m.deltaMed ?? '--'}) · Rientro &lt;140: ${m.rientroMed ?? '--'}m · CHO med ${m.choMed ?? '--'}g</div>
-    </div>`;
-  }).join('');
-
   const errs = a.topErrors || [];
   document.getElementById('topErrorsList').innerHTML = errs.length ? errs.map(e =>
     `<div class="item">
@@ -85,15 +64,6 @@ function renderGlicemia() {
       <div class="item-sub">${e.count} su ${e.total} ${criterioErrore(e)}</div>
     </div>`
   ).join('') : '<div class="item-sub">Nessun errore ricorrente rilevante.</div>';
-
-  // sempre 14 giorni come dice il titolo, anche quando in alto è scelto 7G
-  document.getElementById('dailyBarsBox').innerHTML = (state.hud.analytics['14']?.dailyBars || a.dailyBars || []).slice(-14).reverse().map(d =>
-    `<div class="bar-row">
-      <div class="bar-lbl">${d.d}</div>
-      <div class="bar-track">${barraRange(d.b, d.i, d.a)}</div>
-      <div class="bar-stat">${d.i}% · <span class="${d.b < 4 ? '' : 'c-red'}">ipo ${d.b}%</span></div>
-    </div>`
-  ).join('');
 }
 
 // Zone del Glycemia Risk Index: A 0–20, B 21–40, C 41–60, D 61–80, E oltre 80
@@ -107,18 +77,16 @@ function renderSettimane() {
   const ora = Date.now(), W = 7 * GIORNO_MS, A = metriche(ora - W, ora), B = metriche(ora - 2 * W, ora - W);
   if (!A || !B || A.copertura < 0.5 || B.copertura < 0.5) { box.innerHTML = '<div class="item-sub">Servono due settimane con almeno metà delle letture del sensore.</div>'; return; }
   const ipo = episodiIpo(), nIpo = (a, b) => ipo.filter(e => e.t >= a && e.t < b).length;
-  const D = datiSalute(), g14 = ultimiGiorni(14), sonno = g => { const v = valori(D.sonno, g); return v.length >= 4 ? media(v) : null; };
   // nome, adesso, prima, unità, verso buono (1 = più alto, -1 = più basso, 0 = neutro), soglia
   const righe = [
     ['Tempo in range', A.tir, B.tir, '%', 1, 3], ['Sotto 70', A.tbr, B.tbr, '%', -1, 1], ['Sotto 54', A.tbr54, B.tbr54, '%', -1, 0.5],
     ['Sopra 180', A.tar, B.tar, '%', -1, 3], ['Episodi di ipo', nIpo(ora - W, ora), nIpo(ora - 2 * W, ora - W), '', -1, 2],
-    ['Media', A.media, B.media, '', 0, 5], ['Variabilità (CV)', A.cv, B.cv, '%', -1, 2],
-    ['Sonno a notte', sonno(g14.slice(7)), sonno(g14.slice(0, 7)), ' h', 1, 0.3], ['Sport', sommaSport(D, g14.slice(7)).min, sommaSport(D, g14.slice(0, 7)).min, ' min', 0, 1]
+    ['Media', A.media, B.media, '', 0, 5], ['Variabilità (CV)', A.cv, B.cv, '%', -1, 2]
   ];
-  const n = (v, u) => v === null ? '--' : (u === '' || u === ' min' ? Math.round(v) : f1(v)) + u;
+  const n = (v, u) => v === null ? '--' : (u === '' ? Math.round(v) : f1(v)) + u;
   const tab = righe.map(([nome, a, b, u, verso, soglia]) => {
     const d = a === null || b === null ? null : a - b, conta = d !== null && verso && Math.abs(d) >= soglia;
-    const dt = d === null ? '--' : segno(u === '' || u === ' min' ? Math.round(a) - Math.round(b) : Math.round((Math.round(a * 10) - Math.round(b * 10))) / 10);
+    const dt = d === null ? '--' : segno(u === '' ? Math.round(a) - Math.round(b) : Math.round((Math.round(a * 10) - Math.round(b * 10))) / 10);
     return `<div class="sett-r"><span>${nome}</span><span>${n(b, u)}</span><strong>${n(a, u)}</strong><span class="${conta ? (d * verso > 0 ? 'c-green' : 'c-red') : ''}">${dt}</span></div>`;
   }).join('');
   // fascia oraria con più tempo sotto 70 questa settimana
@@ -131,7 +99,7 @@ function renderSettimane() {
   const g = t => new Date(t).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' });
   box.innerHTML = `<div class="spunto">${spunto}</div>
     <div class="sett-r sett-h"><span></span><span>Precedenti<br>${g(ora - 2 * W)}–${g(ora - W)}</span><span>Ultimi 7G<br>${g(ora - W)}–${g(ora)}</span><span>Diff.</span></div>${tab}
-    <div class="item-sub mt">Glicemia: 7 giorni mobili fino a ora, oggi compreso. Sonno e sport: giorni di calendario. Letture xDrip di tutti i giorni, anche quelli fuori dal calcolo del riquadro sopra: per questo i valori, soprattutto il tempo sotto 70, possono essere diversi.${parziale}</div>`;
+    <div class="item-sub mt">7 giorni fino a ora, oggi compreso, con tutte le letture del sensore: i valori possono essere un po' diversi dal riquadro in alto.${parziale}</div>`;
 }
 
 function criterioErrore(e) {

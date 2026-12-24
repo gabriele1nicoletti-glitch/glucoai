@@ -1,7 +1,7 @@
 // Avvio: quale scheda disegnare, pulsanti, primo caricamento e aggiornamento ogni minuto. Caricato per ultimo.
 const SCHEDE = {
   live: [renderLiveHero, renderSfidaLive, renderChart24h, renderEvents24h],
-  glicemia: [renderGlicemia, renderSettimane],
+  glicemia: [renderGlicemia, renderGiornoTipo, renderTappeto, renderDopo, renderSettimane],
   salute: [renderSalute],
   sport: [renderSport],
   sfida: [renderSfida],
@@ -28,7 +28,7 @@ window.addEventListener('resize', () => {
   const l = document.documentElement.clientWidth;
   if (!state.hud || l === larghezzaPrec) return;
   larghezzaPrec = l;
-  aggiorna('live', 'salute');
+  aggiorna('live', 'glicemia', 'salute');
 });
 
 // Event listeners

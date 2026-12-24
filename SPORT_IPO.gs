@@ -2,7 +2,7 @@
 // SPORT DICHIARATO
 // Nella scheda Allarmi, cella G2, si scrive "corsa 17:30 45" (tipo, ora di inizio, minuti). Lo scrive Claude dalla chat, oppure a mano.
 // Con questo l'allarme sa che sport è, dà i carbo per quello sport e avvisa a fine seduta.
-// La cella si svuota da sola due ore e mezza dopo la fine. Se qui qualcosa va storto, resta l'allarme normale. Mai insulina.
+// La cella si svuota da sola quattro ore dopo la fine. Se qui qualcosa va storto, resta l'allarme normale. Mai insulina.
 // Fonti: tabella EASD/ISPAD 2025 (carbo sotto 126 mg/dL secondo la freccia, ricontrollo ogni 20-30 min), regola L-17 e storico della scheda Sport.
 // ============================================================================
 const SPORT_IPO = { PAUSA: 20, CALO: { pesi: 70 }, CALO_ALTRI: 10 };
@@ -52,10 +52,12 @@ return nome + ' fino alle ' + ora(S.fine);
 }
 
 if (!S.fin && now < S.fine + 45 * 60000 && cur.v >= 70) {
-const st = ipoSportStoria_(S.tipo, S.misto), f = ipoSportFine_(S.tipo, cur.v, vel, s.iob, M, st);
+const st = ipoSportStoria_(S.tipo, S.misto), f = ipoSportFine_(S.tipo, cur.v, vel, s.iob, M, st) || { carbo: 'niente', testo: '\nNiente carbo adesso.' };
 S.fin = 1; salva();
-if (f) { manda('🏁 <b>' + nome + ': seduta finita</b>\n' + adesso + '\n' + f.testo, nome + ', fine: ' + f.carbo); return nome + ' finita, avviso inviato'; }
+if (f) { manda('🏁 <b>' + nome + ': seduta finita</b>\n' + adesso + '\n' + f.testo + '\nSe hai alzato il target, te lo ricordo più tardi.', nome + ', fine: ' + f.carbo); return nome + ' finita, avviso inviato'; }
 }
+const tar = sportTarget_(S, cur.v, vel, now, tz);
+if (tar) { S.tar = 1; salva(); ipoInvia_('🎯 <b>Rimetti il target</b>\n' + adesso + '\n\n' + tar); }
 return null;
 } catch (e) { Logger.log('Sport dichiarato: ' + e); return null; }
 }
@@ -64,14 +66,14 @@ function ipoSportStato_(p, now, tz) {
 const cella = SpreadsheetApp.getActive().getSheetByName(IPO.TAB).getRange(2, 7), txt = String(cella.getDisplayValue()).trim();
 let S = null;
 try { S = JSON.parse(p.getProperty('IPO_SPORT') || 'null'); } catch (e) { /* stato illeggibile: si rilegge la cella */ }
-if (!txt) { if (S) p.setProperty('IPO_SPORT', 'null'); return null; }
+if (!txt) return sportArrivato_(p, now, tz, S);
 if (!S || S.txt !== txt) {
 const N = ipoSportLeggi_(txt, now, ipoOra_(now, tz));
 if (S && S.tipo === N.tipo && Math.abs(S.t0 - N.t0) < 1800000) { N.ini = S.ini; N.ult = S.ult; N.tilt = S.tilt; N.urge = S.urge; }   // stessa seduta, durata corretta
 S = N;
 p.setProperty('IPO_SPORT', JSON.stringify(S));
 }
-if (now > S.fine + 150 * 60000) { cella.setValue(''); p.setProperty('IPO_SPORT', 'null'); return null; }
+if (now > S.fine + FINE_SPORT.SCADE * 60000) { cella.setValue(''); p.setProperty('IPO_SPORT', 'null'); return null; }
 return S;
 }
 

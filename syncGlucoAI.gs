@@ -1729,7 +1729,7 @@ function writeHudCache_(ss, intervalsSummary, analytics, cgm24h, app) {
 const STILE = {
   PETROLIO: '#0a6780', CHIARO: '#e6f1f4', PAGINA: '#f2f7f9', RIGA: '#f6fafb', LINEA: '#d9e4e8',
   TESTO: '#22343a', GRIGIO: '#5d7078', ROSSO: '#b3261e', VERDE: '#1e7d46', GIALLO: '#e0a100',
-  TITOLI: 'Montserrat', CORPO: 'Roboto', LAYOUT: '4', LISTE: 46, MARGINE: 150
+  TITOLI: 'Montserrat', CORPO: 'Roboto', LAYOUT: '4', LISTE: 46, MARGINE: 250
 };
 
 // Info_Progetto: riscritto solo quando cambia la versione del testo
@@ -1782,13 +1782,13 @@ function costruisciDashboard_(sh, dati) {
   // Colonna A vuota come margine: il contenuto sta nelle colonne B–I, più centrato sullo schermo
   sh.setColumnWidth(1, STILE.MARGINE);
   sh.setColumnWidths(2, 8, 118);
-  sh.setColumnWidth(10, 20);
+  sh.setColumnWidth(10, STILE.MARGINE);
   sh.setRowHeights(1, 130, 21);
   sh.getRange(1, 1, 130, 10).setBackground(STILE.PAGINA).setFontFamily(STILE.CORPO).setFontSize(11)
     .setFontColor(STILE.TESTO).setVerticalAlignment('middle');
   sh.getRange(1, 1, 2, 10).setBackground(STILE.PETROLIO);
   const D = { getRange: (r, c, a, b) => sh.getRange(r, c + 1, a || 1, b || 1) };
-  [1, 2, 12, 29].forEach(r => D.getRange(r, 1, 1, 8).merge());
+  [1, 2, 12, 29].forEach(r => D.getRange(r, 1, 1, 8).merge().setHorizontalAlignment('center'));
   D.getRange(1, 1, 2, 9).setFontColor('#ffffff');
   D.getRange(1, 1).setFontFamily(STILE.TITOLI).setFontSize(22).setFontWeight('bold');
   sh.setRowHeight(1, 50); sh.setRowHeight(2, 28); sh.setRowHeight(3, 14); sh.setRowHeight(7, 12); sh.setRowHeight(11, 14);
@@ -1897,8 +1897,8 @@ function scriviDashboard_(ss, sgvs, treatments, a14, setChanges, now, episodi, s
     [nome, valore, sotto || ''].forEach((x, k) => D.getRange(r + k, c).setNumberFormat('@').setValue(x));
     D.getRange(r + 1, c).setFontColor(colore || STILE.PETROLIO);
   };
-  D.getRange(1, 1).setNumberFormat('@').setValue('  GlucoAI');
-  D.getRange(2, 1).setNumberFormat('@').setValue('    Aggiornato il ' + f(nowMs, 'dd/MM/yyyy') + ' alle ' + f(nowMs, 'HH:mm') + ', poi ogni 30 minuti');
+  D.getRange(1, 1).setNumberFormat('@').setValue('GlucoAI');
+  D.getRange(2, 1).setNumberFormat('@').setValue('Aggiornato il ' + f(nowMs, 'dd/MM/yyyy') + ' alle ' + f(nowMs, 'HH:mm') + ', poi ogni 30 minuti');
   const ls = setChanges.filter(ms => ms <= nowMs).pop();
   const ore = ls ? (nowMs - ls) / 3600000 : null;
   const oggiIn = quota(p => p.v >= 70 && p.v <= 180), oggiLow = quota(p => p.v < 70);

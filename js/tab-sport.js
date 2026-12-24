@@ -64,17 +64,17 @@ function cartaSport(nome, g, tutte) {
   const quando = dopo.length >= 3 ? `, di solito ${durataBreve(quantile(dopo.map(s => s.primoSotto), 0.5))} dalla fine` : '';
   const fDur = dur.length ? `Sotto 70 <strong>durante ${volteSu(dur.length, g.length)}</strong>${gia.length ? ` (${gia.length === 1 ? 'una' : gia.length} partendo già sotto)` : ''}` : 'Durante mai sotto 70';
   const fDopo = !viste.length ? '' : dopo.length ? `${dur.length ? ' e' : '. Dopo sì:'} <strong>${dur.length ? 'dopo ' : ''}${volteSu(dopo.length, viste.length)}</strong>${quando}` : dur.length ? '. Dopo mai' : ', e nemmeno nelle 6 ore dopo';
-  const celle = FINESTRE.map(([lbl, da, a]) => {
-    const f = da === null ? { n: g.length, con: dur.length } : contaFinestra(g, da, a), q = f.con / f.n, b = senzaSport(g, tutte, da, a);
+  // Ogni fascia si confronta con le stesse ore nei giorni senza sport: sotto un quarto di differenza non si dà la colpa allo sport
+  const fasce = FINESTRE.map(([lbl, da, a]) => ({ lbl, da, f: da === null ? { n: g.length, con: dur.length } : contaFinestra(g, da, a), b: senzaSport(g, tutte, da, a) }));
+  const celle = fasce.map(({ lbl, f, b }) => {
+    const q = f.con / f.n;
     return `<div class="sp-c ${f.n < SEDUTE_MIN ? '' : !f.con ? 'ok' : q < 0.34 ? 'mid' : 'no'}"><span>${lbl}</span><b>${f.n < SEDUTE_MIN ? '--' : `${f.con} su ${f.n}`}</b><span>${b.n < SEDUTE_MIN ? 'senza sport --' : `senza sport ${b.con} su ${b.n}`}</span></div>`;
   }).join('');
-  // Le 6 ore dopo contro le stesse 6 ore nei giorni senza sport: sotto un quarto di differenza non si dà la colpa allo sport
-  const b = senzaSport(g, tutte, 0, ORE_DOPO), diff = viste.length && b.n ? dopo.length / viste.length - b.con / b.n : 0;
-  const base = b.n < SEDUTE_MIN || viste.length < SEDUTE_MIN ? 'Ancora troppo pochi giorni senza sport per un confronto.'
-    : diff >= 0.25 ? `Alla stessa ora, senza sport, succede meno: ${b.con} su ${b.n}. Qui lo sport sembra pesare.`
-    : diff <= -0.25 ? `Alla stessa ora, senza sport, succede di più: ${b.con} su ${b.n}. Non sembra lo sport.`
-    : b.con ? `<strong>Ma alla stessa ora succede anche senza sport: ${b.con} su ${b.n}.</strong> Non è solo lo sport, guarda anche il pasto e il bolo di quelle ore.`
-    : 'Anche senza sport, alla stessa ora, mai sotto 70.';
+  const confronti = fasce.filter(x => x.da !== null && x.f.n >= SEDUTE_MIN && x.b.n >= SEDUTE_MIN && x.f.con + x.b.con).map(({ lbl, f, b }) => {
+    const d = f.con / f.n - b.con / b.n;
+    return `<strong>${lbl}:</strong> ${d >= 0.25 ? 'sembra lo sport' : d <= -0.25 ? 'succede di più senza sport' : 'succede anche senza sport'} (${b.con} su ${b.n} senza).`;
+  });
+  const base = confronti.length ? confronti.join(' ') : 'Ancora troppo pochi giorni senza sport per un confronto.';
   return `<div class="card">
     <div class="card-title"><span>${nome.toUpperCase()}</span><span class="tag-sub">${g.length} sedute</span></div>
     <div class="spunto">${fDur}${fDopo}.<div class="sp-base">${base}</div></div>

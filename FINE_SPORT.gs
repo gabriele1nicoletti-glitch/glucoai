@@ -1,7 +1,7 @@
 // FINE SPORT
 // Quando il Garmin carica un'attività, l'avviso di fine seduta parte da solo, anche se non avevi scritto niente in G2.
 // Più tardi ricorda di rimettere il target di partenza, se per lo sport lo avevi alzato. Non tocca CamAPS e non parla di insulina.
-const FINE_SPORT = { DURATA: 20, RITARDO: 90, TARGET: 120, RISALITA: 15, LIMITE: 225, SCADE: 240 };   // minuti
+const FINE_SPORT = { DURATA: 20, CAMMINO: 60, RITARDO: 90, TARGET: 120, RISALITA: 15, LIMITE: 225, SCADE: 240 };   // minuti
 
 // Chiamata da ipoSportStato_ quando la cella G2 è vuota: S è la seduta già riconosciuta, se c'è
 function sportArrivato_(p, now, tz, S) {
@@ -12,7 +12,7 @@ const l = fetchJsonSafe_('https://intervals.icu/api/v1/athlete/' + CONFIG.INTERV
 const a = (l || []).map(x => {
 const k = SPORT_TIPI_.find(y => y[2].test(String(x.type || ''))), t0 = Date.parse(x.start_date || '');
 return { id: String(x.id), tipo: k ? k[0] : '', t0: t0, fine: t0 + Math.max(Number(x.elapsed_time) || 0, Number(x.moving_time) || 0) * 1000 };
-}).filter(x => x.tipo && x.fine - x.t0 >= FINE_SPORT.DURATA * 60000 && x.fine <= now + 60000 && now - x.fine <= FINE_SPORT.RITARDO * 60000).sort((x, y) => y.fine - x.fine)[0];
+}).filter(x => x.tipo && x.fine - x.t0 >= (x.tipo === 'camminata' ? FINE_SPORT.CAMMINO : FINE_SPORT.DURATA) * 60000 && x.fine <= now + 60000 && now - x.fine <= FINE_SPORT.RITARDO * 60000).sort((x, y) => y.fine - x.fine)[0];
 if (!a || a.id === p.getProperty('SPORT_VISTO') || (S && a.fine <= S.fine)) return S;
 S = { txt: '', tipo: a.tipo, misto: 0, t0: a.t0, fine: a.fine, ini: 1, fin: 0, ult: 0, auto: 1 };
 p.setProperty('SPORT_VISTO', a.id);

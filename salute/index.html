@@ -43,7 +43,6 @@
   <div class="strumenti" data-draw="strumenti"></div>
   <p class="avviso" id="avviso" role="status" hidden></p>
   <div class="card missione" data-draw="missione"></div>
-  <div class="card" data-draw="cosahai" hidden></div>
   <div class="card" data-draw="prendi" hidden></div>
   <div class="card" id="installa-card" hidden>
     <h2>Mettila sulla schermata Home</h2>
@@ -83,14 +82,15 @@
   <div class="card" data-draw="muscoli"></div>
   <h2 class="tit">Ultime sedute</h2>
   <div class="card"><table class="sedute"><thead><tr><th>Quando</th><th>Cosa</th><th>Minuti</th><th>Battito</th></tr></thead><tbody data-draw="sedute"></tbody></table></div>
-  <form class="card modulo" id="f-seduta" autocomplete="off">
-    <h2>Manca una seduta?</h2>
+  <details class="card manca"><summary><span class="n1">Manca una seduta?</span></summary>
+  <form class="modulo" id="f-seduta" autocomplete="off">
     <p class="nota">Aggiungila se da Garmin non arriva, per esempio il nuoto o una mattina a caccia. Per la caccia scrivi solo i minuti di cammino.</p>
     <label>Attività<select name="cosa"><option>Nuoto</option><option>MTB</option><option>Bici</option><option>Corsa</option><option>Escursione</option><option>Caccia</option><option>Camminata</option><option>Pesi</option></select></label>
     <div class="due"><label>Giorno<input type="date" name="giorno" class="data-oggi"></label><label>Minuti<input type="text" inputmode="numeric" name="minuti" placeholder="45"></label></div>
     <button type="submit" class="btn pieno">Aggiungi seduta</button>
     <p class="esito" role="status" hidden></p>
   </form>
+  </details>
   </div>
 </section>
 
@@ -159,7 +159,7 @@
   <details class="card"><summary>Come si calcola</summary>
     <p>Recupero: HRV 35%, sonno 25%, battito a riposo 20%, carico 20%. HRV e battito sono confrontati con i tuoi 30 giorni precedenti, dove 75 è il tuo solito. Se manca un dato pesano di più gli altri; sotto metà dei dati il punteggio non esce.</p>
     <p>Intensità: facile sotto il 70% del battito massimo registrato, media 70–80%, forte sopra l'80%. Per i minuti a settimana quelli da 77% in su contano doppio.</p>
-    <p>Missione: guarda recupero, turno e quello che manca nei 7 giorni a 150 minuti di aerobico e 2 volte pesi. In palestra prima salgono le ripetizioni, poi il carico.</p>
+    <p>Missione: guarda recupero, turno e quello che manca nei 7 giorni a 150 minuti di aerobico e 2 volte pesi. Le sedute di pesi si contano da sole: valgono gli esercizi letti dal Garmin o, se mancano, la seduta proposta quel giorno.</p>
     <p>Fonti: OMS 2020 sull'attività fisica; ADA Standards of Care 2026; ESC/EAS 2019 sulle dislipidemie. Meteo: Open-Meteo.com, che riceve solo la posizione arrotondata a circa 1 km.</p>
     <p>Serve a organizzarti e a preparare le visite. Non fa diagnosi.</p>
   </details>

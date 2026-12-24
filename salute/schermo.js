@@ -86,9 +86,9 @@ function rigaMeteo(k) {
 }
 disegni.missione = (box) => {
   let m = missione(giorno()), domani = false; const figli = [];
-  if (m.tipo === 'fatto') { const l = sedute().filter((x) => x.quando.slice(0, 10) === giorno()), p = S.palestra.filter((x) => x.giorno === giorno()); figli.push(el('p', 'spunta', `Oggi fatto: ${[...l.map((x) => `${x.cosa.toLowerCase()} ${x.minuti} min`), ...(l.some((x) => x.cosa === 'Pesi') ? [] : p.map((x) => SEDUTE[x.tipo][0].toLowerCase()))].join(', ')}`)); m = missione(giorno(1)); domani = true; }
+  if (m.tipo === 'fatto') { const l = sedute().filter((x) => x.quando.slice(0, 10) === giorno()), p = S.palestra.filter((x) => x.giorno === giorno()); figli.push(el('p', 'spunta', `Oggi fatto: ${[...l.map((x) => `${x.cosa.toLowerCase()} ${x.minuti} min${x.cosa === 'Pesi' && (giorniPesi()[giorno()] || {}).tipo ? ` (${SEDUTE[giorniPesi()[giorno()].tipo][0].toLowerCase()})` : ''}`), ...(l.some((x) => x.cosa === 'Pesi') ? [] : p.map((x) => SEDUTE[x.tipo][0].toLowerCase()))].join(', ')}`)); m = missione(giorno(1)); domani = true; }
   const k = m.giorno, turno = S.turni[k], quale = AEROBICO[S.scelta] ? S.scelta : 'corsa'; let titolo, testo, aria = false;
-  if (m.tipo === 'pesi') { const t = sedutaGiusta(k); [titolo, testo] = [`Palestra: ${SEDUTE[t][0].toLowerCase()}`, `In settimana la forza è indietro. Si parte da ${programma(t)[0][0].toLowerCase()}, 1–2 ripetizioni di margine.`]; }
+  if (m.tipo === 'pesi') { const t = tipoDel(k); [titolo, testo] = [`Palestra: ${SEDUTE[t][0].toLowerCase()}`, `In settimana la forza è indietro. Si parte da ${SEDUTE[t][1][0][0].toLowerCase()}, 1–2 ripetizioni di margine.`]; }
   else if (m.tipo === 'smonto') { [titolo, testo] = ['Smonto notte: dormi, poi 20–30 minuti a piedi', 'Fallo con la luce del giorno. Niente intensità: il recupero di oggi non è affidabile.']; aria = true; }
   else if (m.tipo === 'scarico') { [titolo, testo] = ['Giornata leggera: 30 minuti a piedi o mobilità', 'Il recupero è basso. Un giorno facile adesso vale più di una seduta fatta male.']; aria = true; }
   else { [titolo, testo] = AEROBICO[quale][1](m.minuti); aria = quale !== 'nuoto'; if (m.tipo === 'libero') testo = 'Settimana già piena: questo è di più, solo se ne hai voglia. ' + testo; else if (m.manca) testo += ` Per arrivare a 150 ne mancano ${it(m.manca, 0)}.`; }
@@ -96,7 +96,7 @@ disegni.missione = (box) => {
   figli.push(el('h2', 'sopra', domani ? 'Domani' : 'Oggi'), el('p', 'grande', titolo), el('p', '', testo));
   if (aria) { const r = rigaMeteo(k); if (r) figli.push(r); }
   if (turno && turno !== 'L' && !(aria && S.meteo)) figli.push(el('p', 'meteo', `Turno di ${TURNI[turno][0].toLowerCase()}: tempo utile dalle ${da} alle ${a}${turno === 'N' ? ', poi un\'ora e mezza di sonno prima di entrare' : ''}.`));
-  if (m.tipo === 'pesi' && !domani) { const b = el('button', 'btn pieno', S.bozza ? 'Riprendi la seduta' : 'Apri la scheda'); b.type = 'button'; b.onclick = () => vai('palestra'); figli.push(b); }
+  if (m.tipo === 'pesi' && !domani) { const b = el('button', 'btn pieno', 'Vedi gli esercizi'); b.type = 'button'; b.onclick = () => vai('palestra'); figli.push(b); }
   if (m.tipo === 'aerobico' || m.tipo === 'libero') figli.push(el('div', 'chip', ...Object.keys(AEROBICO).map((x) => { const b = el('button', '', AEROBICO[x][0]); b.type = 'button'; b.setAttribute('aria-pressed', x === quale); b.onclick = () => { S.scelta = x; scrivi(); daRifare.add('oggi'); disegna(); }; return b; })));
   if (aria && S.luogo && !finestra(k)) { const b = el('button', 'lk', 'Meteo non disponibile adesso: riprova'); b.type = 'button'; b.onclick = () => { b.textContent = 'Cerco…'; S.meteo = null; chiediMeteo().then(ridisegna, () => { b.textContent = 'Meteo non disponibile adesso: riprova'; }); }; figli.push(b); }
   if (aria && !S.luogo) { const b = el('button', 'lk', 'Aggiungi il meteo di dove sei'); b.type = 'button'; b.onclick = () => prendiLuogo(b); figli.push(b); }
@@ -196,50 +196,27 @@ disegni.corsa = (box) => {
   if (!c.n) return box.replaceChildren(...figli, nota('Nessuna corsa in questo periodo.'));
   figli.push(el('div', 'trio', ...[[c.n, c.n === 1 ? 'corsa' : 'corse'], [it(c.km, 0), 'km'], [c.dieci, 'da 10 km in su']].map(([a, b]) => el('div', '', el('b', '', a), el('span', '', b)))));
   if (c.lunga) figli.push(nota(`In media ${it(c.km / c.conKm)} km. La più lunga ${it(c.lunga.km)} km, il ${gma(c.lunga.quando)}.`));
-  for (const x of c.senza.slice(0, 3)) {
-    const f = el('form', 'kmcorsa'), i = el('input'); Object.assign(i, {type: 'text', inputMode: 'decimal', placeholder: 'km'}); i.setAttribute('aria-label', `Chilometri della corsa del ${gma(x.quando)}`);
-    const b = el('button', 'btn vuoto', 'Salva'); b.type = 'submit'; f.append(el('span', '', `Corsa del ${gm(x.quando)}, ${it(x.minuti, 0)} min: quanti km?`), i, b);
-    f.onsubmit = (e) => { e.preventDefault(); const v = numero(i.value); if (!(v > 0 && v <= 200)) { i.classList.add('male'); return i.focus(); } S.km[x.quando] = v; scrivi(); i.blur(); ridisegna(); };
-    figli.push(f);
-  }
+  if (c.senza) figli.push(nota(`${c.senza === 1 ? '1 corsa è ancora' : `${c.senza} corse sono ancora`} senza chilometri.`));
   if (nz) figli.push(el('h3', '', 'Quante corse in ogni zona'), nota('Contate per battito medio'), el('ul', 'righe quante', ...c.zone.map((n, i) => rigaBarra(`Zona ${i + 1}${i === 4 ? ' e oltre' : ''}`, n === 1 ? '1 corsa' : `${n} corse`, n / nz, `${Math.round(n / nz * 100)}%, ${fino(i)}`, `z${i + 1}`))));
-  const P = S.zone ? S.zone.periodi.filter((p) => p.da >= daSport()) : [];
+  const P = c.tempi || (S.zone ? S.zone.periodi.filter((p) => p.da >= daSport()) : []);
   if (P.length) {
     const m = minutiZone(P), t = d3.sum(m), bar = el('div', 'zone'), alta = (p) => { const z = minutiZone([p]); return (z[4] / d3.sum(z)) * 100; };
     m.forEach((v, i) => { if (v) { const b = el('i', `z${i + 1}`); b.style.flex = v; bar.append(b); } });
     figli.push(el('h3', '', 'Tempo vero in ogni zona'), nota(`Battito per battito, dal ${gma(P[0].da)} al ${gma(P.at(-1).a)}`), bar,
       el('ul', 'legzone', ...m.map((v, i) => el('li', '', el('span', '', el('i', `z${i + 1}`), `Zona ${i + 1}${i === 4 ? ' e oltre' : ''}`), el('b', '', `${it(v / t * 100, 0)}%`)))));
-    if (P.length > 1) { const a = alta(P[0]), b = alta(P.at(-1)); figli.push(el('p', '', `Sopra soglia (${S.zone.soglia} bpm) eri al ${it(a)}% del tempo fino al ${gm(P[0].a)}, poi al ${it(b)}%.`)); }
+    if (!c.tempi && P.length > 1) { const a = alta(P[0]), b = alta(P.at(-1)); figli.push(el('p', '', `Sopra soglia (${S.zone.soglia} bpm) eri al ${it(a)}% del tempo fino al ${gm(P[0].a)}, poi al ${it(b)}%.`)); }
   }
   box.replaceChildren(...figli);
 };
-// Sei tasti: tocchi i muscoli allenati quel giorno
-const tastiMuscoli = (k, dopo) => el('div', 'chip muscoli', ...Object.keys(GRUPPI).map((q) => { const b = bottone(GRUPPI[q], '', () => { segnaMuscolo(k, q); b.setAttribute('aria-pressed', (S.muscoli[k] || []).includes(q)); if (dopo) dopo(); }); b.setAttribute('aria-pressed', (S.muscoli[k] || []).includes(q)); return b; }));
-let tutteVuote = false;
 disegni.muscoli = (box) => {
-  const m = muscoliDa(daSport()), figli = [el('h2', '', 'Muscoli')];
+  const m = muscoliDa(daSport()), L = Object.keys(GRUPPI).map((q) => ({q, ...m.per[q]})).sort((a, b) => b.volte - a.volte), max = L[0].volte, figli = [el('h2', '', 'Muscoli')];
   if (!m.sedute) return box.replaceChildren(...figli, nota('Nessuna seduta di pesi in questo periodo.'));
-  figli.push(nota(`${m.sedute} ${m.sedute === 1 ? 'seduta' : 'sedute'} di pesi, ${it(m.minuti / 60, 0)} ore. Conta il muscolo principale di ogni esercizio.`));
-  const conto = el('div'), rifai = () => {
-    const n = muscoliDa(daSport()).per, L = Object.keys(GRUPPI).map((q) => ({q, ...n[q]})).sort((a, b) => b.volte - a.volte), max = L[0].volte;
-    conto.replaceChildren(max ? el('ul', 'righe quante', ...L.map((x) => rigaBarra(GRUPPI[x.q], x.volte === 1 ? '1 volta' : `${x.volte} volte`, x.volte / max, x.ultima ? `Ultima ${fa(x.ultima)}${x.serie ? `, ${x.serie} serie` : ''}` : 'Mai in questo periodo')))
-      : el('p', '', 'Il Garmin registra i pesi ma non cosa alleni. Tocca i muscoli delle sedute che ricordi: il conto sale subito.'));
-  };
-  rifai(); figli.push(conto);
-  if (m.vuoti.length) {
-    const G = giorniPesi(), l = tutteVuote ? m.vuoti : m.vuoti.slice(0, 4);
-    figli.push(el('h3', '', m.vuoti.length === 1 ? '1 seduta senza muscoli' : `${m.vuoti.length} sedute senza muscoli`), ...l.map((k) => el('div', 'segna', el('p', 'n1', `${gma(k)}, ${it(G[k].minuti, 0)} min${G[k].nota ? `. Su Garmin: ${G[k].nota.toLowerCase()}` : ''}`), tastiMuscoli(k, rifai))));
-    if (m.vuoti.length > l.length) figli.push(bottone(`Mostra le altre ${m.vuoti.length - l.length}`, 'btn vuoto', () => { tutteVuote = true; disegni.muscoli(box); }));
-  }
+  figli.push(nota(`${m.sedute} ${m.sedute === 1 ? 'seduta' : 'sedute'} di pesi, ${it(m.minuti / 60, 0)} ore`));
+  if (max) figli.push(el('ul', 'righe quante', ...L.map((x) => rigaBarra(GRUPPI[x.q], x.volte === 1 ? '1 volta' : `${x.volte} volte`, x.volte / max, x.ultima ? `Ultima ${fa(x.ultima)}${x.serie ? `, ${x.serie} serie` : ''}` : 'Mai in questo periodo'))));
+  else figli.push(el('p', '', 'Il conto parte dalla prossima seduta e va da solo.'));
+  if (max && m.scheda) figli.push(nota(`${m.scheda === 1 ? '1 seduta contata' : `${m.scheda} sedute contate`} secondo la scheda dell'app.`));
+  if (max && m.vuoti.length) figli.push(nota(`${m.vuoti.length === 1 ? 'Di 1 seduta' : `Di ${m.vuoti.length} sedute`} più vecchie non so cosa hai allenato.`));
   box.replaceChildren(...figli);
-};
-// In Oggi: dopo una seduta di pesi chiede solo cosa hai allenato
-let segno = '';
-disegni.cosahai = (box) => {
-  const G = giorniPesi(), k = [giorno(), giorno(-1)].find((x) => G[x] && (segno === x || !Object.keys(G[x].muscoli).length));
-  box.hidden = !k; if (!k) return;
-  segno = k;
-  box.replaceChildren(el('h2', '', 'Cosa hai allenato?'), nota(`Pesi di ${k === giorno() ? 'oggi' : 'ieri'}, ${it(G[k].minuti, 0)} minuti`), tastiMuscoli(k), bottone('Fatto', 'btn pieno', () => { segno = ''; if (S.muscoli[k]) ridisegna(); else box.hidden = true; }));
 };
 disegni.sedute = (tb) => tb.replaceChildren(...sedute().slice(0, 12).map((x) => el('tr', '', el('td', '', gm(x.quando) + (x.mano || x.storico ? '' : ' ' + x.quando.slice(11, 16))), el('td', '', x.cosa + (vero(x.km) ? `, ${it(x.km)} km` : '')), el('td', '', it(x.minuti, 0)), el('td', '', it(x.battito, 0)))));
 

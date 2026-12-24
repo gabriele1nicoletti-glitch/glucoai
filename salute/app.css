@@ -95,27 +95,14 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 #palestra .card{margin-top:12px}
 #palestra [data-draw]>.nota{margin:6px 4px 0}
 .giusta{border:1.5px solid var(--menta)}
-.elenco{margin-top:10px}.elenco li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--riga)}
-.elenco .nota{flex:none;font-variant-numeric:tabular-nums}
+.elenco{margin-top:10px}.elenco li{border-top:1px solid var(--riga)}
 .sed .btn{width:100%;margin-top:14px}
-.serie{display:grid;grid-template-columns:18px minmax(0,1fr) minmax(0,1fr) 56px;gap:10px;align-items:center;margin-top:10px}
-.serie .num{font:700 20px/1 var(--n);color:var(--soft)}
-.serie label{position:relative;display:block}
-.serie label span{position:absolute;left:12px;bottom:5px;font-size:12px;line-height:1;color:var(--soft);pointer-events:none}
-.serie input{height:56px;margin:0;padding:0 12px 14px;font:700 25px/1 var(--n);background:var(--incavo);border-color:transparent}
-.serie input::placeholder{font-size:0}
-.serie.ok input{background:var(--scelto)}
-.serie.manca input{border-color:var(--rosso)}
-.fatta{height:56px;border-radius:14px;border:2px solid var(--soft);background:none;color:transparent;cursor:pointer;display:grid;place-items:center;padding:0}
-.fatta svg{width:28px;height:28px;stroke-width:3}
-.serie.ok .fatta{background:var(--menta);border-color:var(--menta);color:var(--sull-azione)}
-.azioni{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0 -8px}
-.aggiungi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
-.aggiungi input,.aggiungi .btn{margin:0}
+.esercizio{display:grid;grid-template-columns:minmax(0,1fr) auto 46px;gap:10px;align-items:baseline;width:100%;min-height:48px;padding:11px 0;border:0;background:none;text-align:left;cursor:pointer}
+.esercizio b{font:700 20px/1.2 var(--n)}.esercizio small{font-size:14px;color:var(--soft);text-align:right;font-variant-numeric:tabular-nums}
+.contata{padding:14px 0;border-top:1px solid var(--riga)}.contata:first-child{border-top:0;padding-top:0}.contata:last-child{padding-bottom:0}
+.manca>form{margin-top:12px}
 .trio{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px}
 .trio b{display:block;font:700 36px/1 var(--n)}.trio span{font-size:14px;color:var(--soft)}
-.primato{font-weight:600;color:var(--ok)}
-.finita{border:1.5px solid var(--menta)}
 #palestra details .r1{font-size:15px}#palestra details .r1 b{font-size:18px;flex:0 1 auto;text-align:right}
 .riposo{position:fixed;z-index:6;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:616px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:8px 8px 8px 16px;border-radius:16px;background:var(--azione);color:var(--sull-azione);box-shadow:0 6px 24px rgba(0,0,0,.35)}
 .riposo span{font-size:15px;font-weight:500}.riposo b{font:700 32px/1 var(--n);flex:1;font-variant-numeric:tabular-nums;padding-left:6px}
@@ -134,10 +121,6 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 i.z1,.barra2 i.z1{background:var(--aer)}i.z2,.barra2 i.z2{background:color-mix(in oklab,var(--aer) 45%,var(--ambra))}i.z3,.barra2 i.z3{background:var(--ambra)}i.z4,.barra2 i.z4{background:color-mix(in oklab,var(--ambra) 45%,var(--rosso))}i.z5,.barra2 i.z5{background:var(--rosso)}
 .card h3{margin-top:24px}
 .chip+.nota{margin:10px 4px 0}.quante{margin-top:14px}.quante li{padding:10px 0}.quante .nota{margin:0}
-.muscoli{gap:8px;margin-top:8px}.muscoli button{padding:0 13px}.muscoli+.btn{margin-top:14px}
-.segna{padding:14px 0;border-bottom:1px solid var(--riga)}.segna:last-child{border-bottom:0;padding-bottom:0}.segna+.btn{margin-top:14px}
-.kmcorsa{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding:12px;border-radius:12px;background:var(--incavo);font-size:15px}
-.kmcorsa span{flex:1 1 100%}.kmcorsa input{flex:1;min-width:0;height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--riga);background:var(--carta)}.kmcorsa input.male{border-color:var(--rosso)}
 .zone{display:flex;gap:2px;height:30px;margin:14px 0 12px}.zone i{border-radius:4px}
 .legzone{display:grid;gap:8px;margin-bottom:14px}
 .legzone li{display:flex;justify-content:space-between;gap:12px;font-size:15px}

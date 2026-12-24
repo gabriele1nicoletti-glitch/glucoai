@@ -91,7 +91,7 @@ const meteo = () => chiediMeteo().then((n) => { if (n) ridisegna(); }, () => {})
 let giornoVisto = giorno();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !S.caricato) return;
-  if (giornoVisto !== giorno()) { giornoVisto = giorno(); memo = {}; ridisegna(); }
+  if (giornoVisto !== giorno()) { giornoVisto = giorno(); memo = {}; fissaProposta(); ridisegna(); }
   if (Date.now() - chiesto > 15 * 60000) { aggiorna(); meteo(); personali(); }
 });
 
@@ -135,6 +135,6 @@ function apri() {
   $$('.data-oggi').forEach((i) => { i.value = i.max = giorno(); });
   $('#periodo').hidden = Object.keys(S.giorni).length < 36;
   const chiesta = new URLSearchParams(location.search).get('vai');
-  ridisegna(); vai(S.bozza && !chiesta ? 'palestra' : $$('.scheda').some((s) => s.id === chiesta) ? chiesta : 'oggi'); scriviOra(); aggiorna(); meteo(); personali();
+  fissaProposta(); ridisegna(); vai($$('.scheda').some((s) => s.id === chiesta) ? chiesta : 'oggi'); scriviOra(); aggiorna(); meteo(); personali();
 }
 apri();

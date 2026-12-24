@@ -29,7 +29,7 @@ Gabriele vuole che le novità di salute dette in chat arrivino nell'app da sole.
 
 L'app lo scarica all'apertura. Prende solo le voci cambiate rispetto all'ultima volta: le correzioni fatte sul telefono restano. Per i soli dati non serve aumentare `VERSIONE`.
 
-## Storico da Intervals.icu
-`storico` nei dati cifrati: `[giorno, attività, minuti, km, battito medio, titolo]`, una riga per attività. Le attività del periodo 1/4–3/8/2026 su Intervals sono registrate due volte: qui sono scritte una volta sola.
-`zone`: soglia e minuti misurati nelle 7 zone di corsa, per periodo. `muscoli`: `{giorno: [gambe, schiena, petto, spalle, braccia, addome]}`. `km`: chilometri di una seduta, con la data e l'ora di Garmin come chiave.
-I dati dal vivo non portano i chilometri: per le corse nuove si scrivono nell'app o qui.
+## Sport: tutto automatico
+In palestra non si scrive niente. Una seduta di pesi registrata dal Garmin vale, nell'ordine: gli esercizi letti dall'orologio, la seduta corretta a mano, la seduta che l'app proponeva quel giorno (`viste`, si fissa alla prima apertura del giorno; `autoDal` è il primo giorno del conto).
+`storico`: `[giorno, attività, minuti, km, battito medio, titolo, minuti nelle 7 zone, serie per muscolo]`, una riga per attività. Le attività che su Intervals sono doppie vanno scritte una volta sola.
+Quando lo script del foglio risponde con `saluteSport`, l'app usa quello e ignora lo storico cifrato. `zone`: soglia e minuti nelle 7 zone di corsa per periodo, usati finché non arrivano quelli dello script.

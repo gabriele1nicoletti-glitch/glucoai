@@ -206,3 +206,16 @@ textarea{display:block;width:100%;padding:12px 14px;border:1.5px solid var(--rig
 .benvenuto details .btn{width:100%;margin-top:10px}
 @media(max-width:350px){.strumenti{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.gira svg{animation-duration:3s}.quadrante .on{animation:none}}
+
+/* Integratori */
+.presa{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:12px;align-items:center;width:100%;min-height:60px;padding:8px 0;border:0;border-top:1px solid var(--riga);background:none;text-align:left;cursor:pointer}
+.r1+.presa{margin-top:10px}.presa:last-child{padding-bottom:0}
+.presa b{display:block;font-weight:500}.presa small{display:block;font-size:14px;line-height:1.35;color:var(--soft)}
+.presa i{width:40px;height:40px;border-radius:12px;border:2px solid var(--soft);display:grid;place-items:center;color:transparent}
+.presa svg{width:22px;height:22px;stroke-width:3}
+.presa.ok i{background:var(--menta);border-color:var(--menta);color:var(--sull-azione)}.presa.ok b{color:var(--soft)}
+.inl{font:inherit;font-weight:600}
+.righe details{margin-bottom:-10px}
+.f-frase{display:grid;gap:12px;margin-top:12px}.f-frase label{font-size:14px;color:var(--soft)}.f-frase input{color:var(--testo)}
+.f-frase+.nota{margin-top:14px}
+.legato{max-width:none;text-align:left}

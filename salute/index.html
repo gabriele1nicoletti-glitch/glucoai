@@ -20,7 +20,7 @@
   <img src="icone/192.png" alt="" width="96" height="96">
   <h1>Salute</h1>
   <form id="f-parola" autocomplete="off">
-    <label>Scrivi la parola che ti ha dato Claude<input type="text" name="parola" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></label>
+    <label>Scrivi la frase che ti ha dato Claude<input type="text" name="parola" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></label>
     <button type="submit" class="btn pieno">Entra</button>
   </form>
   <p class="esito err" id="b-err" role="alert" hidden></p>
@@ -43,6 +43,7 @@
   <div class="strumenti" data-draw="strumenti"></div>
   <p class="avviso" id="avviso" role="status" hidden></p>
   <div class="card missione" data-draw="missione"></div>
+  <div class="card" data-draw="prendi" hidden></div>
   <div class="card" id="installa-card" hidden>
     <h2>Mettila sulla schermata Home</h2>
     <p>Si apre a tutto schermo, anche senza rete.</p>
@@ -94,8 +95,10 @@
   <header class="capo"><h1>Esami e visite</h1></header>
   <div class="card" data-draw="senzaesami" hidden>
     <h2>Mancano i tuoi esami</h2>
-    <p>Scegli il file SALUTE.txt che ti ha mandato Claude, oppure incolla il testo dalla chat.</p>
-    <label class="btn pieno">Scegli il file<input type="file" class="file-dati"></label>
+    <p>Scrivi la frase segreta: arrivano da soli, e da lì in poi si aggiornano.</p>
+    <form class="f-frase" data-draw="scollegata" autocomplete="off"><label>Frase segreta di Claude, 5 parole<input type="text" name="frase" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></label><button type="submit" class="btn pieno">Collega</button><p class="esito" role="status" hidden></p></form>
+    <p class="nota">Oppure usa il file SALUTE.txt o il testo della chat.</p>
+    <label class="btn vuoto">Scegli il file<input type="file" class="file-dati"></label>
     <button type="button" class="btn vuoto incolla">Incolla dalla chat</button>
     <textarea class="incollato" rows="4" placeholder="Tieni premuto qui e tocca Incolla" aria-label="Testo dei dati" autocomplete="off" spellcheck="false" hidden></textarea>
     <p class="esito dati-esito" role="status" hidden></p>
@@ -133,6 +136,8 @@
   <div class="card"><h2>Pressione, mmHg</h2><p class="nota">Obiettivo sotto 130/80. ADA</p><ul class="righe corte" data-draw="pressione"></ul>
     <p class="nota">Seduto da 5 minuti, braccio appoggiato, due misure a un minuto, mattina e sera per 7 giorni. Una settimana ogni 3 mesi basta.</p></div>
 
+  <h2 class="tit">Integratori</h2>
+  <div data-draw="integratori"></div>
   <h2 class="tit">Record</h2>
   <ul class="card righe" data-draw="record"></ul>
   <h2 class="tit">Turni</h2>
@@ -140,7 +145,9 @@
 
   <h2 class="tit">I tuoi dati</h2>
   <div class="card">
-    <p>Esami, peso, pressione, visite, turni e palestra stanno solo su questo telefono. Salva una copia ogni tanto, o mandala a Claude per farla leggere.</p>
+    <p class="st ok legato" data-draw="collegata" hidden></p>
+    <form class="f-frase" data-draw="scollegata" autocomplete="off"><label>Frase segreta di Claude, 5 parole<input type="text" name="frase" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></label><button type="submit" class="btn pieno">Collega</button><p class="esito" role="status" hidden></p></form>
+    <p>Quello che scrivi qui resta su questo telefono: Claude lo vede solo se gli mandi la copia. Quello che dici a Claude in chat arriva qui cifrato.</p>
     <div class="due"><button type="button" class="btn vuoto" id="esporta">Salva una copia</button><label class="btn vuoto">Carica un file<input type="file" class="file-dati"></label></div>
     <button type="button" class="btn vuoto incolla">Incolla dati dalla chat</button>
     <textarea class="incollato" rows="4" placeholder="Tieni premuto qui e tocca Incolla" aria-label="Testo dei dati" autocomplete="off" spellcheck="false" hidden></textarea>

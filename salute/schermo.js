@@ -230,6 +230,7 @@ function riassunto() {
   const l = sedute().filter((x) => x.quando.slice(0, 10) >= giorno(-27)), notti = Object.keys(S.giorni).filter((k) => k >= giorno(-27)).map((k) => S.giorni[k].sonno).filter(vero);
   r.push(`Attività, media di 4 settimane: ${it(l.filter((x) => x.cosa !== 'Pesi').reduce((a, x) => a + x.minuti, 0) / 4, 0)} minuti di aerobico e ${it(l.filter((x) => x.cosa === 'Pesi').length / 4)} sedute di pesi a settimana`);
   if (notti.length) r.push(`Sonno: ${it(media(notti))} ore a notte`);
+  if (S.integratori.length) r.push('', 'Cosa prendo:', ...S.integratori.map((x) => `- ${x.nome}, ${x.dose}, ${ogniQuanto(x)}`));
   const tardi = Object.keys(CONTROLLI).filter((k) => scadenza(k).stato === 'bad').map((k) => `${CONTROLLI[k][0]} (ultima volta ${gma(S.controlli[k])})`);
   if (tardi.length) r.push('', `Controlli in ritardo: ${tardi.join(', ')}`);
   const d = S.schede.filter((x) => x.domanda && E[x.esame]); if (d.length) r.push('', 'Da chiedere:', ...d.map((x) => `- ${ES[x.esame][0]}: ${x.domanda}`));
@@ -242,6 +243,25 @@ disegni.pressione = (ul) => {
   const l = misure().filter((m) => m.sis && m.dia).reverse().slice(0, 7);
   ul.replaceChildren(...(l.length ? l.map((m) => { const alta = m.sis > 130 || m.dia > 80, pari = !alta && (m.sis === 130 || m.dia === 80); return el('li', 'r1', el('span', '', gma(m.giorno)), el('b', '', `${m.sis}/${m.dia}`), el('span', 'st ' + (alta || pari ? 'warn' : 'ok'), alta ? 'sopra' : pari ? 'al limite' : 'a posto')); }) : [el('li', '', nota('Nessuna misura ancora.'))]));
 };
+
+/* ---- Integratori ---- */
+disegni.prendi = (box) => {
+  const l = daPrendere(giorno()), fatti = presi(giorno()), n = l.filter((x) => fatti.includes(x.id)).length; box.hidden = !l.length;
+  box.replaceChildren(el('div', 'r1', el('h2', '', 'Da prendere oggi'), el('span', n === l.length ? 'st ok' : 'nota', n === l.length ? 'tutto preso' : `${n} su ${l.length}`)), ...l.map((x) => {
+    const si = fatti.includes(x.id), b = el('button', 'presa' + (si ? ' ok' : ''), el('span', '', el('b', '', x.nome), el('small', '', `${x.dose}, ${x.quando}`)), el('i')); b.type = 'button'; b.setAttribute('aria-pressed', si);
+    b.querySelector('i').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    b.onclick = () => { segnaPreso(x.id); disegni.prendi(box); }; return b;
+  }));
+};
+disegni.integratori = (box) => {
+  if (!S.integratori.length) return box.replaceChildren(el('div', 'card', nota('Nessuno ancora. Dilli a Claude in chat: con la frase segreta arrivano qui da soli.')));
+  const figli = [el('ul', 'card righe', ...S.integratori.map((x) => el('li', '', el('div', 'r1', el('span', 'n1', x.nome), el('b', '', x.dose)), nota(`${ogniQuanto(x)[0].toUpperCase() + ogniQuanto(x).slice(1)}, ${x.quando}`), el('details', '', el('summary', '', 'Perché, e quando finisce'), x.perche ? el('p', '', x.perche) : null, x.poi ? el('p', '', x.poi) : null))))];
+  if (S.spesa.length) figli.push(el('div', 'card', el('h2', '', 'La prossima volta che compri'), ...S.spesa.flatMap((x) => [el('p', 'n1', x.nome), nota(x.quando), el('p', '', x.cosa)])));
+  if (S.evita.length) figli.push(el('details', 'card', el('summary', '', 'Meglio evitare'), ...S.evita.map((x) => el('p', '', el('b', 'inl', x.nome), `: ${x.perche}`))));
+  box.replaceChildren(...figli);
+};
+disegni.collegata = (p) => { p.hidden = !S.chiave; p.textContent = S.remoto ? `Collegata a Claude: ultimo aggiornamento ${gm(S.remoto)} alle ${new Date(S.remoto).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome'})}.` : 'Collegata a Claude.'; };
+disegni.scollegata = (f) => { f.hidden = !!S.chiave; };
 
 /* ---- Io: turni e record ---- */
 let mese = 0;

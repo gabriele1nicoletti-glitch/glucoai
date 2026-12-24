@@ -2,7 +2,7 @@
 // Garmin e glicemia arrivano dallo stesso indirizzo di GlucoAI. Esami, peso, pressione e visite stanno solo sul telefono: mai scriverli in questi file.
 const FONTE = 'https://script.google.com/macros/s/AKfycbxmbF5gsfh2SMA7RR8OEIwF68zLtNTeEX9hCkMcVv-qIVhe-mv0zeBq5DD5fyuJpYkPwQ/exec';
 const MEMORIA = 'salute_app_v1';
-const VUOTO = () => ({app: 'salute', versione: 1, caricato: false, esami: [], misure: {}, controlli: {}, schede: [], sedute: {}, giorni: {}, tir: {}, finestre: {}, agg: '', turni: {}, palestra: [], bozza: null, programma: null, luogo: null, meteo: null, scelta: ''});
+const VUOTO = () => ({app: 'salute', versione: 1, caricato: false, esami: [], misure: {}, controlli: {}, schede: [], sedute: {}, giorni: {}, tir: {}, finestre: {}, agg: '', turni: {}, palestra: [], bozza: null, programma: null, luogo: null, meteo: null, scelta: '', integratori: [], spesa: [], evita: [], prese: {}, chiave: '', remoto: '', remotoPrec: {}});
 
 let S = VUOTO();
 try { S = {...S, ...JSON.parse(localStorage.getItem(MEMORIA) || '{}')}; } catch { /* memoria illeggibile: si riparte vuoti */ }
@@ -86,6 +86,10 @@ function carica(testo) {
   for (const x of Array.isArray(f.palestra) ? f.palestra : []) if (x && DATA.test(x.giorno) && Array.isArray(x.es) && !S.palestra.some((y) => y.id === x.id)) S.palestra.push(x);
   if (f.luogo && num(f.luogo.lat) && num(f.luogo.lon) && !S.luogo) S.luogo = {lat: f.luogo.lat, lon: f.luogo.lon, nome: String(f.luogo.nome || '').slice(0, 40)};
   if (Array.isArray(f.schede) && f.schede.length) S.schede = f.schede.filter((x) => ES[x.esame]).map((x) => ({esame: x.esame, testo: String(x.testo || ''), domanda: String(x.domanda || '')}));
+  const t = (v, n = 400) => String(v ?? '').slice(0, n), lista = (v) => Array.isArray(v) ? v.filter((x) => x && x.nome) : null, soloNumeri = (v) => Array.isArray(v) ? v.filter(num) : null;
+  if (lista(f.integratori)) S.integratori = lista(f.integratori).map((x) => ({id: t(x.id || x.nome, 40), nome: t(x.nome, 60), dose: t(x.dose, 60), quando: t(x.quando, 90), perche: t(x.perche), poi: t(x.poi), giorni: soloNumeri(x.giorni), mesi: soloNumeri(x.mesi)}));
+  if (lista(f.spesa)) S.spesa = lista(f.spesa).map((x) => ({nome: t(x.nome, 60), quando: t(x.quando, 90), cosa: t(x.cosa, 700)}));
+  if (lista(f.evita)) S.evita = lista(f.evita).map((x) => ({nome: t(x.nome, 60), perche: t(x.perche)}));
   S.caricato = true;
   return scrivi() ? null : 'è giusto, ma il telefono non lascia salvare: libera spazio in Chrome e riprova';
 }
@@ -96,6 +100,43 @@ async function parolaGiusta(t) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(t).trim().toLowerCase()));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('') === '38bf7da3dff480df74f248a66c3c753ef476cb4f3c9d006424169ba47c19eb0e';
 }
+
+/* ---- Dati che Claude aggiorna ---- */
+// personali.json è cifrato: AES-256-GCM, con la chiave ricavata dalla frase (PBKDF2, 600.000 giri). Sul telefono resta la chiave, non la frase
+const daB64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0)), aB64 = (u) => btoa(String.fromCharCode(...u));
+async function scaricaCifrati() { const r = await fetch('personali.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw new Error('rete'); return r.json(); }
+async function apriCifrati(c, chiave) {
+  const k = await crypto.subtle.importKey('raw', daB64(chiave), 'AES-GCM', false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: daB64(c.iv)}, k, daB64(c.dati))));
+}
+const pulisciFrase = (t) => String(t).toLowerCase().replace(/[^a-zàèéìòù]+/g, ' ').trim();
+// Prende solo quello che è cambiato dall'ultima volta: le correzioni fatte sul telefono restano
+function applicaRemoto(f) {
+  if (!f || f.app !== 'salute' || f.aggiornato === S.remoto) return false;
+  const prima = S.remotoPrec || {}, ora = {}, nuovo = {...f};
+  const diverso = (k, v) => { ora[k] = JSON.stringify(v); return prima[k] !== ora[k]; };
+  nuovo.esami = (f.esami || []).filter((e) => diverso(`esame ${e.giorno} ${e.esame}`, e));
+  for (const c of ['misure', 'controlli', 'turni']) nuovo[c] = Object.fromEntries(Object.entries(f[c] || {}).filter(([k, v]) => diverso(`${c} ${k}`, v)));
+  if (carica(JSON.stringify(nuovo))) return false;
+  S.remotoPrec = ora; S.remoto = f.aggiornato; return scrivi();
+}
+// Restituisce il problema da mostrare, oppure null
+async function collega(frase) {
+  let c; try { c = await scaricaCifrati(); } catch { return 'Non riesco a scaricare i dati: controlla la rete e riprova.'; }
+  try {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pulisciFrase(frase)), 'PBKDF2', false, ['deriveBits']);
+    const chiave = aB64(new Uint8Array(await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: daB64(c.sale), iterations: c.giri}, base, 256)));
+    const f = await apriCifrati(c, chiave); S.chiave = chiave; S.remoto = ''; applicaRemoto(f); return null;
+  } catch { return 'La frase non è giusta: controlla le 5 parole nella chat con Claude.'; }
+}
+async function aggiornaPersonali() { if (!S.chiave) return false; return applicaRemoto(await apriCifrati(await scaricaCifrati(), S.chiave)); }
+
+/* ---- Integratori ---- */
+const GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'], MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const daPrendere = (k) => { const d = new Date(k + 'T12:00:00Z'); return S.integratori.filter((x) => (!x.giorni || x.giorni.includes(d.getUTCDay())) && (!x.mesi || x.mesi.includes(d.getUTCMonth() + 1))); };
+const presi = (k) => S.prese[k] || [];
+function segnaPreso(id) { const k = giorno(), l = presi(k); S.prese[k] = l.includes(id) ? l.filter((x) => x !== id) : [...l, id]; for (const g of Object.keys(S.prese)) if (g < giorno(-120)) delete S.prese[g]; scrivi(); }
+const ogniQuanto = (x) => [x.giorni ? x.giorni.map((g) => GIORNI[g]).join(' e ') : 'ogni giorno', x.mesi ? `da ${MESI[x.mesi[0] - 1]} a ${MESI[x.mesi.at(-1) - 1]}` : ''].filter(Boolean).join(', ');
 
 /* ---- Tabelle ---- */
 // nome, unità, riferimento scritto, è dentro?, valori credibili

@@ -46,7 +46,7 @@ $('#visita').onclick = async () => {
   catch (e) { if (e.name !== 'AbortError') esito(p, 'Non riesco a condividerlo da qui.', true); }
 };
 $('#esporta').onclick = async () => {
-  const nome = `salute-copia-${giorno()}.json`, blob = new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}), a = el('a');
+  const nome = `salute-copia-${giorno()}.json`, blob = new Blob([JSON.stringify({...S, chiave: '', remotoPrec: {}}, null, 1)], {type: 'application/json'}), a = el('a');
   a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   esito($('#dati-esito'), `Salvata nei download: ${nome}`);
 };
@@ -85,13 +85,14 @@ async function aggiorna() {
   catch { a.textContent = S.agg ? `Garmin e glicemia non raggiungibili: vedi i dati del ${gm(S.agg)} alle ${S.agg.slice(11, 16)}.` : 'Garmin e glicemia non raggiungibili: controlla la rete e tocca Aggiorna.'; a.hidden = false; }
   inCorso = false; $('#aggiorna').classList.remove('gira'); scriviOra();
 }
-$('#aggiorna').onclick = aggiorna;
+const personali = () => aggiornaPersonali().then((n) => { if (n) ridisegna(); }, () => {});
+$('#aggiorna').onclick = () => { aggiorna(); personali(); };
 const meteo = () => chiediMeteo().then((n) => { if (n) ridisegna(); }, () => {});
 let giornoVisto = giorno();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !S.caricato) return;
   if (giornoVisto !== giorno()) { giornoVisto = giorno(); memo = {}; ridisegna(); }
-  if (Date.now() - chiesto > 15 * 60000) { aggiorna(); meteo(); }
+  if (Date.now() - chiesto > 15 * 60000) { aggiorna(); meteo(); personali(); }
 });
 
 /* ---- Installazione ---- */
@@ -112,12 +113,20 @@ if ('serviceWorker' in navigator) {
 $$('.nav button').forEach((b) => { b.onclick = () => vai(b.dataset.vai); });
 $$('#periodo button').forEach((b) => { b.onclick = () => { giorniVisti = Number(b.dataset.g); $$('#periodo button').forEach((x) => x.setAttribute('aria-pressed', x === b)); daRifare.add('andamento'); disegna(); }; });
 $$('#vista button').forEach((b) => { b.onclick = () => { vista = b.dataset.v; $$('#vista button').forEach((x) => x.setAttribute('aria-pressed', x === b)); $$('.vista').forEach((x) => { x.hidden = x.id !== 'v-' + vista; }); daRifare.add('andamento'); disegna(); }; });
-// La parola fa entrare subito; gli esami si aggiungono dopo, con il file o incollando
+// La frase di 5 parole collega ai dati che Claude aggiorna. La parola sola fa entrare senza esami
+const tieniDati = () => { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); };
 $('#f-parola').onsubmit = async (e) => {
-  e.preventDefault(); const c = e.target.elements.parola;
-  if (!(await parolaGiusta(c.value))) return esito($('#b-err'), 'Non è questa. Controlla la parola nella chat con Claude.', true);
-  S.caricato = true; scrivi(); c.blur(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); apri();
+  e.preventDefault(); const c = e.target.elements.parola, b = e.target.querySelector('button'); if (!c.value.trim() || b.disabled) return;
+  b.disabled = true; b.textContent = 'Apro…'; const male = (await parolaGiusta(c.value)) ? null : await collega(c.value); b.disabled = false; b.textContent = 'Entra';
+  if (male) return esito($('#b-err'), male, true);
+  S.caricato = true; scrivi(); c.blur(); tieniDati(); apri();
 };
+$$('.f-frase').forEach((f) => { f.onsubmit = async (e) => {
+  e.preventDefault(); const c = f.elements.frase, b = f.querySelector('button'), p = f.querySelector('.esito'); if (!c.value.trim() || b.disabled) return;
+  b.disabled = true; b.textContent = 'Collego…'; const male = await collega(c.value); b.disabled = false; b.textContent = 'Collega';
+  if (male) return esito(p, male, true);
+  c.value = ''; c.blur(); tieniDati(); ridisegna();
+}; });
 let larghezza = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== larghezza) { larghezza = innerWidth; ridisegna(); } });
 function apri() {
@@ -126,6 +135,6 @@ function apri() {
   $$('.data-oggi').forEach((i) => { i.value = i.max = giorno(); });
   $('#periodo').hidden = Object.keys(S.giorni).length < 36;
   const chiesta = new URLSearchParams(location.search).get('vai');
-  ridisegna(); vai(S.bozza && !chiesta ? 'palestra' : $$('.scheda').some((s) => s.id === chiesta) ? chiesta : 'oggi'); scriviOra(); aggiorna(); meteo();
+  ridisegna(); vai(S.bozza && !chiesta ? 'palestra' : $$('.scheda').some((s) => s.id === chiesta) ? chiesta : 'oggi'); scriviOra(); aggiorna(); meteo(); personali();
 }
 apri();

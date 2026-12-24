@@ -6,12 +6,6 @@ function bgClass(v) {
   return 'c-amber';
 }
 
-function tierBadgeClass(tier) {
-  if (tier === 'Dato_Affidabile') return 'b-ok';
-  if (tier === 'Con_Confondenti') return 'b-warn';
-  return 'b-info';
-}
-
 function pctRange(series) {
   const vals = (series || []).map(p => Number(p.v)).filter(v => !isNaN(v));
   if (vals.length < 4) return null;
@@ -23,6 +17,5 @@ const riquadro = (lbl, val, sub, cls = 'sm') => `<div class="kpi"><div class="lb
 const barraRange = (b, i, a) => `<div class="bar-b" style="width:${b}%"></div><div class="bar-i" style="width:${i}%"></div><div class="bar-a" style="width:${a}%"></div>`;
 // Dentro una seduta di pesi il cardio si riconosce dal battito: "Forza" sono i pesi, riscaldamento compreso, "Forza_Cardio" sono pesi con almeno 20 minuti di cardio
 const conPesi = prof => /^Forza/.test(prof || '');
-const nomeProfilo = prof => ({ Forza: 'Pesi', 'Forza Cardio': 'Pesi con cardio' })[pulito(prof)] || pulito(prof);
 const variazione = v => v === null || v === undefined ? '--' : (v >= 0 ? `+${v}` : `${v}`);
 

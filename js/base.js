@@ -5,6 +5,11 @@ const STORAGE_KEY = 'glucoai_webapp_url_v3';
 
 if (/[?&]setup\b/.test(location.search)) document.documentElement.classList.add('setup');
 const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// Gli orari del foglio sono sempre quelli di Roma, anche se il telefono è su un altro fuso
+function romaMs(dt) {
+  const u = Date.parse(String(dt).slice(0, 16).replace(' ', 'T') + ':00Z');
+  return u ? 2 * u - Date.parse(new Date(u).toLocaleString('sv-SE', { timeZone: 'Europe/Rome' }).replace(' ', 'T') + 'Z') : NaN;
+}
 const pulito = v => String(v ?? '--').replace(/_/g, ' ').replace(/Z(\d) Z(\d)/, 'Z$1–Z$2');
 
 const ARROWS = {

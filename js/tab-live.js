@@ -82,10 +82,11 @@ function renderChart24h() {
 }
 
 // Il totale vale fino all'ultimo bolo o carbo ricevuto, da FX Watcher o da Glooko
+function oraHud() { return romaMs(state.hud?.updatedAt || '') || Date.now(); }
 function cho24Fino() {
   const ult = String(state.hud?.ultimoEvento || '');
   if (ult) return ` · ultimo dato ${ult.slice(0, 10) === String(state.hud.updatedAt).slice(0, 10) ? '' : ddmm(ult) + ' '}${ult.slice(11, 16)}`;
-  const fino = String(state.hud?.insulinaFino || ''), t = Date.parse(fino.replace(' ', 'T'));
+  const fino = String(state.hud?.insulinaFino || ''), t = romaMs(fino);
   return t && oraHud() - t > 2 * 3600000 ? ` · fino a ${ddmm(fino)} ${fino.slice(11, 16)}` : ' (24h)';
 }
 
@@ -109,9 +110,9 @@ function renderEvents24h() {
       return `<div class="item">
         <div class="item-top">
           <div class="item-title c-purple">${hhmm} · ${esc(e.desc)}</div>
-          <span class="badge ${tierBadgeClass(e.tier)}">${pulito(e.tier || '--')}</span>
+          <span class="badge b-info">Sport</span>
         </div>
-        <div class="item-sub">${nomeProfilo(e.fascia)} · ${e.dur} min · Δ ${variazione(e.delta)} mg/dL</div>
+        <div class="item-sub">${e.dur} min${typeof e.delta === 'number' ? ` · durante ${e.delta < 0 ? 'scesa' : 'salita'} di ${Math.abs(e.delta)} mg/dL` : ''}</div>
       </div>`;
     }
     const minIpo = e.esito === 'Pulito' ? minimoIpoDopo(e) : null;

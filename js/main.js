@@ -3,7 +3,7 @@ const SCHEDE = {
   live: [renderLiveHero, renderSfidaLive, renderChart24h, renderEvents24h],
   glicemia: [renderGlicemia, renderSettimane],
   salute: [renderSalute],
-  sport: [renderIpoSport, renderSport, renderFueling],
+  sport: [renderSport],
   sfida: [renderSfida],
   regole: [renderRegole]
 };

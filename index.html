@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#050810">
 <title>GlucoAI // 360°</title>
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body data-scheda="live">
 
@@ -158,27 +158,10 @@
 
   <!-- TAB 4: SPORT -->
   <section class="tab-panel" id="tab-sport">
-    <div class="card">
-      <div class="card-title"><span>IPO E SPORT: QUANDO ARRIVANO</span><span class="tag-sub" id="ipoSportBadge">--</span></div>
-      <div class="hint">In quante sessioni è iniziata un'ipo (sotto 70 per almeno 15 minuti), per distanza dalla fine. Si conta fino alla sessione successiva.</div>
-      <div id="ipoSportBox"><div class="item-sub">In attesa dei dati…</div></div>
-    </div>
+    <div id="sportBox" class="sf-box"><div class="card"><div class="item-sub">In attesa dei dati…</div></div></div>
 
     <div class="card">
-      <div class="card-title"><span>PROFILI & IOB PRE-SPORT</span><span class="tag-sub">STORICO 30G</span></div>
-      <div class="hint">Variazione durante l'attività e minimo dopo, divisi per insulina attiva (IOB) alla partenza. Il minimo dopo conta solo fino al primo bolo successivo (massimo 6 ore), così un pasto dopo non rovina un'uscita.</div>
-      <div class="list" id="correlSportList"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>CARBO DURANTE LO SPORT</span><span class="tag-sub" id="fuelBadge">--</span></div>
-      <div class="hint">Grammi l'ora presi durante la sessione: per alimentare lo sforzo o per correggere un calo. A destra il minimo dopo: verde da 90, giallo 70–89, rosso sotto 70.</div>
-      <div id="fuelBox"></div>
-      <div class="legend"><span><i style="background:#38bdf8"></i>per lo sforzo</span><span><i style="background:#ef4444"></i>per correggere</span></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>ULTIME 15 SESSIONI</span></div>
+      <div class="card-title"><span>LE ULTIME SEDUTE</span></div>
       <div class="list" id="sportList"></div>
     </div>
   </section>
@@ -224,16 +207,16 @@
   </button>
 </nav>
 
-<script src="js/base.js"></script>
+<script src="js/base.js?v=2"></script>
 <script src="js/dati.js?v=5"></script>
-<script src="js/comuni.js?v=3"></script>
+<script src="js/comuni.js?v=4"></script>
 <script src="js/storico.js?v=6"></script>
-<script src="js/tab-live.js?v=9"></script>
+<script src="js/tab-live.js?v=10"></script>
 <script src="js/tab-glicemia.js?v=4"></script>
 <script src="js/tab-salute.js?v=2"></script>
-<script src="js/tab-sport.js?v=4"></script>
+<script src="js/tab-sport.js?v=5"></script>
 <script src="js/tab-regole.js"></script>
 <script src="js/tab-sfida.js?v=5"></script>
-<script src="js/main.js?v=6"></script>
+<script src="js/main.js?v=7"></script>
 </body>
 </html>

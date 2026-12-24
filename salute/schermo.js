@@ -98,6 +98,7 @@ disegni.missione = (box) => {
   if (turno && turno !== 'L' && !(aria && S.meteo)) figli.push(el('p', 'meteo', `Turno di ${TURNI[turno][0].toLowerCase()}: tempo utile dalle ${da} alle ${a}${turno === 'N' ? ', poi un\'ora e mezza di sonno prima di entrare' : ''}.`));
   if (m.tipo === 'pesi' && !domani) { const b = el('button', 'btn pieno', S.bozza ? 'Riprendi la seduta' : 'Apri la scheda'); b.type = 'button'; b.onclick = () => vai('palestra'); figli.push(b); }
   if (m.tipo === 'aerobico' || m.tipo === 'libero') figli.push(el('div', 'chip', ...Object.keys(AEROBICO).map((x) => { const b = el('button', '', AEROBICO[x][0]); b.type = 'button'; b.setAttribute('aria-pressed', x === quale); b.onclick = () => { S.scelta = x; scrivi(); daRifare.add('oggi'); disegna(); }; return b; })));
+  if (aria && S.luogo && !finestra(k)) { const b = el('button', 'lk', 'Meteo non disponibile adesso: riprova'); b.type = 'button'; b.onclick = () => { b.textContent = 'Cerco…'; S.meteo = null; chiediMeteo().then(ridisegna, () => { b.textContent = 'Meteo non disponibile adesso: riprova'; }); }; figli.push(b); }
   if (aria && !S.luogo) { const b = el('button', 'lk', 'Aggiungi il meteo di dove sei'); b.type = 'button'; b.onclick = () => prendiLuogo(b); figli.push(b); }
   if (m.tipo !== 'smonto') { const p = nota('Prima di partire guarda la glicemia su '), l = el('a', '', 'GlucoAI'); l.href = '../'; p.append(l, ' e porta gli zuccheri.'); figli.push(p); }
   box.replaceChildren(...figli);
@@ -105,7 +106,7 @@ disegni.missione = (box) => {
 function prendiLuogo(b) {
   if (!navigator.geolocation) { b.textContent = 'Posizione non disponibile'; return; }
   b.textContent = 'Cerco…';
-  navigator.geolocation.getCurrentPosition((p) => { S.luogo = {lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100, nome: ''}; S.meteo = null; scrivi(); chiediMeteo().then(ridisegna, () => { b.textContent = 'Meteo non raggiungibile, riprova'; }); }, () => { b.textContent = 'Permesso negato: attiva la posizione per Salute e riprova'; }, {maximumAge: 3600000, timeout: 15000});
+  navigator.geolocation.getCurrentPosition((p) => { S.luogo = {lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100, nome: ''}; S.meteo = null; scrivi(); chiediMeteo().then(ridisegna, ridisegna); }, () => { b.textContent = 'Permesso negato: attiva la posizione per Salute e riprova'; }, {maximumAge: 3600000, timeout: 15000});
 }
 
 /* ---- Settimana e cose in sospeso ---- */

@@ -269,6 +269,9 @@
   .sp-c.ok { background: rgba(34,197,94,.14); border-color: rgba(34,197,94,.35); }
   .sp-c.mid { background: rgba(245,158,11,.14); border-color: rgba(245,158,11,.35); }
   .sp-c.no { background: rgba(239,68,68,.18); border-color: rgba(239,68,68,.4); }
+  .sp-cosa { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px 10px; margin: 0; font-size: 13px; line-height: 1.45; }
+  .sp-cosa dt { font-weight: 700; color: var(--accent); }
+  .sp-cosa dd { margin: 0; }
   .sp-t { margin-bottom: 8px; }
   .sp-how { margin-top: 0; }
   .sp-riga { font-size: 13px; margin: 3px 0; }

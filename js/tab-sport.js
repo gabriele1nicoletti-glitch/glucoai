@@ -1,7 +1,7 @@
 // Scheda SPORT. In alto, per ogni sport, cosa succede di solito alla glicemia e quando arrivano le ipo. Sotto, le ultime sedute.
 /* ---------- TAB 4: SPORT ---------- */
-// Le ipo si cercano da quando parti a 6 ore dopo la fine. Con meno di 3 sedute uno sport non ha ancora il suo riquadro
-const ORA_MS = 3600000, ORE_DOPO = 6, SEDUTE_MIN = 3, SEDUTE_SUBITO = 4;
+// Si guarda da quando parti a 6 ore dopo la fine. Con meno di 3 sedute uno sport non ha ancora il suo riquadro
+const ORA_MS = 3600000, ORE_DOPO = 6, SEDUTE_MIN = 3, SEDUTE_SUBITO = 4, SEDUTE_ELENCO = 15;
 const FINESTRE = [['Durante', null, 0], ['Prime 2 ore', 0, 2], ['Da 2 a 6 ore', 2, ORE_DOPO]];
 const INFLUENZE = {
   'IOB Pre Alto': 'molta insulina attiva alla partenza', 'Pasto Pre Sport': 'avevi mangiato da poco',
@@ -23,6 +23,7 @@ function letture(a, b) {
   for (let i = Math.ceil(a / PASSO); i < b / PASSO; i++) { const v = storico.v[i - storico.da]; if (v) x.push(v); }
   return x;
 }
+const minimo = (a, b) => { const x = letture(a, b); return x.length ? Math.min(...x) : null; };
 const coperta = (a, b) => b > a && letture(a, b).length >= (b - a) / PASSO * 0.7;
 
 // Sedute dalla più vecchia. Quelle in viaggio restano in elenco ma fuori dai conti: gli orari non combaciano con la glicemia
@@ -37,9 +38,12 @@ function sedute() {
     s.limite = Math.min(s.stop, s.t1 + ORE_DOPO * ORA_MS);
     s.inCorso = s.stop === ora && ora < s.t1 + ORE_DOPO * ORA_MS;
     s.vista = pronto && !s.viaggio && coperta(s.t0, s.limite);
-    s.minDopo = s.vista && coperta(s.t1, s.limite) ? Math.min(...letture(s.t1, s.limite)) : s.min6h;
-    s.ipoDurante = s.vista && ipo.some(e => e.t >= s.t0 && e.t < s.t1);
-    s.ipoDopo = s.vista ? ipo.find(e => e.t >= s.t1 && e.t < s.limite) : undefined;
+    s.minDopo = s.vista && coperta(s.t1, s.limite) ? minimo(s.t1, s.limite) : s.min6h;
+    // Durante conta ogni lettura sotto 70, anche se eri già sotto alla partenza
+    s.minDurante = Math.min(...numeri([s.minDur, s.vista ? minimo(s.t0, s.t1) : null, s.bgFine]));
+    s.sottoDurante = !s.viaggio && s.minDurante < 70;
+    s.sottoDopo = s.vista && s.minDopo < 70;
+    if (s.sottoDopo) for (let t = Math.ceil(s.t1 / PASSO) * PASSO; s.primoSotto === undefined; t += PASSO) { const v = storico.v[t / PASSO - storico.da]; if (v && v < 70) s.primoSotto = t - s.t1; }
   });
   return { l, ipo };
 }
@@ -50,68 +54,100 @@ function renderSport() {
   utili.forEach(s => (gruppi[s.sport] = gruppi[s.sport] || []).push(s));
   const nomi = Object.keys(gruppi).sort((a, b) => gruppi[b].length - gruppi[a].length), pieni = nomi.filter(n => gruppi[n].length >= SEDUTE_MIN);
   if (attesa) box.innerHTML = `<div class="card">${attesa}</div>`;
-  else box.innerHTML = pieni.map(n => cartaSport(n, gruppi[n], ipo)).join('') + cartaDopo(utili, ipo, nomi.filter(n => !pieni.includes(n)).map(n => `${n.toLowerCase()} ${gruppi[n].length}`));
-  elencoSedute(l.slice().reverse());
+  else box.innerHTML = pieni.map(n => cartaSport(n, gruppi[n], l)).join('') + cartaDopo(utili, ipo, nomi.filter(n => !pieni.includes(n)).map(n => `${n.toLowerCase()} ${gruppi[n].length}`));
+  elencoSedute(l.slice(-SEDUTE_ELENCO).reverse());
 }
 
 /* ---- Un riquadro per sport ---- */
-function cartaSport(nome, g, ipo) {
-  const viste = g.filter(s => s.vista), con = viste.filter(s => s.ipoDopo), dur = viste.filter(s => s.ipoDurante), n = viste.length;
-  const quando = con.length >= 3 ? `, di solito ${durataBreve(quantile(con.map(s => s.ipoDopo.t - s.t1), 0.5))} dopo la fine` : '';
-  const frase = !n ? 'Manca il sensore in queste sedute.'
-    : !dur.length && !con.length ? 'Mai sotto 70, né durante né nelle 6 ore dopo.'
-    : !dur.length ? `Durante mai sotto 70. <strong>Dopo sì: ${volteSu(con.length, n)}</strong>${quando}.`
-    : !con.length ? `<strong>Sotto 70 durante: ${volteSu(dur.length, n)}.</strong> Dopo mai.`
-    : `Sotto 70 <strong>durante ${volteSu(dur.length, n)}</strong> e <strong>dopo ${volteSu(con.length, n)}</strong>${quando}.`;
+function cartaSport(nome, g, tutte) {
+  const dur = g.filter(s => s.sottoDurante), gia = dur.filter(s => s.bgPre < 70), viste = g.filter(s => s.vista), dopo = viste.filter(s => s.sottoDopo);
+  const quando = dopo.length >= 3 ? `, di solito ${durataBreve(quantile(dopo.map(s => s.primoSotto), 0.5))} dalla fine` : '';
+  const fDur = dur.length ? `Sotto 70 <strong>durante ${volteSu(dur.length, g.length)}</strong>${gia.length ? ` (${gia.length === 1 ? 'una' : gia.length} partendo già sotto)` : ''}` : 'Durante mai sotto 70';
+  const fDopo = !viste.length ? '' : dopo.length ? `${dur.length ? ' e' : '. Dopo sì:'} <strong>${dur.length ? 'dopo ' : ''}${volteSu(dopo.length, viste.length)}</strong>${quando}` : dur.length ? '. Dopo mai' : ', e nemmeno nelle 6 ore dopo';
   const celle = FINESTRE.map(([lbl, da, a]) => {
-    const f = contaFinestra(g, ipo, da, a), q = f.con / f.n;
+    const f = da === null ? { n: g.length, con: dur.length } : contaFinestra(g, da, a), q = f.con / f.n;
     return `<div class="sp-c ${f.n < SEDUTE_MIN ? '' : !f.con ? 'ok' : q < 0.34 ? 'mid' : 'no'}"><span>${lbl}</span><b>${f.n < SEDUTE_MIN ? '--' : `${f.con} su ${f.n}`}</b></div>`;
   }).join('');
-  const cho = numeri(g.map(s => s.choTot)), lo = Math.min(...cho), hi = Math.max(...cho);
-  const carbo = !cho.length || !hi ? 'Nessun carbo segnato durante.' : `Carbo presi durante: di solito <strong>${mediana(cho)} g</strong>${lo < hi ? ` (da ${lo} a ${hi})` : ''}.`;
-  const calo = f => { const d = g.filter(s => typeof s.iob === 'number' && f(s.iob) && typeof s.delta === 'number').map(s => s.delta); return d.length >= SEDUTE_MIN ? mediana(d) : null; };
-  const tanta = calo(v => v >= 1.5), poca = calo(v => v < 1.5);
-  const insulina = tanta !== null && poca !== null ? `<div class="item-sub mt">Durante la seduta cambi di ${variazione(tanta)} se parti con almeno 1,5 U attive, di ${variazione(poca)} con meno.</div>` : '';
+  const b = senzaSport(g, tutte);
+  const base = b.n >= SEDUTE_MIN ? `Alla stessa ora, nei giorni senza sport: <strong>${b.con ? `sotto 70 ${volteSu(b.con, b.n)}` : `mai sotto 70, su ${b.n} giorni`}</strong>.` : 'Ancora troppo pochi giorni senza sport per un confronto.';
   return `<div class="card">
     <div class="card-title"><span>${nome.toUpperCase()}</span><span class="tag-sub">${g.length} sedute</span></div>
-    <div class="spunto">${frase}</div>
+    <div class="spunto">${fDur}${fDopo}.</div>
     <div class="sp-flow">${passo('Parti a', mediana(numeri(g.map(s => s.bgPre))))}<i>→</i>${passo('Finisci a', mediana(numeri(g.map(s => s.bgFine))))}<i>→</i>${passo('Minimo dopo', mediana(numeri(g.map(s => s.minDopo))))}</div>
-    <div class="sp-h">Quante volte vai sotto 70</div>
+    <div class="sp-h">Quante volte sei stato sotto 70</div>
     <div class="sp-celle">${celle}</div>
-    <div class="item-sub mt">${carbo}</div>${insulina}
+    <div class="item-sub mt">${base}</div>
+    <div class="sp-h">Cosa fare, in linea di massima</div>
+    <dl class="sp-cosa">${consigli(nome, g).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
   </div>`;
 }
 const passo = (lbl, v) => `<div><span>${lbl}</span><b class="${bgClass(v)}">${v ?? '--'}</b></div>`;
 
+/* Indicazioni generali, solo carbo ed Ease-off. Soglie e grammi sono gli stessi dell'avviso Telegram (SPORT_IPO.gs): tabella EASD/ISPAD 2025
+   e regole L-05, L-17, L-23. I numeri "di solito" si ricalcolano dalle ultime sedute. */
+function consigli(nome, g) {
+  const pesi = /^Pesi/.test(nome), cho = numeri(g.map(s => s.choTot)), r5 = v => Math.round(v / 5) * 5;
+  const prima = nome === 'Pesi' ? 'Ease-off circa un\'ora prima. Carbo solo se parti sotto 90: 10-20 g.'
+    : 'Ease-off circa un\'ora prima. Tra 70 e 125 prendi 10-20 g, da 126 in su niente.';
+  const basso = 'Sotto 70 non partire: 15-20 g e aspetta di risalire. Sopra 270 controlla prima i chetoni.';
+  let durante, dopo;
+  if (nome === 'Pesi') durante = 'Di solito niente. Sotto 126 e in discesa: 3-20 g secondo la freccia.';
+  else {
+    const giu = mediana(numeri(g.map(s => s.inv))), con = g.filter(s => s.choTot > 0 && !(s.bgPre < 70)); // se parti già sotto non è colpa dei carbo
+    const pochi = con.filter(s => Math.min(s.minDurante, s.min6h ?? 999) < 70).length, troppi = con.filter(s => s.piccoPost2h > 180).length;
+    const esito = con.length < SEDUTE_MIN || !(pochi + troppi) ? '' : troppi > pochi + 1 ? ` Poi sei risalito oltre 180 in ${troppi} su ${con.length}: resta basso.`
+      : pochi > troppi + 1 ? ` Sei comunque sceso sotto 70 in ${pochi} su ${con.length}: resta alto.` : ' A volte erano pochi (sotto 70), a volte troppi (oltre 180 dopo): prendili in due volte, non tutti insieme.';
+    durante = `Sotto 126 e in discesa: 3-20 g secondo la freccia, ricontrolla ogni 20 minuti.${giu ? ` Di solito cali dal minuto ${giu}.` : ''}${cho.length && mediana(cho) ? ` Finora ne hai presi ${mediana(cho)} g.${esito}` : ''}`;
+  }
+  const cali = g.filter(s => s.fin >= 45 && typeof s.bgFine === 'number' && typeof s.min6h === 'number').map(s => s.bgFine - s.min6h), calo = cali.length >= SEDUTE_MIN ? Math.max(0, r5(quantile(cali, 0.5))) : pesi ? 70 : 10;
+  if (calo >= 30) dopo = `Di solito cali ancora di ${calo}: se finisci sotto ${70 + calo}, 10-15 g subito. Ricontrolla a 15, 30 e 45 minuti e prima del bolo del pasto.`;
+  else dopo = 'Se sei sotto 90 e non risali, 3-9 g. Ricontrolla a 15, 30 e 45 minuti e prima del bolo del pasto.';
+  return [['Prima', `${prima} ${basso}`], ['Durante', durante], ['Dopo', dopo]].map(([k, v]) => [k, v.replace(/(\d)-(\d+) g/g, '$1\u2011$2\u00a0g').replace(/(\d) g/g, '$1\u00a0g')]);
+}
+
 // Una finestra conta solo se è passata almeno per il 70% prima della seduta dopo e il sensore c'era
-function contaFinestra(g, ipo, da, a) {
-  const r = { n: 0, con: 0, ipo: 0, ore: 0 };
+function contaFinestra(g, da, a) {
+  const r = { n: 0, con: 0 };
   g.forEach(s => {
-    const x = da === null ? s.t0 : s.t1 + da * ORA_MS, pieno = da === null ? s.t1 : s.t1 + a * ORA_MS, y = da === null ? s.t1 : Math.min(pieno, s.stop);
+    const x = s.t1 + da * ORA_MS, pieno = s.t1 + a * ORA_MS, y = Math.min(pieno, s.stop);
     if (y - x < (pieno - x) * 0.7 || !coperta(x, y)) return;
-    const k = ipo.filter(e => e.t >= x && e.t < y).length;
-    r.n++; r.con += k ? 1 : 0; r.ipo += k; r.ore += letture(x, y).length / 12;
+    r.n++; r.con += minimo(x, y) < 70 ? 1 : 0;
   });
   return r;
 }
 
-/* Dopo le 6 ore si confronta la frequenza delle ipo con quella dei momenti lontani da qualunque seduta (oltre 24 h dalla fine). */
+// Il confronto: le stesse 6 ore della giornata nei giorni in cui non hai fatto sport (dopo l'ultimo viaggio)
+const giornoRoma = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+function senzaSport(g, tutte) {
+  const reali = tutte.filter(s => !s.viaggio), conSport = new Set(reali.map(s => giornoRoma(s.t0))), ora = Date.now(), r = { n: 0, con: 0 };
+  if (!reali.length) return r;
+  const ritorno = Math.max(0, ...tutte.filter(s => s.viaggio).map(s => s.t1)), da = Math.max(ritorno + 24 * ORA_MS, reali[0].t0);
+  const orario = quantile(g.map(s => s.t1 - romaMs(giornoRoma(s.t1) + ' 00:00')), 0.5);
+  for (let t = da; t < ora; t += 24 * ORA_MS) {
+    const k = giornoRoma(t), x = romaMs(k + ' 00:00') + orario, y = x + ORE_DOPO * ORA_MS;
+    if (conSport.has(k) || y > ora || !coperta(x, y)) continue;
+    r.n++; r.con += minimo(x, y) < 70 ? 1 : 0;
+  }
+  return r;
+}
+
+/* Oltre le 6 ore pesano pasti, boli e sonno: si mostra solo ogni quante ore arriva un'ipo, accanto alle ore lontane da qualunque seduta. */
 function cartaDopo(g, ipo, pochi) {
-  let oreRif = 0, ipoRif = 0;
-  g.forEach((s, i) => {
-    const da = s.t1 + 24 * ORA_MS, a = g[i + 1] ? g[i + 1].t0 : Date.now();
-    if (a > da) { oreRif += letture(da, a).length / 12; ipoRif += ipo.filter(e => e.t >= da && e.t < a).length; }
-  });
-  const tardi = [contaFinestra(g, ipo, 6, 12), contaFinestra(g, ipo, 12, 24)].reduce((x, f) => ({ ipo: x.ipo + f.ipo, ore: x.ore + f.ore }), { ipo: 0, ore: 0 });
-  const volte = oreRif >= 48 && ipoRif >= 3 && tardi.ore >= 48 ? tardi.ipo / tardi.ore / (ipoRif / oreRif) : null;
-  const frase = volte === null ? '' : volte < 1.4 ? 'Dopo 6 ore le ipo tornano frequenti come nei giorni senza sport.' : `Anche tra 6 e 24 ore dopo le ipo sono più frequenti del solito: ${f1(volte)} volte.`;
+  const conta = (da, a) => ({ ore: letture(da, a).length / 12, ipo: ipo.filter(e => e.t >= da && e.t < a).length });
+  const somma = l => l.reduce((x, f) => ({ ore: x.ore + f.ore, ipo: x.ipo + f.ipo }), { ore: 0, ipo: 0 });
+  const tardi = somma(g.map(s => conta(s.t1 + ORE_DOPO * ORA_MS, Math.max(s.t1 + ORE_DOPO * ORA_MS, Math.min(s.t1 + 24 * ORA_MS, s.stop)))));
+  const lontano = somma(g.map((s, i) => conta(s.t1 + 24 * ORA_MS, Math.max(s.t1 + 24 * ORA_MS, g[i + 1] ? g[i + 1].t0 : Date.now()))));
+  const ogni = f => f.ipo ? `un'ipo ogni ${Math.round(f.ore / f.ipo)} ore` : 'nessuna ipo';
+  const frase = tardi.ore >= 48 && lontano.ore >= 24 ? `Da 6 a 24 ore dopo lo sport: <strong>${ogni(tardi)}</strong>. Lontano dallo sport: <strong>${ogni(lontano)}</strong>. Qui dentro ci sono anche pasti, boli e sonno: per ora è solo un'indicazione, avrà più senso con più mesi.` : '';
   return `<div class="card">
+    <div class="card-title"><span>IL RESTO DELLA GIORNATA</span></div>
     ${frase ? `<div class="item-sub sp-t">${frase}</div>` : ''}
-    ${pochi.length ? `<div class="item-sub sp-t">Troppo poche per un riquadro: ${pochi.join(', ')}. Ne servono ${SEDUTE_MIN}.</div>` : ''}
+    ${pochi.length ? `<div class="item-sub sp-t">Ancora senza riquadro: ${pochi.join(', ')}. Ne servono ${SEDUTE_MIN}.</div>` : ''}
     <details class="how sp-how"><summary>Come si legge</summary>
-      <p>"Sotto 70" vuol dire per almeno 15 minuti. Si guarda da quando parti a 6 ore dopo la fine, o fino alla seduta successiva.</p>
+      <p>Si guarda da quando parti a 6 ore dopo la fine, o fino alla seduta successiva. Basta una lettura sotto 70.</p>
       <p>Parti, finisci e minimo dopo sono i valori di mezzo delle tue sedute: metà stanno sopra, metà sotto.</p>
-      <p>Nelle ore dopo ci sono anche la cena e il suo bolo: i numeri dicono quando stare attento, non che la causa sia solo lo sport.</p>
+      <p>Nelle 6 ore dopo c'è spesso anche la cena con il suo bolo. Per questo c'è il confronto con la stessa ora nei giorni senza sport.</p>
+      <p>"Cosa fare" viene dalle tue regole L-05, L-17 e L-23 e dalla tabella europea EASD/ISPAD. Sono zuccheri rapidi, segnati in CamAPS come trattamento ipo. I numeri cambiano con le tue sedute.</p>
       <p>Le sedute sono ancora poche: conta ciò che si ripete. Quelle in viaggio restano fuori dai conti.</p>
     </details>
   </div>`;
@@ -121,9 +157,9 @@ function cartaDopo(g, ipo, pochi) {
 function verdetto(s) {
   if (s.viaggio) return ['b-info', 'In viaggio'];
   if (s.tier === 'Senza_CGM') return ['b-info', 'Senza sensore'];
-  if (s.ipoDurante) return ['b-bad', s.ipoDopo ? 'Sotto 70 durante e dopo' : 'Sotto 70 durante'];
-  if (s.ipoDopo) return ['b-bad', s.ipoDopo.t - s.t1 < 300000 ? 'Sotto 70 alla fine' : `Sotto 70 dopo ${durataBreve(s.ipoDopo.t - s.t1)}`];
-  if (Math.min(...numeri([s.bgFine, s.minDopo])) < 70) return s.vista ? ['b-warn', 'Appena sotto 70'] : ['b-bad', 'Sotto 70'];
+  if (s.sottoDurante) return ['b-bad', s.sottoDopo ? 'Sotto 70 durante e dopo' : 'Sotto 70 durante'];
+  if (s.sottoDopo) return ['b-bad', s.primoSotto < 300000 ? 'Sotto 70 alla fine' : `Sotto 70 dopo ${durataBreve(s.primoSotto)}`];
+  if (s.minDopo < 70) return ['b-bad', 'Sotto 70'];
   if (Number(s.minOver180Post2h) >= 30) return ['b-warn', 'Alta dopo'];
   return s.inCorso ? ['b-info', 'Ancora in corso'] : ['b-ok', 'Mai sotto 70'];
 }
@@ -136,7 +172,8 @@ function elencoSedute(l) {
     const val = v => `<b class="${bgClass(v)}">${v ?? '--'}</b>`;
     const influenze = String(s.conf || '').split(', ').map(c => INFLUENZE[c]).filter(Boolean);
     const dettagli = [
-      `Partenza alle ${String(s.dt).slice(11, 16)}, insulina attiva ${typeof s.iob === 'number' ? `${s.iob} U` : 'non ancora arrivata'}.`,
+      `Partenza alle ${String(s.dt).slice(11, 16)}, insulina attiva ${typeof s.iob === 'number' ? `${s.iob} U` : 'non ancora arrivata'}${s.ease ? ', Ease-off acceso' : ''}.`,
+      isFinite(s.minDurante) ? `Punto più basso durante: ${s.minDurante}.` : '',
       s.choCorr > 0 ? `Carbo: ${s.choInteg || 0} g per lo sforzo, ${s.choCorr} g per correggere un calo.` : '',
       s.fc ? `Battito medio ${s.fc}${s.fcMax ? `, massimo ${s.fcMax}` : ''}${s.cardio > 0 ? `, con ${s.cardio} min di cardio` : ''}.` : '',
       influenze.length ? `Può aver influito: ${influenze.join(', ')}.` : ''

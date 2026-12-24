@@ -2,21 +2,55 @@
   "id": "/glucoai/salute/",
   "name": "Salute",
   "short_name": "Salute",
-  "description": "Recupero, allenamento, esami, peso e pressione.",
+  "description": "Missione del giorno, palestra, recupero, esami e misure.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b4a5a",
-  "theme_color": "#0b4a5a",
+  "background_color": "#06161b",
+  "theme_color": "#06161b",
   "icons": [
-    {"src": "icone/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icone/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "icone/maschera-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icone/192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone/512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone/maschera-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    {"name": "Aggiungi peso o pressione", "short_name": "Misure", "url": "./?vai=misure", "icons": [{"src": "icone/192.png", "sizes": "192x192"}]},
-    {"name": "Esami e visite", "short_name": "Esami", "url": "./?vai=esami", "icons": [{"src": "icone/192.png", "sizes": "192x192"}]}
+    {
+      "name": "Palestra",
+      "url": "./?vai=palestra",
+      "icons": [
+        {
+          "src": "icone/192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Aggiungi peso o pressione",
+      "short_name": "Misure",
+      "url": "./?vai=misure",
+      "icons": [
+        {
+          "src": "icone/192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

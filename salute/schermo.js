@@ -1,76 +1,114 @@
-// Tutto quello che si vede: schede, disegni e moduli.
+// Tutto quello che si vede: schede e disegni. I moduli e l'avvio stanno in avvio.js, la palestra in palestra.js.
 const it = (v, d = 1) => v === null || v === undefined || isNaN(v) ? '—' : Number(v).toLocaleString('it-IT', {maximumFractionDigits: d});
 const gm = (k) => k.slice(8, 10) + '/' + k.slice(5, 7), gma = (k) => gm(k) + '/' + k.slice(2, 4);
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const el = (tag, cls, ...figli) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...figli.filter((f) => f !== null && f !== undefined)); return e; };
 const nota = (t) => el('p', 'nota', t);
 const quando = (k) => d3.utcParse('%Y-%m-%d')(k);
-const verde = '#1c8a78', viola = '#7a6bc9';
+const verde = 'var(--aer)', viola = 'var(--pesi)';
+const numero = (v) => { v = String(v).trim().replace(',', '.'); return v === '' ? null : /^\d+(\.\d+)?$/.test(v) ? Number(v) : NaN; };
+function esito(p, testo, male, annulla) {
+  p.className = 'esito ' + (male ? 'err' : 'fatto'); p.replaceChildren(testo); p.hidden = false;
+  if (annulla) { const b = el('button', 'lk', 'Annulla'); b.type = 'button'; b.onclick = () => { S = JSON.parse(annulla); scrivi(); ridisegna(); esito(p, 'Annullato.'); }; p.append(' ', b); }
+}
 
 const disegni = {}, daRifare = new Set();
-let aperta = 'oggi', giorniVisti = 30;
+let aperta = 'oggi', giorniVisti = 30, vista = 'corpo';
 function disegna() {
   if (!S.caricato || !daRifare.delete(aperta)) return;
-  $$(`#${aperta} [data-draw]`).forEach((b) => { try { disegni[b.dataset.draw](b); } catch (e) { console.error(b.dataset.draw, e); b.replaceChildren(); } });
+  $$(`#${aperta} [data-draw]`).filter((b) => !b.parentElement.closest('[hidden]')).forEach((b) => { try { disegni[b.dataset.draw](b); } catch (e) { console.error(b.dataset.draw, e); b.replaceChildren(); } });
 }
 function ridisegna() { $$('.scheda').forEach((s) => daRifare.add(s.id)); disegna(); }
 function vai(id, voce) {
   aperta = id;
   $$('.scheda').forEach((s) => { s.hidden = s.id !== id; });
   $$('.nav button').forEach((b) => { if (b.dataset.vai === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  $('meta[name=theme-color]').content = id === 'oggi' ? '#0b4a5a' : getComputedStyle(document.body).backgroundColor;
   disegna();
   const v = voce && document.getElementById(voce);
   if (v) v.scrollIntoView({block: 'start'}); else window.scrollTo(0, 0);
 }
 
 /* ---- Oggi ---- */
-const LIVELLI = [[75, 'Ben recuperato'], [55, 'Nella norma'], [40, 'Recupero parziale'], [0, 'Poco recuperato']];
-const livello = (p) => LIVELLI.find((l) => p >= l[0])[1];
-disegni.anello = (box) => {
-  const r = recupero(), p = r.punti, giro = 2 * Math.PI * 86;
-  const s = d3.create('svg').attr('viewBox', '0 0 200 200').attr('role', 'img').attr('aria-label', p === null ? 'Recupero non ancora disponibile' : `Recupero ${r.ieri ? 'di ieri' : 'di oggi'} ${p} su 100`);
-  const c = (o, colore) => s.append('circle').attr('cx', 100).attr('cy', 100).attr('r', 86).attr('fill', 'none').attr('stroke', colore).attr('stroke-width', 14).attr('stroke-opacity', o);
-  c(0.18, '#fff');
-  if (p !== null) c(r.ieri ? 0.55 : 1, '#8fe3c8').attr('stroke-linecap', 'round').attr('stroke-dasharray', `${giro * p / 100} ${giro}`).attr('transform', 'rotate(-90 100 100)');
-  const t = (y, dim, testo) => s.append('text').attr('x', 100).attr('y', y).attr('text-anchor', 'middle').attr('fill', '#fff').attr('font-size', dim).attr('font-weight', dim > 30 ? 700 : 500).text(testo);
-  if (p === null) t(107, 22, 'in attesa'); else { t(116, 66, p); t(141, 15, r.ieri ? 'recupero di ieri' : 'recupero'); }
+const LIVELLI = [[75, 'Ben recuperato', 'ok'], [55, 'Nella norma', 'ok'], [40, 'Recupero parziale', 'warn'], [0, 'Poco recuperato', 'bad']];
+const livello = (p) => LIVELLI.find((l) => p >= l[0]);
+disegni.data = (h) => { const d = new Date().toLocaleDateString('it-IT', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome'}); h.textContent = d[0].toUpperCase() + d.slice(1); };
+disegni.turno = (box) => {
+  const k = giorno();
+  box.replaceChildren(...Object.keys(TURNI).map((t) => { const b = el('button', '', TURNI[t][0]); b.type = 'button'; b.setAttribute('aria-pressed', S.turni[k] === t); b.onclick = () => { if (S.turni[k] === t) delete S.turni[k]; else S.turni[k] = t; scrivi(); ridisegna(); }; return b; }));
+};
+// Quadrante a tacche: 270 gradi, una tacca ogni 2 punti
+disegni.quadrante = (box) => {
+  const r = recupero(), p = r.punti, s = d3.create('svg').attr('viewBox', '0 0 260 224').attr('role', 'img').attr('aria-label', p === null ? 'Recupero non ancora disponibile' : `Recupero ${r.ieri ? 'di ieri' : 'di oggi'} ${p} su 100`);
+  const g = s.append('g').attr('transform', 'translate(130 126)');
+  for (let i = 0; i <= 50; i++) {
+    const a = -135 + i * 5.4, acceso = p !== null && i * 2 <= p, lunga = i % 5 === 0;
+    const l = g.append('line').attr('transform', `rotate(${a})`).attr('y1', lunga ? -92 : -96).attr('y2', -116).attr('stroke-width', 4).attr('stroke-linecap', 'round').attr('class', acceso ? 'on ' + livello(p)[2] : 'off');
+    if (acceso) l.attr('style', `animation-delay:${i * 11}ms`);
+  }
+  const t = (y, c, testo) => g.append('text').attr('y', y).attr('text-anchor', 'middle').attr('class', c).text(testo);
+  if (p === null) t(12, 'attesa', 'in attesa'); else { t(26, 'grosso', p); t(52, 'sotto', r.ieri ? 'recupero di ieri' : 'recupero'); }
   box.replaceChildren(s.node());
 };
 disegni.stato = (p) => {
-  const r = recupero(), d = new Date().toLocaleDateString('it-IT', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome'}), data = d[0].toUpperCase() + d.slice(1);
-  const manca = r.oggi.voci.filter((x) => x.punti === null).map((x) => ({hrv: 'HRV', sonno: 'sonno', battito: 'battito a riposo', carico: 'carico'}[x.voce]));
-  p.replaceChildren(el('b', '', r.punti === null || r.ieri ? data : `${livello(r.punti)}`), el('span', '', r.oggi.punti === null ? `Stanotte non è ancora arrivata: ${manca.length > 1 ? 'mancano' : 'manca'} ${manca.join(' e ')}. Apri Garmin Connect per sincronizzare.` : `${data}${manca.length ? `, senza contare ${manca.join(' e ')}` : ''}`));
+  const r = recupero(), manca = r.oggi.voci.filter((x) => x.punti === null).map((x) => ({hrv: 'HRV', sonno: 'sonno', battito: 'battito a riposo', carico: 'carico'}[x.voce])), n = piene();
+  const fila = n.fila ? `${n.fila} ${n.fila === 1 ? 'settimana piena' : 'settimane piene di fila'}` : '';
+  p.replaceChildren(el('b', '', r.punti === null ? 'Aspetto la notte' : r.ieri ? 'Aspetto la notte di oggi' : livello(r.punti)[1]), el('span', '', r.oggi.punti === null ? `${manca.length > 1 ? 'Mancano' : 'Manca'} ${manca.join(' e ')}: apri Garmin Connect.` : manca.length ? `Senza contare ${manca.join(' e ')}.` : fila));
+};
+disegni.strumenti = (box) => {
+  const T = {hrv: ['HRV', 'ms', 0], sonno: ['Sonno', 'ore', 1], battito: ['Battito', 'bpm', 0], carico: ['Carico', '', 2]};
+  box.replaceChildren(...recupero().voci.map((x) => {
+    const [n, u, d] = T[x.voce], i = el('i'); i.style.width = (x.punti === null ? 0 : Math.max(4, x.punti)) + '%';
+    return el('div', x.punti !== null && x.punti < 40 ? 'giu' : '', el('span', 'nota', n), el('b', '', it(x.valore, d), u ? el('small', '', ' ' + u) : null), el('span', 'filo', i), el('small', '', x.voce === 'carico' ? 'bene 0,8–1,3' : x.solito ? `solito ${it(x.solito, d)}` : ''));
+  }));
 };
 disegni.quindici = (box) => {
   const g = Array.from({length: 14}, (_, i) => giorno(i - 13)), P = g.map((k) => recuperoDel(k).punti);
   if (P.filter((x) => x !== null).length < 4) return box.replaceChildren();
   const riga = el('div', 'colonnine');
   riga.setAttribute('role', 'img'); riga.setAttribute('aria-label', 'Recupero degli ultimi 14 giorni: ' + P.map((x) => x ?? 'manca').join(', '));
-  P.forEach((x, i) => { const b = el('i', x === null ? 'vuota' : x < 40 ? 'bassa' : ''); b.style.height = (x === null ? 4 : Math.max(6, x * 0.44)) + 'px'; riga.append(el('span', '', b, el('small', '', i % 2 ? String(Number(g[i].slice(8))) : ''))); });
+  P.forEach((x, i) => { const b = el('i', x === null ? 'vuota' : x < 40 ? 'bad' : x < 55 ? 'warn' : ''); b.style.height = (x === null ? 4 : Math.max(6, x * 0.4)) + 'px'; riga.append(el('span', '', b, el('small', '', i % 2 ? String(Number(g[i].slice(8))) : ''))); });
   box.replaceChildren(riga);
 };
-const COSA = {
-  corsa: () => [`Corsa facile, 40–45 minuti${fcMassima() ? `, sotto i ${Math.round(fcMassima() * 0.7)} bpm` : ''}`, 'Ti manca aerobico, non forza. Se non riesci a parlare a frasi intere stai andando troppo forte.'],
-  pesi: () => ['Pesi, seduta normale', 'In settimana la forza è indietro.'],
-  scarico: () => ['Giornata leggera: camminata o mobilità', 'Il recupero è basso. Un giorno facile adesso vale più di una seduta fatta male.'],
-  libero: () => ['Hai già coperto la settimana: scegli tu', 'Aerobico e forza sono a posto. Va bene anche riposare.'],
-  fatto: () => ['Per oggi hai già dato', 'La seduta di oggi è registrata. Adesso contano cena e sonno.'],
+
+/* ---- La missione ---- */
+const facile = () => fcMassima() ? Math.round(fcMassima() * 0.7) : null;
+const AEROBICO = {
+  corsa: ['Corsa', (m) => [`Corsa facile, ${m} minuti`, `${facile() ? `Resta sotto i ${facile()} bpm. ` : ''}Se non riesci a parlare a frasi intere, rallenta.`]],
+  bici: ['Bici', (m) => [`Bici facile, ${Math.round(m * 1.3 / 5) * 5} minuti`, `Strada o MTB, pedalata rotonda.${facile() ? ` Sotto i ${facile()} bpm in media.` : ''}`]],
+  montagna: ['Montagna', (m) => [`Montagna, ${Math.round(m * 1.5 / 10) * 10} minuti di cammino`, 'Passo da conversazione in salita. Domani tieni leggere le gambe.']],
+  nuoto: ['Nuoto', (m) => [`Nuoto, ${m} minuti`, 'Scaldati a dorso o rana. Poi 8 volte 25 m a stile libero con 30–40 secondi di pausa, soffiando sempre sott\'acqua. Chiudi con 4 volte 50 m come preferisci.']],
 };
-disegni.consiglio = (box) => { const [a, b] = COSA[consiglio()](); box.replaceChildren(el('p', 'grande', a), el('p', '', b)); };
-disegni.titvoci = (h) => { h.textContent = `Da dove viene il punteggio${recupero().ieri ? ' di ieri' : ''}`; };
-disegni.voci = (ul) => {
-  const T = {
-    hrv: ['HRV', (x) => `${it(x.valore, 0)} ms, di solito ${it(x.solito, 0)}`, (x) => `di solito ${it(x.solito, 0)} ms`],
-    sonno: ['Sonno', (x) => `${it(x.valore)} ore, media 7 giorni ${it(x.solito)}`, (x) => `media 7 giorni ${it(x.solito)} ore`],
-    battito: ['Battito a riposo', (x) => `${it(x.valore, 0)} bpm, di solito ${it(x.solito, 0)}`, (x) => `di solito ${it(x.solito, 0)} bpm`],
-    carico: ['Carico', (x) => `${it(x.valore, 2)} rispetto alle ultime 6 settimane, bene tra 0,8 e 1,3`, () => ''],
-  };
-  ul.replaceChildren(...recupero().voci.map((x) => {
-    const i = el('i', x.punti !== null && x.punti < 40 ? 'bassa' : ''); i.style.width = (x.punti === null ? 0 : Math.max(3, x.punti)) + '%';
-    return el('li', '', el('span', 'n1', T[x.voce][0]), el('b', '', x.punti === null ? '—' : it(x.punti, 0)), el('span', 'barra1', i), el('span', 'nota', x.punti === null ? 'non arrivato. ' + T[x.voce][2](x) : T[x.voce][1](x)));
-  }));
+function rigaMeteo(k) {
+  const f = finestra(k); if (!f) return null;
+  if (!f.ora) return el('p', 'meteo', 'Niente ore libere con la luce.');
+  const o = f.ora, h = Number(o.t.slice(11, 13));
+  return el('p', 'meteo', el('b', '', `Esci alle ${h}:`), ` ${it(o.g, 0)}°, pioggia ${it(o.pp, 0)}%, vento ${it(o.v, 0)} km/h${o.g <= 1 ? ', possibile ghiaccio' : ''}. Luce dalle ${f.su.replace(/^0/, '')} alle ${f.giu}.`);
+}
+disegni.missione = (box) => {
+  let m = missione(giorno()), domani = false; const figli = [];
+  if (m.tipo === 'fatto') { const l = sedute().filter((x) => x.quando.slice(0, 10) === giorno()), p = S.palestra.filter((x) => x.giorno === giorno()); figli.push(el('p', 'spunta', `Oggi fatto: ${[...l.map((x) => `${x.cosa.toLowerCase()} ${x.minuti} min`), ...(l.some((x) => x.cosa === 'Pesi') ? [] : p.map((x) => SEDUTE[x.tipo][0].toLowerCase()))].join(', ')}`)); m = missione(giorno(1)); domani = true; }
+  const k = m.giorno, turno = S.turni[k], quale = AEROBICO[S.scelta] ? S.scelta : 'corsa'; let titolo, testo, aria = false;
+  if (m.tipo === 'pesi') { const t = sedutaGiusta(k); [titolo, testo] = [`Palestra: ${SEDUTE[t][0].toLowerCase()}`, `In settimana la forza è indietro. Si parte da ${programma(t)[0][0].toLowerCase()}, 1–2 ripetizioni di margine.`]; }
+  else if (m.tipo === 'smonto') { [titolo, testo] = ['Smonto notte: dormi, poi 20–30 minuti a piedi', 'Fallo con la luce del giorno. Niente intensità: il recupero di oggi non è affidabile.']; aria = true; }
+  else if (m.tipo === 'scarico') { [titolo, testo] = ['Giornata leggera: 30 minuti a piedi o mobilità', 'Il recupero è basso. Un giorno facile adesso vale più di una seduta fatta male.']; aria = true; }
+  else { [titolo, testo] = AEROBICO[quale][1](m.minuti); aria = quale !== 'nuoto'; if (m.tipo === 'libero') testo = 'Settimana già piena: questo è di più, solo se ne hai voglia. ' + testo; else if (m.manca) testo += ` Per arrivare a 150 ne mancano ${it(m.manca, 0)}.`; }
+  const [da, a] = oreLibere(k);
+  figli.push(el('h2', 'sopra', domani ? 'Domani' : 'Oggi'), el('p', 'grande', titolo), el('p', '', testo));
+  if (aria) { const r = rigaMeteo(k); if (r) figli.push(r); }
+  if (turno && turno !== 'L' && !(aria && S.meteo)) figli.push(el('p', 'meteo', `Turno di ${TURNI[turno][0].toLowerCase()}: tempo utile dalle ${da} alle ${a}${turno === 'N' ? ', poi un\'ora e mezza di sonno prima di entrare' : ''}.`));
+  if (m.tipo === 'pesi' && !domani) { const b = el('button', 'btn pieno', S.bozza ? 'Riprendi la seduta' : 'Apri la scheda'); b.type = 'button'; b.onclick = () => vai('palestra'); figli.push(b); }
+  if (m.tipo === 'aerobico' || m.tipo === 'libero') figli.push(el('div', 'chip', ...Object.keys(AEROBICO).map((x) => { const b = el('button', '', AEROBICO[x][0]); b.type = 'button'; b.setAttribute('aria-pressed', x === quale); b.onclick = () => { S.scelta = x; scrivi(); daRifare.add('oggi'); disegna(); }; return b; })));
+  if (aria && !S.luogo) { const b = el('button', 'lk', 'Aggiungi il meteo di dove sei'); b.type = 'button'; b.onclick = () => prendiLuogo(b); figli.push(b); }
+  if (m.tipo !== 'smonto') { const p = nota('Prima di partire guarda la glicemia su '), l = el('a', '', 'GlucoAI'); l.href = '../'; p.append(l, ' e porta gli zuccheri.'); figli.push(p); }
+  box.replaceChildren(...figli);
 };
+function prendiLuogo(b) {
+  if (!navigator.geolocation) { b.textContent = 'Posizione non disponibile'; return; }
+  b.textContent = 'Cerco…';
+  navigator.geolocation.getCurrentPosition((p) => { S.luogo = {lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100, nome: ''}; S.meteo = null; scrivi(); chiediMeteo().then(ridisegna, () => { b.textContent = 'Meteo non raggiungibile, riprova'; }); }, () => { b.textContent = 'Permesso negato: attiva la posizione per Salute e riprova'; }, {maximumAge: 3600000, timeout: 15000});
+}
+
+/* ---- Settimana e cose in sospeso ---- */
 const LG = [
   ['aerobico', 'Aerobico', '150–300 minuti, gli intensi contano doppio. OMS', 300, 150, (v) => `${it(v)} min`, (v) => v >= 150, (v) => v >= 100, (v) => `mancano ${it(150 - v, 0)} min`],
   ['forza', 'Forza', 'Almeno 2 sedute. OMS', 4, 2, (v) => `${v} ${v === 1 ? 'seduta' : 'sedute'}`, (v) => v >= 2, (v) => v >= 1, (v) => v ? 'ne manca una' : 'ne mancano due'],
@@ -204,129 +242,23 @@ disegni.pressione = (ul) => {
   ul.replaceChildren(...(l.length ? l.map((m) => { const alta = m.sis > 130 || m.dia > 80, pari = !alta && (m.sis === 130 || m.dia === 80); return el('li', 'r1', el('span', '', gma(m.giorno)), el('b', '', `${m.sis}/${m.dia}`), el('span', 'st ' + (alta || pari ? 'warn' : 'ok'), alta ? 'sopra' : pari ? 'al limite' : 'a posto')); }) : [el('li', '', nota('Nessuna misura ancora.'))]));
 };
 
-/* ---- Moduli ---- */
-const numero = (v) => { v = String(v).trim().replace(',', '.'); return v === '' ? null : /^\d+(\.\d+)?$/.test(v) ? Number(v) : NaN; };
-function esito(p, testo, male, annulla) {
-  p.className = 'esito ' + (male ? 'err' : 'fatto'); p.replaceChildren(testo); p.hidden = false;
-  if (annulla) { const b = el('button', 'lk', 'Annulla'); b.type = 'button'; b.onclick = () => { S = JSON.parse(annulla); scrivi(); ridisegna(); esito(p, 'Annullato.'); }; p.append(' ', b); }
-}
-// Ogni modulo restituisce un errore da mostrare, oppure null e i dati cambiati
-function modulo(id, fa) {
-  const f = $(id), p = f.querySelector('.esito');
-  f.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const g = f.elements.giorno.value, prima = JSON.stringify(S), male = !DATA.test(g) || g > giorno() ? 'Controlla il giorno.' : fa(f.elements, g);
-    if (male) return esito(p, male, true);
-    if (!scrivi()) return esito(p, 'Non salvato: la memoria del telefono è piena.', true);
-    f.querySelectorAll('input[type=text]').forEach((i) => { i.value = ''; });
-    document.activeElement.blur(); ridisegna(); esito(p, 'Salvato.', false, prima);
-  });
-}
-modulo('#f-misura', (c, g) => {
-  const peso = numero(c.peso.value), sis = numero(c.sis.value), dia = numero(c.dia.value);
-  if (peso === null && sis === null && dia === null) return 'Scrivi il peso, oppure massima e minima.';
-  if (peso !== null && !(peso >= 35 && peso <= 250)) return 'Il peso non torna: controllalo.';
-  if ((sis !== null || dia !== null) && !(sis >= 70 && sis <= 250 && dia >= 35 && dia <= 150 && sis > dia)) return 'Servono massima e minima insieme, con valori credibili.';
-  S.misure[g] = {...S.misure[g], ...(peso !== null ? {peso} : {}), ...(sis !== null ? {sis, dia} : {})};
-  if (sis !== null && g > (S.controlli.pressione || '')) S.controlli.pressione = g;
-  return null;
-});
-modulo('#f-esame', (c, g) => {
-  const k = c.esame.value, v = numero(c.valore.value), [min, max] = ES[k][4];
-  if (v === null) return 'Scrivi il valore.';
-  if (!(v >= min && v <= max)) return `Valore non credibile per ${ES[k][0]} in ${ES[k][1]}: controlla l'unità.`;
-  mettiEsame(k, g, v);
-  const c2 = {hba1c: 'glicata', ldl: 'lipidi', tsh: 'tiroide'}[k]; if (c2 && g > (S.controlli[c2] || '')) S.controlli[c2] = g;
-  return null;
-});
-modulo('#f-seduta', (c, g) => {
-  const m = numero(c.minuti.value), cosa = c.cosa.value;
-  if (!(m >= 5 && m <= 1440)) return 'Scrivi i minuti, almeno 5.';
-  if (sedute().some((x) => !x.mano && x.cosa === cosa && x.quando.slice(0, 10) === g)) return `Una seduta di ${cosa.toLowerCase()} di quel giorno è già arrivata da Garmin.`;
-  S.sedute[`${g} mano ${cosa}`] = {quando: g + ' 12:00', cosa, minuti: m, battito: null, massimo: null, cardio: null, mano: true};
-  return null;
-});
-const unitaEsame = () => { const k = $('#s-esame').value; $('#f-esame').elements.valore.placeholder = ES[k][1]; };
-$('#s-esame').append(...Object.keys(ES).map((k) => { const o = el('option', '', `${ES[k][0]} (${ES[k][1]})`); o.value = k; return o; }));
-$('#s-esame').onchange = unitaEsame; unitaEsame();
-
-$('#visita').onclick = async () => {
-  const text = riassunto(), p = $('#visita-esito');
-  try { if (navigator.share) await navigator.share({title: 'Riassunto per la visita', text}); else { await navigator.clipboard.writeText(text); esito(p, 'Copiato: incollalo dove vuoi.'); } }
-  catch (e) { if (e.name !== 'AbortError') esito(p, 'Non riesco a condividerlo da qui.', true); }
+/* ---- Io: turni e record ---- */
+let mese = 0;
+disegni.turni = (box) => {
+  const oggi = giorno(), d = new Date(Date.UTC(Number(oggi.slice(0, 4)), Number(oggi.slice(5, 7)) - 1 + mese, 1)), k0 = d.toISOString().slice(0, 10), n = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(), vuoti = (d.getUTCDay() + 6) % 7;
+  const freccia = (t, v, nome) => { const b = el('button', 'freccia', t); b.type = 'button'; b.setAttribute('aria-label', nome); b.onclick = () => { mese += v; daRifare.add('misure'); disegna(); }; return b; };
+  const giro = ['', 'M', 'P', 'N', 'L'], griglia = el('div', 'mese', ...['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((x) => el('span', 'gs', x)), ...Array.from({length: vuoti}, () => el('span')));
+  for (let i = 0; i < n; i++) {
+    const k = piu(k0, i), t = S.turni[k] || '', b = el('button', (t ? 't' + t : '') + (k === oggi ? ' oggi' : ''), el('span', '', i + 1), el('b', '', t)); b.type = 'button';
+    b.setAttribute('aria-label', `${i + 1}, ${t ? TURNI[t][0] : 'nessun turno'}`);
+    b.onclick = () => { const x = giro[(giro.indexOf(S.turni[k] || '') + 1) % 5]; if (x) S.turni[k] = x; else delete S.turni[k]; scrivi(); ridisegna(); };
+    griglia.append(b);
+  }
+  box.replaceChildren(el('div', 'r1 mesi', freccia('‹', -1, 'Mese prima'), el('b', '', d.toLocaleDateString('it-IT', {month: 'long', year: 'numeric', timeZone: 'UTC'})), freccia('›', 1, 'Mese dopo')), griglia);
 };
-$('#esporta').onclick = async () => {
-  const nome = `salute-copia-${giorno()}.json`, blob = new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}), a = el('a');
-  a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  esito($('#dati-esito'), `Salvata nei download: ${nome}`);
+disegni.record = (ul) => {
+  const n = piene(), r = record();
+  ul.replaceChildren(el('li', '', el('div', 'r1', el('span', 'n1', 'Settimane piene di fila'), el('b', 'cifra', n.fila)), nota('150 minuti di aerobico e 2 volte pesi')), ...r.map(([nome, v, k]) => el('li', '', el('div', 'r1', el('span', 'n1', nome), el('b', 'cifra', v)), nota(gma(k)))));
 };
-// File o testo incollato: stessa strada
-function ricevi(testo, cosa) {
-  const primaVolta = !S.caricato, male = carica(testo), p = primaVolta ? $('#b-err') : $('#dati-esito');
-  if (male) { esito(p, `${cosa} ${male}`, true); return; }
-  p.hidden = true; $$('.incollato').forEach((t) => { t.value = ''; t.hidden = true; });
-  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // chiede a Chrome di non cancellare i dati
-  if (primaVolta) apri(); else { ridisegna(); esito(p, 'Caricato e unito a quello che c\'era.'); }
-}
-$$('.file-dati').forEach((i) => i.addEventListener('change', async () => {
-  const f = i.files[0]; if (!f) return;
-  const cosa = `Il file "${f.name}" (${it(f.size, 0)} byte)`, p = S.caricato ? $('#dati-esito') : $('#b-err');
-  try { if (f.size > 5e6 || /^(image|video|audio)\//.test(f.type)) esito(p, `${cosa} non è quello giusto.`, true); else ricevi(await f.text(), cosa); }
-  catch { esito(p, `${cosa} non si lascia leggere. Usa "Incolla i dati".`, true); }
-  i.value = '';
-}));
-// Il riquadro compare subito: se Chrome chiede il permesso per gli appunti si può comunque incollare a mano
-$$('.incolla').forEach((b) => { b.onclick = async () => {
-  const area = b.closest('main, .card').querySelector('.incollato');
-  area.hidden = false; area.focus();
-  try { const t = await navigator.clipboard.readText(); if (!area.hidden && !area.value && estrai(t)) ricevi(t, 'Il testo'); } catch { /* permesso negato */ }
-}; });
-$$('.incollato').forEach((t) => t.addEventListener('input', () => { if (t.value.trim()) ricevi(t.value, 'Il testo'); }));
+disegni.senzaesami = (box) => { box.hidden = !!S.esami.length; };
 
-/* ---- Aggiornamento ---- */
-let inCorso = false, chiesto = 0;
-function scriviOra() { const u = S.agg; $('#agg-ora').textContent = inCorso ? 'Aggiorno…' : u ? (u.slice(0, 10) === giorno() ? '' : gm(u) + ' ') + u.slice(11, 16) : 'Aggiorna'; $('#aggiorna').setAttribute('aria-label', u ? `Dati delle ${u.slice(11, 16)}, aggiorna` : 'Aggiorna'); }
-async function aggiorna() {
-  if (inCorso || !S.caricato) return;
-  inCorso = true; chiesto = Date.now(); scriviOra(); $('#aggiorna').classList.add('gira');
-  const a = $('#avviso');
-  try { unisci(await chiediDati()); a.hidden = true; ridisegna(); }
-  catch { a.textContent = S.agg ? `Garmin e glicemia non raggiungibili: vedi i dati del ${gm(S.agg)} alle ${S.agg.slice(11, 16)}.` : 'Garmin e glicemia non raggiungibili: controlla la rete e tocca Aggiorna.'; a.hidden = false; }
-  inCorso = false; $('#aggiorna').classList.remove('gira'); scriviOra();
-}
-$('#aggiorna').onclick = aggiorna;
-let giornoVisto = giorno();
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !S.caricato) return;
-  if (giornoVisto !== giorno()) { giornoVisto = giorno(); memo = {}; ridisegna(); }
-  if (Date.now() - chiesto > 15 * 60000) aggiorna();
-});
-
-/* ---- Installazione ---- */
-let invito = null;
-const giaInstallata = matchMedia('(display-mode: standalone)').matches;
-function mostraInvito() { const si = !!invito && !giaInstallata; $('#installa-card').hidden = !si; $('#benvenuto .installa').hidden = !si; }
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invito = e; mostraInvito(); });
-window.addEventListener('appinstalled', () => { invito = null; mostraInvito(); });
-$$('.installa').filter((b) => b.tagName === 'BUTTON').forEach((b) => { b.onclick = async () => { const i = invito; invito = null; mostraInvito(); if (i) await i.prompt(); }; });
-if ('serviceWorker' in navigator) {
-  const avevaVersione = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-  // Arrivata una versione nuova: si ricarica da sola, ma non mentre stai scrivendo
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (avevaVersione && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) location.reload(); });
-}
-
-/* ---- Avvio ---- */
-$$('.nav button').forEach((b) => { b.onclick = () => vai(b.dataset.vai); });
-$$('#periodo button').forEach((b) => { b.onclick = () => { giorniVisti = Number(b.dataset.g); $$('#periodo button').forEach((x) => x.setAttribute('aria-pressed', x === b)); daRifare.add('andamento'); disegna(); }; });
-let larghezza = innerWidth;
-addEventListener('resize', () => { if (innerWidth !== larghezza) { larghezza = innerWidth; ridisegna(); } });
-function apri() {
-  $('#benvenuto').hidden = S.caricato; $('#app').hidden = !S.caricato;
-  if (!S.caricato) return;
-  $$('.data-oggi').forEach((i) => { i.value = i.max = giorno(); });
-  $('#periodo').hidden = Object.keys(S.giorni).length < 36;
-  const chiesta = new URLSearchParams(location.search).get('vai');
-  ridisegna(); vai($$('.scheda').some((s) => s.id === chiesta) ? chiesta : 'oggi'); scriviOra(); aggiorna();
-}
-apri();

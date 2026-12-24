@@ -4,65 +4,65 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0b4a5a">
+<meta name="theme-color" content="#06161b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e9efee" media="(prefers-color-scheme: light)">
 <title>Salute</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone/192.png">
 <link rel="apple-touch-icon" href="icone/192.png">
+<link rel="preload" href="numeri-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 
-<!-- Prima apertura: senza il file personale non si vede nessun dato -->
+<!-- Prima apertura: senza la parola o il file personale non si vede nessun dato -->
 <main id="benvenuto" class="benvenuto" hidden>
   <img src="icone/192.png" alt="" width="96" height="96">
   <h1>Salute</h1>
-  <p>Copia il testo dei tuoi dati dalla chat con Claude e incollalo qui. Restano su questo telefono e non vengono pubblicati.</p>
-  <button type="button" class="btn pieno incolla">Incolla i dati</button>
-  <textarea class="incollato" rows="4" placeholder="Tieni premuto qui e tocca Incolla" aria-label="Testo dei dati" autocomplete="off" spellcheck="false" hidden></textarea>
-  <label class="btn vuoto">Oppure scegli il file<input type="file" class="file-dati"></label>
+  <form id="f-parola" autocomplete="off">
+    <label>Scrivi la parola che ti ha dato Claude<input type="text" name="parola" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></label>
+    <button type="submit" class="btn pieno">Entra</button>
+  </form>
   <p class="esito err" id="b-err" role="alert" hidden></p>
+  <details><summary>Ho già il file o il testo</summary>
+    <label class="btn vuoto">Scegli il file<input type="file" class="file-dati"></label>
+    <button type="button" class="btn vuoto incolla">Incolla i dati</button>
+    <textarea class="incollato" rows="4" placeholder="Tieni premuto qui e tocca Incolla" aria-label="Testo dei dati" autocomplete="off" spellcheck="false" hidden></textarea>
+  </details>
   <button type="button" class="btn vuoto installa" hidden>Installa sulla schermata Home</button>
 </main>
 
 <div id="app" hidden>
 
 <section class="scheda" id="oggi">
-  <div class="testa">
-    <div class="barra"><h1>Salute</h1><button type="button" class="agg" id="aggiorna"><span id="agg-ora">Aggiorna</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg></button></div>
-    <div class="anello" data-draw="anello"></div>
-    <p class="stato" data-draw="stato"></p>
-    <div class="quindici" data-draw="quindici"></div>
-  </div>
-
+  <header class="barra"><h1 data-draw="data"></h1><button type="button" class="agg" id="aggiorna"><span id="agg-ora">Aggiorna</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg></button></header>
+  <p class="nota etichetta">Turno di oggi</p>
+  <div class="chip turno" role="group" aria-label="Turno di oggi" data-draw="turno"></div>
+  <div class="quadrante" data-draw="quadrante"></div>
+  <p class="stato" data-draw="stato"></p>
+  <div class="strumenti" data-draw="strumenti"></div>
   <p class="avviso" id="avviso" role="status" hidden></p>
-
-  <div class="card cosa">
-    <h2>Cosa fare oggi</h2>
-    <div data-draw="consiglio"></div>
-    <p class="nota">Vale per l'allenamento. Per la glicemia prima di partire apri <a href="../">GlucoAI</a>.</p>
-  </div>
-
+  <div class="card missione" data-draw="missione"></div>
   <div class="card" id="installa-card" hidden>
     <h2>Mettila sulla schermata Home</h2>
     <p>Si apre a tutto schermo, anche senza rete.</p>
     <button type="button" class="btn pieno installa">Installa</button>
   </div>
-
-  <h2 class="tit" data-draw="titvoci">Da dove viene il punteggio</h2>
-  <ul class="card voci" data-draw="voci"></ul>
-
   <h2 class="tit">Ultimi 7 giorni</h2>
   <ul class="card righe" data-draw="lineeguida"></ul>
-
+  <h2 class="tit">Recupero, 14 giorni</h2>
+  <div class="card" data-draw="quindici"></div>
   <h2 class="tit">Da sistemare</h2>
   <ul class="card righe" data-draw="dafare"></ul>
 </section>
 
+<section class="scheda" id="palestra" hidden><div data-draw="palestra"></div></section>
+
 <section class="scheda" id="andamento" hidden>
-  <header class="capo"><h1>Andamento</h1><p>La fascia chiara è il tuo solito. Tocca un grafico per leggere il giorno.</p>
-    <div class="scelta" id="periodo" role="group" aria-label="Periodo" hidden><button type="button" data-g="30" aria-pressed="true">30 giorni</button><button type="button" data-g="90" aria-pressed="false">90 giorni</button><button type="button" data-g="9999" aria-pressed="false">Tutto</button></div>
-  </header>
+  <header class="capo"><h1>Andamento</h1></header>
+  <div class="chip due-scelte" id="vista" role="group" aria-label="Cosa vedere"><button type="button" data-v="corpo" aria-pressed="true">Corpo</button><button type="button" data-v="sport" aria-pressed="false">Sport</button></div>
+  <div class="vista" id="v-corpo">
+  <div class="chip" id="periodo" role="group" aria-label="Periodo" hidden><button type="button" data-g="30" aria-pressed="true">30 giorni</button><button type="button" data-g="90" aria-pressed="false">90 giorni</button><button type="button" data-g="9999" aria-pressed="false">Tutto</button></div>
   <div class="card"><h2>Recupero</h2><p class="nota">Su 100. Il tuo solito è circa 75</p><div class="graf" data-draw="linea" data-campo="recupero"></div></div>
   <div class="card"><h2>Sonno, ore</h2><p class="nota">Tratteggio: 7 ore</p><div class="graf" data-draw="linea" data-campo="sonno"></div></div>
   <div class="card"><h2>HRV, ms</h2><p class="nota">Più alta, più recuperato</p><div class="graf" data-draw="linea" data-campo="hrv"></div></div>
@@ -72,10 +72,8 @@
     <table><thead><tr><th>Giorni</th><th>Quanti</th><th>Nel range</th><th>Sotto 70</th></tr></thead><tbody data-draw="incroci"></tbody></table>
     <p class="nota">Pochi giorni e tante cose che cambiano insieme: sono indizi, non cause.</p>
   </div>
-</section>
-
-<section class="scheda" id="sport" hidden>
-  <header class="capo"><h1>Allenamento</h1></header>
+  </div>
+  <div class="vista" id="v-sport" hidden>
   <div class="card"><h2>Minuti a settimana</h2><p class="leg"><i class="c-a"></i>Aerobico<i class="c-f"></i>Pesi</p><div class="graf" data-draw="settimane"></div></div>
   <div class="card"><h2>Quanto corri forte</h2><p class="nota">Minuti di corsa degli ultimi 30 giorni, per battito medio</p><div data-draw="intensita"></div>
     <p>Per costruire resistenza la maggior parte dei minuti dovrebbe essere facile. Il battito medio nasconde le variazioni dentro la corsa: leggilo come tendenza.</p></div>
@@ -83,16 +81,25 @@
   <div class="card"><table class="sedute"><thead><tr><th>Quando</th><th>Cosa</th><th>Minuti</th><th>Battito</th></tr></thead><tbody data-draw="sedute"></tbody></table></div>
   <form class="card modulo" id="f-seduta" autocomplete="off">
     <h2>Manca una seduta?</h2>
-    <p class="nota">Aggiungila qui se da Garmin non arriva, per esempio il nuoto.</p>
-    <label>Attività<select name="cosa"><option>Nuoto</option><option>Corsa</option><option>Bici</option><option>Camminata</option><option>Escursione</option><option>Scialpinismo</option><option>Pesi</option></select></label>
+    <p class="nota">Aggiungila se da Garmin non arriva, per esempio il nuoto o una mattina a caccia. Per la caccia scrivi solo i minuti di cammino.</p>
+    <label>Attività<select name="cosa"><option>Nuoto</option><option>MTB</option><option>Bici</option><option>Corsa</option><option>Escursione</option><option>Caccia</option><option>Camminata</option><option>Pesi</option></select></label>
     <div class="due"><label>Giorno<input type="date" name="giorno" class="data-oggi"></label><label>Minuti<input type="text" inputmode="numeric" name="minuti" placeholder="45"></label></div>
     <button type="submit" class="btn pieno">Aggiungi seduta</button>
     <p class="esito" role="status" hidden></p>
   </form>
+  </div>
 </section>
 
 <section class="scheda" id="esami" hidden>
   <header class="capo"><h1>Esami e visite</h1></header>
+  <div class="card" data-draw="senzaesami" hidden>
+    <h2>Mancano i tuoi esami</h2>
+    <p>Scegli il file SALUTE.txt che ti ha mandato Claude, oppure incolla il testo dalla chat.</p>
+    <label class="btn pieno">Scegli il file<input type="file" class="file-dati"></label>
+    <button type="button" class="btn vuoto incolla">Incolla dalla chat</button>
+    <textarea class="incollato" rows="4" placeholder="Tieni premuto qui e tocca Incolla" aria-label="Testo dei dati" autocomplete="off" spellcheck="false" hidden></textarea>
+    <p class="esito dati-esito" role="status" hidden></p>
+  </div>
   <button type="button" class="btn pieno largo" id="visita">Prepara il riassunto per il medico</button>
   <p class="esito" id="visita-esito" role="status" hidden></p>
   <h2 class="tit">Da portare in visita</h2>
@@ -113,7 +120,7 @@
 </section>
 
 <section class="scheda" id="misure" hidden>
-  <header class="capo"><h1>Peso e pressione</h1></header>
+  <header class="capo"><h1>Io</h1></header>
   <form class="card modulo" id="f-misura" autocomplete="off">
     <h2>Aggiungi una misura</h2>
     <label>Peso, kg<input type="text" inputmode="decimal" name="peso"></label>
@@ -126,33 +133,43 @@
   <div class="card"><h2>Pressione, mmHg</h2><p class="nota">Obiettivo sotto 130/80. ADA</p><ul class="righe corte" data-draw="pressione"></ul>
     <p class="nota">Seduto da 5 minuti, braccio appoggiato, due misure a un minuto, mattina e sera per 7 giorni. Una settimana ogni 3 mesi basta.</p></div>
 
+  <h2 class="tit">Record</h2>
+  <ul class="card righe" data-draw="record"></ul>
+  <h2 class="tit">Turni</h2>
+  <div class="card"><div data-draw="turni"></div><p class="nota">Tocca un giorno: M mattina, P pomeriggio, N notte, L libero. Se mandi la lista a Claude te li prepara tutti insieme.</p></div>
+
   <h2 class="tit">I tuoi dati</h2>
   <div class="card">
-    <p>Esami, peso, pressione e visite stanno solo su questo telefono. Salva una copia ogni tanto, o mandala a Claude per farla leggere.</p>
+    <p>Esami, peso, pressione, visite, turni e palestra stanno solo su questo telefono. Salva una copia ogni tanto, o mandala a Claude per farla leggere.</p>
     <div class="due"><button type="button" class="btn vuoto" id="esporta">Salva una copia</button><label class="btn vuoto">Carica un file<input type="file" class="file-dati"></label></div>
     <button type="button" class="btn vuoto incolla">Incolla dati dalla chat</button>
     <textarea class="incollato" rows="4" placeholder="Tieni premuto qui e tocca Incolla" aria-label="Testo dei dati" autocomplete="off" spellcheck="false" hidden></textarea>
-    <p class="esito" id="dati-esito" role="status" hidden></p>
+    <p class="esito dati-esito" id="dati-esito" role="status" hidden></p>
   </div>
   <details class="card"><summary>Come si calcola</summary>
     <p>Recupero: HRV 35%, sonno 25%, battito a riposo 20%, carico 20%. HRV e battito sono confrontati con i tuoi 30 giorni precedenti, dove 75 è il tuo solito. Se manca un dato pesano di più gli altri; sotto metà dei dati il punteggio non esce.</p>
     <p>Intensità: facile sotto il 70% del battito massimo registrato, media 70–80%, forte sopra l'80%. Per i minuti a settimana quelli da 77% in su contano doppio.</p>
-    <p>Fonti: OMS 2020 sull'attività fisica; ADA Standards of Care 2026; ESC/EAS 2019 sulle dislipidemie.</p>
+    <p>Missione: guarda recupero, turno e quello che manca nei 7 giorni a 150 minuti di aerobico e 2 volte pesi. In palestra prima salgono le ripetizioni, poi il carico.</p>
+    <p>Fonti: OMS 2020 sull'attività fisica; ADA Standards of Care 2026; ESC/EAS 2019 sulle dislipidemie. Meteo: Open-Meteo.com, che riceve solo la posizione arrotondata a circa 1 km.</p>
     <p>Serve a organizzarti e a preparare le visite. Non fa diagnosi.</p>
   </details>
 </section>
 
+<div id="riposo" class="riposo" hidden><span>Riposo</span><b></b><button type="button" id="riposo-meno" aria-label="15 secondi in meno">−15</button><button type="button" id="riposo-piu" aria-label="15 secondi in più">+15</button><button type="button" id="riposo-via">Salta</button></div>
+
 <nav class="nav" aria-label="Schede">
-  <button type="button" data-vai="oggi" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/><circle cx="12" cy="12" r="3"/></svg>Oggi</button>
+  <button type="button" data-vai="oggi" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 18.4a9 9 0 1 1 12.8 0"/><path d="M12 13l3.5-4.5"/><circle cx="12" cy="13" r="1"/></svg>Oggi</button>
+  <button type="button" data-vai="palestra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10"/></svg>Palestra</button>
   <button type="button" data-vai="andamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 4-7 5 5"/></svg>Andamento</button>
-  <button type="button" data-vai="sport"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10"/></svg>Sport</button>
   <button type="button" data-vai="esami"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/></svg>Esami</button>
-  <button type="button" data-vai="misure"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 10a5.5 5.5 0 0 1 8 0M12 12l1.5-3"/></svg>Misure</button>
+  <button type="button" data-vai="misure"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>Io</button>
 </nav>
 </div>
 
 <script src="d3.js"></script>
 <script src="dati.js"></script>
 <script src="schermo.js"></script>
+<script src="palestra.js"></script>
+<script src="avvio.js"></script>
 </body>
 </html>

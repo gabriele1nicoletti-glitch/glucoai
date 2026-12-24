@@ -2,7 +2,7 @@
 // Garmin e glicemia arrivano dallo stesso indirizzo di GlucoAI. Esami, peso, pressione e visite stanno solo sul telefono: mai scriverli in questi file.
 const FONTE = 'https://script.google.com/macros/s/AKfycbxmbF5gsfh2SMA7RR8OEIwF68zLtNTeEX9hCkMcVv-qIVhe-mv0zeBq5DD5fyuJpYkPwQ/exec';
 const MEMORIA = 'salute_app_v1';
-const VUOTO = () => ({app: 'salute', versione: 1, caricato: false, esami: [], misure: {}, controlli: {}, schede: [], sedute: {}, giorni: {}, tir: {}, finestre: {}, agg: '', turni: {}, palestra: [], viste: {}, scelte: {}, autoDal: '', sportAuto: false, luogo: null, meteo: null, scelta: '', integratori: [], spesa: [], evita: [], prese: {}, storico: [], zone: null, muscoli: {}, km: {}, chiave: '', remoto: '', remotoPrec: {}});
+const VUOTO = () => ({app: 'salute', versione: 1, caricato: false, esami: [], misure: {}, controlli: {}, schede: [], sedute: {}, giorni: {}, tir: {}, finestre: {}, agg: '', turni: {}, palestra: [], viste: {}, scelte: {}, autoDal: '', sportAuto: false, luogo: null, meteo: null, scelta: '', integratori: [], spesa: [], evita: [], prese: {}, storico: [], zone: null, muscoli: {}, km: {}, chiave: '', accesso: '', remoto: '', remotoPrec: {}});
 
 let S = VUOTO();
 try { S = {...S, ...JSON.parse(localStorage.getItem(MEMORIA) || '{}')}; delete S.bozza; delete S.programma; } catch { /* memoria illeggibile: si riparte vuoti */ }
@@ -24,7 +24,7 @@ function chiediDati() {
     const t = setTimeout(() => { chiudi(); no(new Error('tempo')); }, 30000);
     window[nome] = (p) => { chiudi(); if (p && p.analytics && p.intervals) ok(p); else no(new Error('vuoto')); };
     s.onerror = () => { chiudi(); no(new Error('rete')); };
-    s.src = `${FONTE}?callback=${nome}&_t=${Date.now()}`;
+    s.src = `${FONTE}?callback=${nome}&_t=${Date.now()}${S.accesso ? '&sport=' + S.accesso : ''}`; // senza il codice il foglio non manda l'anno di sport
     document.body.append(s);
   });
 }
@@ -94,6 +94,7 @@ function carica(testo) {
   for (const [k, v] of coppie(f.turni)) if (DATA.test(k) && TURNI[v]) S.turni[k] = v;
   for (const [k, v] of coppie(f.muscoli)) if (DATA.test(k) && Array.isArray(v)) { const g = v.filter((x) => GRUPPI[x]); if (g.length) S.muscoli[k] = g; else delete S.muscoli[k]; }
   for (const [k, v] of coppie(f.km)) if (num(v) && v > 0) S.km[k] = v;
+  if (/^[0-9a-f]{48}$/.test(f.accesso || '')) S.accesso = f.accesso;
   if (Array.isArray(f.storico) && f.storico.length && !S.sportAuto) S.storico = f.storico.map(rigaStorico).filter(Boolean);
   for (const c of ['viste', 'scelte']) for (const [k, v] of coppie(f[c])) if (DATA.test(k) && SEDUTE[v]) S[c][k] = v;
   if (DATA.test(f.autoDal) && (!S.autoDal || f.autoDal < S.autoDal)) S.autoDal = f.autoDal;
@@ -281,17 +282,20 @@ const GRUPPI = {gambe: 'Gambe', schiena: 'Schiena', petto: 'Petto', spalle: 'Spa
 // Il muscolo principale di un esercizio, dal nome. L'ordine conta: "leg raise" è addome, "leg curl" gambe, "alzate laterali" spalle
 const QUALE = [['addome', /addom|plank|crunch|sbarra|captain|hanging|leg raise|sit.?up|core/], ['gambe', /squat|stacc|affond|\bleg\b|press[ae]? .*gamb|pressa|polpacc|glute|hip|calf/], ['spalle', /military|alzate|spall|face pull|shoulder|lento avanti/], ['schiena', /trazion|remator|pulley|\blat\b|pull.?down|pull.?up|\brow|schiena/], ['petto', /panca|chest|croci|petto|distension|\bdip|push.?up|piegament/], ['braccia', /curl|tricip|bicip|french|push.?down|bracci/]];
 const gruppoDi = (nome) => { const n = String(nome).toLowerCase(), q = QUALE.find((x) => x[1].test(n)); return q ? q[0] : null; };
-// Per ogni giorno di pesi: muscoli e serie. Valgono gli esercizi letti dal Garmin; se mancano, la seduta che l'app proponeva quel giorno
+// L'orologio indovina l'esercizio dal polso e qualche serie la sbaglia: un muscolo conta da 3 serie in su
+const sicuri = (m) => { const l = Object.entries(m), v = l.filter((x) => x[1] >= 3); return Object.fromEntries(v.length ? v : l); };
+// Per ogni giorno di pesi: muscoli e serie. Valgono gli esercizi letti dal Garmin; se mancano, la seduta che l'app proponeva quel giorno.
+// Il tipo di seduta (per la rotazione) viene sempre dalla scheda, dal primo giorno in cui l'app l'ha proposta
 const chiave3 = {gambe: ['gambe'], schiena: ['schiena'], spalle: ['spalle', 'petto']};
 const giorniPesi = conta('giorniPesi', () => {
   const G = {}, d = (k) => G[k] = G[k] || {sedute: 0, minuti: 0, muscoli: {}, fonte: '', tipo: ''}, somma = (g, o, f) => { for (const q of Object.keys(o)) if (GRUPPI[q]) { g.muscoli[q] = (g.muscoli[q] || 0) + o[q]; g.fonte = f; } };
-  for (const x of sedute()) if (x.cosa === 'Pesi') { const g = d(x.quando.slice(0, 10)); g.sedute++; g.minuti += x.minuti; if (x.muscoli) somma(g, x.muscoli, 'garmin'); }
+  for (const x of sedute()) if (x.cosa === 'Pesi') { const g = d(x.quando.slice(0, 10)); g.sedute++; g.minuti += x.minuti; if (x.muscoli) somma(g, sicuri(x.muscoli), 'garmin'); }
   for (const x of S.palestra) { const g = d(x.giorno); if (!g.sedute) { g.sedute = 1; g.minuti = x.minuti; } if (!g.fonte) { const o = {}; for (const e of x.es) { const q = gruppoDi(e.nome); if (q) o[q] = (o[q] || 0) + e.serie.length; } somma(g, o, 'app'); } }
   for (const k of Object.keys(S.muscoli)) { const g = d(k); if (!g.sedute) g.sedute = 1; if (!g.fonte) somma(g, Object.fromEntries(S.muscoli[k].map((q) => [q, 0])), 'mano'); }
   const fatte = {};
   for (const k of Object.keys(G).sort()) {
     const g = G[k];
-    if (!g.fonte && S.autoDal && k >= S.autoDal) { g.tipo = S.scelte[k] || S.viste[k] || prossima(fatte, k); somma(g, Object.fromEntries(SEDUTE[g.tipo][1].map((e) => [gruppoDi(e[0]), 0])), 'scheda'); }
+    if (g.sedute && S.autoDal && k >= S.autoDal && ['', 'garmin'].includes(g.fonte)) { g.tipo = S.scelte[k] || S.viste[k] || prossima(fatte, k); if (!g.fonte) somma(g, Object.fromEntries(SEDUTE[g.tipo][1].map((e) => [gruppoDi(e[0]), 0])), 'scheda'); }
     for (const t of Object.keys(chiave3)) if (g.tipo ? g.tipo === t : chiave3[t].some((q) => q in g.muscoli)) fatte[t] = k;
   }
   return G;
@@ -313,7 +317,7 @@ function fissaProposta() { let c = false; const k = giorno(); if (!S.autoDal) { 
 function muscoliDa(da) {
   const G = giorniPesi(), K = Object.keys(G).filter((k) => k >= da && k <= giorno()).sort(), per = Object.fromEntries(Object.keys(GRUPPI).map((q) => [q, {volte: 0, serie: 0, ultima: null}]));
   for (const k of K) for (const q of Object.keys(G[k].muscoli)) { per[q].volte++; per[q].serie += G[k].muscoli[q]; per[q].ultima = k; }
-  return {sedute: K.reduce((t, k) => t + G[k].sedute, 0), minuti: K.reduce((t, k) => t + G[k].minuti, 0), per, vuoti: K.filter((k) => !G[k].fonte), scheda: K.filter((k) => G[k].fonte === 'scheda').length};
+  return {sedute: K.reduce((t, k) => t + G[k].sedute, 0), minuti: K.reduce((t, k) => t + G[k].minuti, 0), per, vuoti: K.filter((k) => !G[k].fonte), scheda: K.filter((k) => G[k].fonte === 'scheda').length, orologio: K.filter((k) => G[k].fonte === 'garmin').length};
 }
 const lun = (k) => piu(k, -((new Date(k + 'T12:00:00Z').getUTCDay() + 6) % 7)); // il lunedì di quella settimana
 const perSettimana = conta('perSettimana', () => {

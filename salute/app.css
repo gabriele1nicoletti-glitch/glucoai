@@ -209,3 +209,4 @@ textarea{display:block;width:100%;padding:12px 14px;border:1.5px solid var(--rig
 .f-frase{display:grid;gap:12px;margin-top:12px}.f-frase label{font-size:14px;color:var(--soft)}.f-frase input{color:var(--testo)}
 .f-frase+.nota{margin-top:14px}
 .legato{max-width:none;text-align:left}
+.contata .nota,.righe summary .nota{white-space:nowrap}

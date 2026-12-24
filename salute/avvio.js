@@ -46,7 +46,7 @@ $('#visita').onclick = async () => {
   catch (e) { if (e.name !== 'AbortError') esito(p, 'Non riesco a condividerlo da qui.', true); }
 };
 $('#esporta').onclick = async () => {
-  const nome = `salute-copia-${giorno()}.json`, blob = new Blob([JSON.stringify({...S, chiave: '', remotoPrec: {}}, null, 1)], {type: 'application/json'}), a = el('a');
+  const nome = `salute-copia-${giorno()}.json`, blob = new Blob([JSON.stringify({...S, chiave: '', accesso: '', remotoPrec: {}}, null, 1)], {type: 'application/json'}), a = el('a');
   a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   esito($('#dati-esito'), `Salvata nei download: ${nome}`);
 };
@@ -85,7 +85,7 @@ async function aggiorna() {
   catch { a.textContent = S.agg ? `Garmin e glicemia non raggiungibili: vedi i dati del ${gm(S.agg)} alle ${S.agg.slice(11, 16)}.` : 'Garmin e glicemia non raggiungibili: controlla la rete e tocca Aggiorna.'; a.hidden = false; }
   inCorso = false; $('#aggiorna').classList.remove('gira'); scriviOra();
 }
-const personali = () => aggiornaPersonali().then((n) => { if (n) ridisegna(); }, () => {});
+const personali = () => { const prima = S.accesso; return aggiornaPersonali().then(async (n) => { if (n) ridisegna(); if (S.accesso !== prima) { while (inCorso) await new Promise((ok) => setTimeout(ok, 300)); aggiorna(); } }, () => {}); }; // arrivato il codice dello sport: si richiede subito
 $('#aggiorna').onclick = () => { aggiorna(); personali(); };
 const meteo = () => chiediMeteo().then((n) => { if (n) ridisegna(); }, () => {});
 let giornoVisto = giorno();
@@ -125,7 +125,7 @@ $$('.f-frase').forEach((f) => { f.onsubmit = async (e) => {
   e.preventDefault(); const c = f.elements.frase, b = f.querySelector('button'), p = f.querySelector('.esito'); if (!c.value.trim() || b.disabled) return;
   b.disabled = true; b.textContent = 'Collego…'; const male = await collega(c.value); b.disabled = false; b.textContent = 'Collega';
   if (male) return esito(p, male, true);
-  c.value = ''; c.blur(); tieniDati(); ridisegna();
+  c.value = ''; c.blur(); tieniDati(); ridisegna(); aggiorna();
 }; });
 let larghezza = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== larghezza) { larghezza = innerWidth; ridisegna(); } });

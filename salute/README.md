@@ -7,7 +7,7 @@ Sta nella stessa pubblicazione di GlucoAI ma è separata: icona, schermate e mem
 - `index.html`, `app.css`: schermate e grafica
 - `dati.js`: da dove arrivano i dati, conti, riferimenti degli esami, ogni quanto fare i controlli
 - `schermo.js`: schede e disegni, missione del giorno
-- `palestra.js`: sedute, progressione dei carichi, timer del riposo
+- `palestra.js`: sedute a rotazione, timer del riposo, sedute contate
 - `avvio.js`: moduli, file personale, aggiornamento, installazione
 - `numeri-*.woff2`: Barlow Condensed (licenza OFL)
 - `sw.js`: apertura senza rete. **A ogni modifica aumenta `VERSIONE`**, altrimenti il telefono tiene i file vecchi
@@ -30,6 +30,7 @@ Gabriele vuole che le novità di salute dette in chat arrivino nell'app da sole.
 L'app lo scarica all'apertura. Prende solo le voci cambiate rispetto all'ultima volta: le correzioni fatte sul telefono restano. Per i soli dati non serve aumentare `VERSIONE`.
 
 ## Sport: tutto automatico
-In palestra non si scrive niente. Una seduta di pesi registrata dal Garmin vale, nell'ordine: gli esercizi letti dall'orologio, la seduta corretta a mano, la seduta che l'app proponeva quel giorno (`viste`, si fissa alla prima apertura del giorno; `autoDal` è il primo giorno del conto).
-`storico`: `[giorno, attività, minuti, km, battito medio, titolo, minuti nelle 7 zone, serie per muscolo]`, una riga per attività. Le attività che su Intervals sono doppie vanno scritte una volta sola.
-Quando lo script del foglio risponde con `saluteSport`, l'app usa quello e ignora lo storico cifrato. `zone`: soglia e minuti nelle 7 zone di corsa per periodo, usati finché non arrivano quelli dello script.
+In palestra non si scrive niente. I muscoli vengono dagli esercizi riconosciuti dall'orologio (un muscolo conta da 3 serie in su, perché qualche serie la sbaglia); se mancano, dalla seduta della scheda. Il tipo di seduta, che decide la rotazione, è quello proposto quel giorno (`viste`, si fissa alla prima apertura; `autoDal` è il primo giorno del conto) o quello corretto con un tocco (`scelte`).
+`SPORT.gs`, nel progetto Apps Script di GlucoAI_DB, legge ogni ora un anno di attività da Intervals e i file dell'orologio, e scrive la tab `Salute_Sport`. `doGet` aggiunge `saluteSport` alla risposta solo se la richiesta porta il codice giusto (`&sport=`): il codice sta in `accesso` dentro `personali.json` cifrato, nello script c'è solo la sua impronta. **Non togliere `accesso` da `dati.json`.**
+Formato di `saluteSport` e di `storico`: `[giorno, attività, minuti, km, battito medio, titolo, minuti nelle 7 zone, serie per muscolo]`, una riga per attività.
+Quando arriva `saluteSport`, l'app usa quello e ignora lo storico cifrato. `zone`: soglia e minuti nelle 7 zone di corsa per periodo, usati finché non arrivano quelli dello script.

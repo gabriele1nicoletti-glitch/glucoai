@@ -215,6 +215,7 @@ disegni.muscoli = (box) => {
   if (max) figli.push(el('ul', 'righe quante', ...L.map((x) => rigaBarra(GRUPPI[x.q], x.volte === 1 ? '1 volta' : `${x.volte} volte`, x.volte / max, x.ultima ? `Ultima ${fa(x.ultima)}${x.serie ? `, ${x.serie} serie` : ''}` : 'Mai in questo periodo'))));
   else figli.push(el('p', '', 'Il conto parte dalla prossima seduta e va da solo.'));
   if (max && m.scheda) figli.push(nota(`${m.scheda === 1 ? '1 seduta contata' : `${m.scheda} sedute contate`} secondo la scheda dell'app.`));
+  if (m.orologio) figli.push(nota('Esercizi riconosciuti dall\'orologio, dal movimento del polso. Un muscolo conta da 3 serie in su. Può vedere più braccia e meno gambe di quelle che fai.'));
   if (max && m.vuoti.length) figli.push(nota(`${m.vuoti.length === 1 ? 'Di 1 seduta' : `Di ${m.vuoti.length} sedute`} più vecchie non so cosa hai allenato.`));
   box.replaceChildren(...figli);
 };

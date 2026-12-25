@@ -46,6 +46,7 @@ Intervals.icu ─┘        │
 | Ore controllate dopo lo sport e sedute minime | `js/tab-sport.js` → `ORE_DOPO`, `FINESTRE`, `SEDUTE_MIN` |
 | Regola del giorno vinto e traguardi | `js/tab-sfida.js` → `TIR_MIN`, `IPO_MAX`, `TAPPE` |
 | Giorni in viaggio, fuori dai conti sugli orari | `js/scoperte.js` → `VIAGGIO_FINO` |
+| Affidabilità delle regole | colonne `Forza` e `Perche` di `Lezioni_Apprese`; ordine e colori in `js/tab-regole.js` |
 | Colori e dimensioni | `css/style.css` |
 
 ## Provarla in locale

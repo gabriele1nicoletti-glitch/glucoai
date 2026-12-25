@@ -368,3 +368,5 @@
     background: rgba(56, 189, 248, 0.14); color: var(--accent);
     border-color: rgba(56, 189, 248, 0.35);
   }
+
+  #lessonsIntro:not(:empty) { margin-bottom: 12px; }

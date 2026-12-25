@@ -2,7 +2,7 @@
 // Garmin e glicemia arrivano dallo stesso indirizzo di GlucoAI. Esami, peso, pressione e visite stanno solo sul telefono: mai scriverli in questi file.
 const FONTE = 'https://script.google.com/macros/s/AKfycbxmbF5gsfh2SMA7RR8OEIwF68zLtNTeEX9hCkMcVv-qIVhe-mv0zeBq5DD5fyuJpYkPwQ/exec';
 const MEMORIA = 'salute_app_v1';
-const VUOTO = () => ({app: 'salute', versione: 1, caricato: false, esami: [], misure: {}, controlli: {}, schede: [], sedute: {}, giorni: {}, tir: {}, finestre: {}, agg: '', turni: {}, palestra: [], viste: {}, scelte: {}, autoDal: '', sportAuto: false, luogo: null, meteo: null, scelta: '', integratori: [], spesa: [], evita: [], piani: [], prese: {}, storico: [], zone: null, muscoli: {}, km: {}, chiave: '', accesso: '', remoto: '', remotoPrec: {}});
+const VUOTO = () => ({app: 'salute', versione: 1, caricato: false, esami: [], misure: {}, controlli: {}, schede: [], sedute: {}, giorni: {}, tir: {}, finestre: {}, agg: '', turni: {}, palestra: [], viste: {}, scelte: {}, autoDal: '', sportAuto: false, luogo: null, meteo: null, scelta: '', integratori: [], spesa: [], evita: [], piani: [], codice: 0, prese: {}, storico: [], zone: null, muscoli: {}, km: {}, chiave: '', accesso: '', remoto: '', remotoPrec: {}});
 
 let S = VUOTO();
 try { S = {...S, ...JSON.parse(localStorage.getItem(MEMORIA) || '{}')}; delete S.bozza; delete S.programma; } catch { /* memoria illeggibile: si riparte vuoti */ }
@@ -128,14 +128,16 @@ async function apriCifrati(c, chiave) {
 }
 const pulisciFrase = (t) => String(t).toLowerCase().replace(/[^a-zàèéìòù]+/g, ' ').trim();
 // Prende solo quello che è cambiato dall'ultima volta: le correzioni fatte sul telefono restano
+// Aumenta CODICE quando carica() impara un campo nuovo: la versione vecchia lo ha ignorato e va riletto
+const CODICE = 11;
 function applicaRemoto(f) {
-  if (!f || f.app !== 'salute' || f.aggiornato === S.remoto) return false;
-  const prima = S.remotoPrec || {}, ora = {}, nuovo = {...f};
+  if (!f || f.app !== 'salute' || (f.aggiornato === S.remoto && S.codice === CODICE)) return false;
+  const prima = S.codice === CODICE ? S.remotoPrec || {} : Object.fromEntries(Object.entries(S.remotoPrec || {}).filter(([k]) => !/^(muscoli|km) /.test(k))), ora = {}, nuovo = {...f};
   const diverso = (k, v) => { ora[k] = JSON.stringify(v); return prima[k] !== ora[k]; };
   nuovo.esami = (f.esami || []).filter((e) => diverso(`esame ${e.giorno} ${e.esame}`, e));
   for (const c of ['misure', 'controlli', 'turni', 'muscoli', 'km', 'scelte']) nuovo[c] = Object.fromEntries(Object.entries(f[c] || {}).filter(([k, v]) => diverso(`${c} ${k}`, v)));
   if (carica(JSON.stringify(nuovo))) return false;
-  S.remotoPrec = ora; S.remoto = f.aggiornato; return scrivi();
+  S.remotoPrec = ora; S.remoto = f.aggiornato; S.codice = CODICE; return scrivi();
 }
 // Restituisce il problema da mostrare, oppure null
 async function collega(frase) {

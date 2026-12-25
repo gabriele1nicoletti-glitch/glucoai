@@ -210,3 +210,4 @@ textarea{display:block;width:100%;padding:12px 14px;border:1.5px solid var(--rig
 .f-frase+.nota{margin-top:14px}
 .legato{max-width:none;text-align:left}
 .contata .nota,.righe summary .nota{white-space:nowrap}
+.piano ol{margin:12px 0 0;padding:0;list-style:none}.piano li{padding:5px 0;font-size:16px;line-height:1.45}

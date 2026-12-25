@@ -24,7 +24,7 @@ Gabriele vuole che le novità di salute dette in chat arrivino nell'app da sole.
 
 1. Prendi la frase dalla sua dashboard privata "La mia salute": database, documento `salute/app/chiave` sotto i suoi dati utente. Salvala in un file fuori dal repository.
 2. `node salute/strumenti/cifra.mjs apri frase.txt dati.json`
-3. Modifica `dati.json`: `esami` [{esame, giorno, valore, nota}], `misure` {giorno: {peso, sis, dia}}, `controlli` {voce: ultima data}, `turni` {giorno: M|P|N|L}, `schede` [{esame, testo, domanda}], `integratori` [{id, nome, dose, quando, giorni 0–6, mesi, perche, poi}], `spesa` [{nome, quando, cosa}], `evita` [{nome, perche}]. Sigle degli esami e dei controlli: tabelle `ES` e `CONTROLLI` in `dati.js`.
+3. Modifica `dati.json`: `esami` [{esame, giorno, valore, nota}], `misure` {giorno: {peso, sis, dia}}, `controlli` {voce: ultima data}, `turni` {giorno: M|P|N|L}, `schede` [{esame, testo, domanda}], `integratori` [{id, nome, dose, quando, giorni 0–6, mesi, perche, poi}], `spesa` [{nome, quando, cosa}], `evita` [{nome, perche}], `piani` [{nome, nota, passi: [{quando, cosa}]}] (cosa fare in una situazione, scheda Io). Sigle degli esami e dei controlli: tabelle `ES` e `CONTROLLI` in `dati.js`.
 4. `node salute/strumenti/cifra.mjs chiudi frase.txt dati.json`, poi commit di `personali.json` soltanto e push su `main`.
 
 L'app lo scarica all'apertura. Prende solo le voci cambiate rispetto all'ultima volta: le correzioni fatte sul telefono restano. Per i soli dati non serve aumentare `VERSIONE`.

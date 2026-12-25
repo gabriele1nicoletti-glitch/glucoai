@@ -291,6 +291,7 @@ disegni.integratori = (box) => {
   if (S.evita.length) figli.push(el('details', 'card', el('summary', '', 'Meglio evitare'), ...S.evita.map((x) => el('p', '', el('b', 'inl', x.nome), `: ${x.perche}`))));
   box.replaceChildren(...figli);
 };
+disegni.piani = (box) => { box.replaceChildren(...S.piani.map((x) => el('section', 'card piano', el('h2', '', x.nome), x.nota ? nota(x.nota) : null, el('ol', '', ...x.passi.map((p) => el('li', '', el('b', 'inl', p.quando), `: ${p.cosa}`)))))); };
 disegni.collegata = (p) => { p.hidden = !S.chiave; p.textContent = S.remoto ? `Collegata a Claude: ultimo aggiornamento ${gm(S.remoto)} alle ${new Date(S.remoto).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome'})}.` : 'Collegata a Claude.'; };
 disegni.scollegata = (f) => { f.hidden = !!S.chiave; };
 

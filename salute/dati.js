@@ -2,7 +2,7 @@
 // Garmin e glicemia arrivano dallo stesso indirizzo di GlucoAI. Esami, peso, pressione e visite stanno solo sul telefono: mai scriverli in questi file.
 const FONTE = 'https://script.google.com/macros/s/AKfycbxmbF5gsfh2SMA7RR8OEIwF68zLtNTeEX9hCkMcVv-qIVhe-mv0zeBq5DD5fyuJpYkPwQ/exec';
 const MEMORIA = 'salute_app_v1';
-const VUOTO = () => ({app: 'salute', versione: 1, caricato: false, esami: [], misure: {}, controlli: {}, schede: [], sedute: {}, giorni: {}, tir: {}, finestre: {}, agg: '', turni: {}, palestra: [], viste: {}, scelte: {}, autoDal: '', sportAuto: false, luogo: null, meteo: null, scelta: '', integratori: [], spesa: [], evita: [], prese: {}, storico: [], zone: null, muscoli: {}, km: {}, chiave: '', accesso: '', remoto: '', remotoPrec: {}});
+const VUOTO = () => ({app: 'salute', versione: 1, caricato: false, esami: [], misure: {}, controlli: {}, schede: [], sedute: {}, giorni: {}, tir: {}, finestre: {}, agg: '', turni: {}, palestra: [], viste: {}, scelte: {}, autoDal: '', sportAuto: false, luogo: null, meteo: null, scelta: '', integratori: [], spesa: [], evita: [], piani: [], prese: {}, storico: [], zone: null, muscoli: {}, km: {}, chiave: '', accesso: '', remoto: '', remotoPrec: {}});
 
 let S = VUOTO();
 try { S = {...S, ...JSON.parse(localStorage.getItem(MEMORIA) || '{}')}; delete S.bozza; delete S.programma; } catch { /* memoria illeggibile: si riparte vuoti */ }
@@ -106,6 +106,7 @@ function carica(testo) {
   if (lista(f.integratori)) S.integratori = lista(f.integratori).map((x) => ({id: t(x.id || x.nome, 40), nome: t(x.nome, 60), dose: t(x.dose, 60), quando: t(x.quando, 90), perche: t(x.perche), poi: t(x.poi), giorni: soloNumeri(x.giorni), mesi: soloNumeri(x.mesi)}));
   if (lista(f.spesa)) S.spesa = lista(f.spesa).map((x) => ({nome: t(x.nome, 60), quando: t(x.quando, 90), cosa: t(x.cosa, 700)}));
   if (lista(f.evita)) S.evita = lista(f.evita).map((x) => ({nome: t(x.nome, 60), perche: t(x.perche)}));
+  if (lista(f.piani)) S.piani = lista(f.piani).map((x) => ({nome: t(x.nome, 60), nota: t(x.nota, 200), passi: (Array.isArray(x.passi) ? x.passi : []).filter((p) => p && p.cosa).map((p) => ({quando: t(p.quando, 60), cosa: t(p.cosa)}))}));
   S.caricato = true;
   return scrivi() ? null : 'è giusto, ma il telefono non lascia salvare: libera spazio in Chrome e riprova';
 }

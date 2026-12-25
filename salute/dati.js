@@ -2,7 +2,7 @@
 // Garmin e glicemia arrivano dallo stesso indirizzo di GlucoAI. Esami, peso, pressione e visite stanno solo sul telefono: mai scriverli in questi file.
 const FONTE = 'https://script.google.com/macros/s/AKfycbxmbF5gsfh2SMA7RR8OEIwF68zLtNTeEX9hCkMcVv-qIVhe-mv0zeBq5DD5fyuJpYkPwQ/exec';
 const MEMORIA = 'salute_app_v1';
-const VUOTO = () => ({app: 'salute', versione: 1, caricato: false, esami: [], misure: {}, controlli: {}, schede: [], sedute: {}, giorni: {}, tir: {}, finestre: {}, agg: '', turni: {}, palestra: [], viste: {}, scelte: {}, autoDal: '', sportAuto: false, luogo: null, meteo: null, scelta: '', integratori: [], spesa: [], evita: [], piani: [], codice: 0, prese: {}, storico: [], zone: null, muscoli: {}, km: {}, chiave: '', accesso: '', remoto: '', remotoPrec: {}});
+const VUOTO = () => ({app: 'salute', versione: 1, caricato: false, esami: [], misure: {}, controlli: {}, schede: [], sedute: {}, giorni: {}, tir: {}, finestre: {}, agg: '', turni: {}, palestra: [], viste: {}, scelte: {}, autoDal: '', sportAuto: false, luogo: null, meteo: null, scelta: '', integratori: [], spesa: [], evita: [], piani: [], codice: 0, prese: {}, storico: [], zone: null, muscoli: {}, km: {}, chiave: '', accesso: '', remoto: '', remotoPrec: {}, cannule: {}, fermi: {}, sensore: ''});
 
 let S = VUOTO();
 try { S = {...S, ...JSON.parse(localStorage.getItem(MEMORIA) || '{}')}; delete S.bozza; delete S.programma; } catch { /* memoria illeggibile: si riparte vuoti */ }
@@ -93,6 +93,9 @@ function carica(testo) {
   for (const [k, v] of coppie(f.tir)) if (DATA.test(k) && !S.tir[k]) S.tir[k] = v;
   for (const [k, v] of coppie(f.turni)) if (DATA.test(k) && TURNI[v]) S.turni[k] = v;
   for (const [k, v] of coppie(f.muscoli)) if (DATA.test(k) && v && typeof v === 'object') { const g = Object.entries(Array.isArray(v) ? Object.fromEntries(v.map((q) => [q, 0])) : v).filter(([q, n]) => GRUPPI[q] && num(n)); if (g.length) S.muscoli[k] = Object.fromEntries(g); else delete S.muscoli[k]; }
+  for (const [k, v] of coppie(f.cannule)) if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(k)) { if (TUTTI.includes(v)) S.cannule[k] = v; else delete S.cannule[k]; }
+  for (const [k, v] of coppie(f.fermi)) if (TUTTI.includes(k)) { if (v) S.fermi[k] = String(v).slice(0, 120); else delete S.fermi[k]; }
+  if (TUTTI.includes(f.sensore) || f.sensore === '') S.sensore = f.sensore;
   for (const [k, v] of coppie(f.km)) if (num(v)) { if (v > 0) S.km[k] = v; else delete S.km[k]; }
   if (/^[0-9a-f]{48}$/.test(f.accesso || '')) S.accesso = f.accesso;
   if (Array.isArray(f.storico) && f.storico.length && !S.sportAuto) S.storico = f.storico.map(rigaStorico).filter(Boolean);
@@ -129,13 +132,14 @@ async function apriCifrati(c, chiave) {
 const pulisciFrase = (t) => String(t).toLowerCase().replace(/[^a-zàèéìòù]+/g, ' ').trim();
 // Prende solo quello che è cambiato dall'ultima volta: le correzioni fatte sul telefono restano
 // Aumenta CODICE quando carica() impara un campo nuovo: la versione vecchia lo ha ignorato e va riletto
-const CODICE = 11;
+const CODICE = 12;
 function applicaRemoto(f) {
   if (!f || f.app !== 'salute' || (f.aggiornato === S.remoto && S.codice === CODICE)) return false;
   const prima = S.codice === CODICE ? S.remotoPrec || {} : Object.fromEntries(Object.entries(S.remotoPrec || {}).filter(([k]) => !/^(muscoli|km) /.test(k))), ora = {}, nuovo = {...f};
   const diverso = (k, v) => { ora[k] = JSON.stringify(v); return prima[k] !== ora[k]; };
   nuovo.esami = (f.esami || []).filter((e) => diverso(`esame ${e.giorno} ${e.esame}`, e));
-  for (const c of ['misure', 'controlli', 'turni', 'muscoli', 'km', 'scelte']) nuovo[c] = Object.fromEntries(Object.entries(f[c] || {}).filter(([k, v]) => diverso(`${c} ${k}`, v)));
+  if ('sensore' in f && !diverso('sensore', f.sensore)) delete nuovo.sensore;
+  for (const c of ['misure', 'controlli', 'turni', 'muscoli', 'km', 'scelte', 'cannule', 'fermi']) nuovo[c] = Object.fromEntries(Object.entries(f[c] || {}).filter(([k, v]) => diverso(`${c} ${k}`, v)));
   if (carica(JSON.stringify(nuovo))) return false;
   S.remotoPrec = ora; S.remoto = f.aggiornato; S.codice = CODICE; return scrivi();
 }

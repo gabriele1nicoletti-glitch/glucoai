@@ -211,3 +211,28 @@ textarea{display:block;width:100%;padding:12px 14px;border:1.5px solid var(--rig
 .legato{max-width:none;text-align:left}
 .contata .nota,.righe summary .nota{white-space:nowrap}
 .piano ol{margin:12px 0 0;padding:0;list-style:none}.piano li{padding:5px 0;font-size:16px;line-height:1.45}
+
+/* Cannule */
+.stretta{padding:6px 18px}.stretta .tutta{min-height:56px}.stretta small{display:block}
+.mappa{margin:6px -6px 0}.mappa svg{display:block;width:min(100%,360px);margin:0 auto;stroke:none;overflow:visible}
+.sagoma{fill:color-mix(in oklab,var(--menta) 9%,var(--incavo));stroke:color-mix(in oklab,var(--menta) 45%,var(--riga));stroke-width:1.5}
+.pieghe{fill:none;stroke:color-mix(in oklab,var(--menta) 30%,var(--riga));stroke-width:1.5}
+.mappa text{font:700 14px var(--n);fill:var(--testo);text-anchor:middle}.mappa .lato{font-size:15px;font-weight:600;fill:var(--soft);text-anchor:start}.mappa .lato[text-anchor=end]{text-anchor:end}
+.punto{cursor:pointer;outline:none}.punto .tocca{fill:transparent}
+.punto .base{fill:var(--carta);stroke:var(--menta);stroke-width:2.5}
+.punto.dorme .base{stroke:var(--spento)}.punto .arco{fill:none;stroke:var(--ambra);stroke-width:3.5}
+.punto.fermo .base{stroke:var(--rosso);stroke-dasharray:3 3}.croce{fill:none;stroke:var(--rosso);stroke-width:2.5}
+.punto.ora .base{fill:var(--pesi);stroke:var(--pesi)}.goccia{fill:#fff}
+.punto.prossimo .base{fill:var(--menta)}.freccia2{fill:none;stroke:var(--sull-azione);stroke-width:2.6}
+.punto .onda{fill:none;stroke:var(--menta);stroke-width:2;animation:onda 2.2s ease-out infinite}.punto.ora .onda{stroke:var(--pesi)}
+@keyframes onda{from{r:13px;opacity:.9}to{r:28px;opacity:0}}
+.anello{fill:none;stroke:var(--testo);stroke-width:2}.punto:focus-visible .base{stroke:var(--testo)}
+.sens{fill:var(--testo);stroke:var(--carta);stroke-width:2}
+.legmappa{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:13px;color:var(--soft)}
+.legmappa i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid var(--menta)}
+.legmappa .ora{background:var(--pesi);border-color:var(--pesi)}.legmappa .pross{background:var(--menta)}.legmappa .dorme{border-color:var(--ambra)}.legmappa .fermo{border-color:var(--rosso);border-style:dashed}
+.scelta{margin-top:14px;padding-top:14px;border-top:1px solid var(--riga)}.card .scelta h3{margin:0}
+.quando{display:block;margin-top:10px;font-size:14px;color:var(--soft)}.quando input{color:var(--testo)}
+.altro{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:6px}
+#cannule>.r1{margin-top:10px}#cannule>.st{margin-top:8px;max-width:none;text-align:left}#cannule>details{margin-top:10px}
+@media(prefers-reduced-motion:reduce){.punto .onda{animation:none;opacity:.5;r:19px}}

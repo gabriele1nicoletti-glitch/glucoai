@@ -16,6 +16,7 @@ js/tab-live.js      scheda Live
 js/tab-glicemia.js  scheda Glicemia + confronto tra settimane
 js/tab-salute.js    scheda Salute (nascosta) + funzioni comuni (f1, media, giorni, quantile)
 js/tab-sport.js     scheda Sport: un riquadro per sport (cosa succede di solito, quando arrivano le ipo) e ultime sedute
+js/sport-grafico.js dentro ogni seduta: percorso colorato (Intervals, con la chiave sul dispositivo) e grafico con le 6 ore dopo
 js/tab-regole.js    scheda Regole (errori ricorrenti)
 js/tab-sfida.js     scheda Sfida (giorni vinti, regole, calendario, record) e riquadro in Live
 js/scoperte.js      riquadri di Glicemia calcolati dal sensore: giorno tipo, tutti i giorni ora per ora, cosa succede dopo

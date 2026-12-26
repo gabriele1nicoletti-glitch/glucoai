@@ -171,6 +171,8 @@ function verdetto(s) {
 
 function elencoSedute(l) {
   const box = document.getElementById('sportList'), aperti = box.querySelector('.altri')?.open;
+  const aperte = new Set([...box.querySelectorAll('.sp-det[open] .sg')].map(x => x.dataset.t)); // all'aggiornamento restano aperte
+  sgSedute = Object.fromEntries(l.map(s => [s.t0, s]));
   if (!l.length) { box.innerHTML = '<div class="item-sub">Nessuna seduta.</div>'; return; }
   const voci = l.map(s => {
     const [cls, testo] = verdetto(s), giorno = new Date(s.t0).toLocaleDateString('it-IT', { weekday: 'short', timeZone: 'Europe/Rome' });
@@ -187,7 +189,7 @@ function elencoSedute(l) {
       <div class="item-top"><div class="item-title">${giorno} ${ddmm(String(s.dt))} · ${esc(s.note || s.sport)}, ${s.dur} min</div><span class="badge ${cls}">${testo}</span></div>
       ${s.viaggio ? '<div class="item-sub">Orari diversi dalla glicemia: non entra nei conti.</div>' : `<div class="sp-riga">Inizio ${val(s.bgPre)} · fine ${val(s.bgFine)} · minimo dopo ${val(s.minDopo)}</div>
       <div class="item-sub">${s.choTot > 0 ? `${s.choTot} g di carbo durante` : 'Nessun carbo durante'}${Number(s.minOver180Post2h) >= 30 ? `, poi risalita fino a ${s.piccoPost2h}` : ''}</div>
-      <details class="sp-det"><summary>Dettagli</summary>${dettagli.map(d => `<div class="item-sub">${d}</div>`).join('')}</details>`}
+      <details class="sp-det"${aperte.has(String(s.t0)) ? ' open' : ''}><summary>Grafico e dettagli</summary>${s.tier === 'Senza_CGM' ? '' : `<div class="sg" data-t="${s.t0}"></div>`}${dettagli.map(d => `<div class="item-sub">${d}</div>`).join('')}</details>`}
     </div>`;
   });
   const altri = voci.slice(SEDUTE_SUBITO);

@@ -7,12 +7,12 @@ function renderLiveHero() {
     const minAgo = Math.max(0, Math.round((Date.now() - l.t) / 60000)), vecchio = minAgo > DATO_VECCHIO_MIN;
     const dStr = l.delta === null ? '--' : variazione(l.delta) + ' mg/dL';
     const eta = minAgo <= 1 ? 'adesso' : minAgo < 120 ? `${minAgo} min fa` : `${Math.round(minAgo / 60)} h fa`;
-    // un dato vecchio perde colore, freccia e variazione: non deve sembrare la glicemia di adesso
-    bgEl.textContent = vecchio ? `${l.sgv}` : `${l.sgv} ${l.arrow}`;
+    // se non si sa quanto è adesso, il numero non si scrive proprio: a colpo d'occhio sembrerebbe quello di adesso
+    bgEl.textContent = vecchio ? '--' : `${l.sgv} ${l.arrow}`;
     bgEl.className = 'live-bg ' + (vecchio ? 'vecchio' : bgClass(l.sgv));
-    document.getElementById('liveDelta').textContent = vecchio ? 'Dato vecchio' : (l.sgv < 54 ? 'Sotto 54 · ' : '') + dStr;
+    document.getElementById('liveDelta').textContent = vecchio ? 'Nessun dato recente' : (l.sgv < 54 ? 'Sotto 54 · ' : '') + dStr;
     const etaEl = document.getElementById('liveAge');
-    etaEl.textContent = eta;
+    etaEl.textContent = vecchio ? `ultima lettura ${eta}` : eta;
     etaEl.classList.toggle('vecchio', vecchio);
   }
   // stesso conto di CamAPS: solo boli, calo lineare in 3 ore. Si mostra sempre il bolo da cui viene

@@ -171,6 +171,7 @@ function verdetto(s) {
 
 function elencoSedute(l) {
   const box = document.getElementById('sportList'), aperti = box.querySelector('.altri')?.open;
+  if (box.querySelector('.sg-k input:focus')) return; // stai incollando la chiave: non si ridisegna sotto le dita
   const aperte = new Set([...box.querySelectorAll('.sp-det[open] .sg')].map(x => x.dataset.t)); // all'aggiornamento restano aperte
   sgSedute = Object.fromEntries(l.map(s => [s.t0, s]));
   if (!l.length) { box.innerHTML = '<div class="item-sub">Nessuna seduta.</div>'; return; }

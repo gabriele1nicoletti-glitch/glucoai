@@ -36,15 +36,12 @@
 
 <section class="scheda" id="oggi">
   <header class="barra"><h1 data-draw="data"></h1><button type="button" class="agg" id="aggiorna"><span id="agg-ora">Aggiorna</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg></button></header>
-  <p class="nota etichetta">Turno di oggi</p>
-  <div class="chip turno" role="group" aria-label="Turno di oggi" data-draw="turno"></div>
   <div class="quadrante" data-draw="quadrante"></div>
   <p class="stato" data-draw="stato"></p>
   <div class="strumenti" data-draw="strumenti"></div>
   <p class="avviso" id="avviso" role="status" hidden></p>
-  <div class="card missione" data-draw="missione"></div>
-  <div class="card stretta" data-draw="cannulaoggi" hidden></div>
-  <div class="card" data-draw="prendi" hidden></div>
+  <div class="card" data-draw="fatto"></div>
+  <div class="card stretta" data-draw="pesooggi" hidden></div>
   <div class="card" id="installa-card" hidden>
     <h2>Mettila sulla schermata Home</h2>
     <p>Si apre a tutto schermo, anche senza rete.</p>
@@ -52,46 +49,66 @@
   </div>
   <h2 class="tit">Ultimi 7 giorni</h2>
   <ul class="card righe" data-draw="lineeguida"></ul>
+  <div class="card" data-draw="prendi" hidden></div>
   <h2 class="tit">Recupero, 14 giorni</h2>
   <div class="card" data-draw="quindici"></div>
   <h2 class="tit">Da sistemare</h2>
   <ul class="card righe" data-draw="dafare"></ul>
 </section>
 
-<section class="scheda" id="palestra" hidden><div data-draw="palestra"></div></section>
+<section class="scheda" id="sport" hidden>
+  <header class="capo"><h1>Allenamenti</h1></header>
+  <div class="card"><h2>Minuti a settimana</h2><p class="leg"><i class="c-a"></i>Aerobico<i class="c-f"></i>Pesi</p><div class="graf" data-draw="settimane"></div></div>
+  <h2 class="tit">Fatti</h2>
+  <div data-draw="diario"></div>
+  <h2 class="tit">Quante volte</h2>
+  <div data-draw="periodosport"></div>
+  <div class="card" data-draw="muscoli"></div>
+  <div class="card" data-draw="corsa"></div>
+  <h2 class="tit">Record</h2>
+  <ul class="card righe" data-draw="record"></ul>
+  <details class="card manca"><summary><span class="n1">Manca una seduta?</span></summary>
+  <form class="modulo" id="f-seduta" autocomplete="off">
+    <p class="nota">Solo se da Garmin non arriva, per esempio una mattina a caccia. Oppure dilla a Claude.</p>
+    <label>Attività<select name="cosa"><option>Nuoto</option><option>MTB</option><option>Bici</option><option>Corsa</option><option>Sci di fondo</option><option>Scialpinismo</option><option>Escursione</option><option>Caccia</option><option>Camminata</option><option>Pesi</option></select></label>
+    <div class="due"><label>Giorno<input type="date" name="giorno" class="data-oggi"></label><label>Minuti<input type="text" inputmode="numeric" name="minuti" placeholder="45"></label></div>
+    <button type="submit" class="btn pieno">Aggiungi seduta</button>
+    <p class="esito" role="status" hidden></p>
+  </form>
+  </details>
+</section>
 
-<section class="scheda" id="andamento" hidden>
-  <header class="capo"><h1>Andamento</h1></header>
-  <div class="chip due-scelte" id="vista" role="group" aria-label="Cosa vedere"><button type="button" data-v="corpo" aria-pressed="true">Corpo</button><button type="button" data-v="sport" aria-pressed="false">Sport</button></div>
-  <div class="vista" id="v-corpo">
+<section class="scheda" id="corpo" hidden>
+  <header class="capo"><h1>Corpo</h1></header>
+  <div class="chip due-scelte" id="vista" role="group" aria-label="Cosa vedere"><button type="button" data-v="misure" aria-pressed="true">Misure</button><button type="button" data-v="recupero" aria-pressed="false">Recupero</button></div>
+  <div class="vista" id="v-misure">
+  <div class="card" data-draw="peso"></div>
+  <div class="card" data-draw="circonferenze"></div>
+  <details class="card manca" id="aggiungi"><summary><span class="n1">Aggiungi una misura</span></summary>
+  <form class="modulo" id="f-misura" autocomplete="off">
+    <p class="nota">Scrivi solo quello che hai misurato. Oppure dillo a Claude: "vita 84, braccio 37".</p>
+    <div class="due" id="campi-misura"></div>
+    <div class="due"><label>Pressione massima<input type="text" inputmode="numeric" name="sis" placeholder="120"></label><label>Pressione minima<input type="text" inputmode="numeric" name="dia" placeholder="75"></label></div>
+    <label>Giorno<input type="date" name="giorno" class="data-oggi"></label>
+    <button type="submit" class="btn pieno">Salva</button>
+    <p class="esito" role="status" hidden></p>
+  </form>
+  </details>
+  <div class="card"><h2>Pressione, mmHg</h2><p class="nota">Obiettivo sotto 130/80. ADA</p><ul class="righe corte" data-draw="pressione"></ul>
+    <p class="nota">Seduto da 5 minuti, braccio appoggiato, due misure a un minuto. Una settimana ogni 3 mesi basta.</p></div>
+  </div>
+  <div class="vista" id="v-recupero" hidden>
   <div class="chip" id="periodo" role="group" aria-label="Periodo" hidden><button type="button" data-g="30" aria-pressed="true">30 giorni</button><button type="button" data-g="90" aria-pressed="false">90 giorni</button><button type="button" data-g="9999" aria-pressed="false">Tutto</button></div>
   <div class="card"><h2>Recupero</h2><p class="nota">Su 100. Il tuo solito è circa 75</p><div class="graf" data-draw="linea" data-campo="recupero"></div></div>
   <div class="card"><h2>Sonno, ore</h2><p class="nota">Tratteggio: 7 ore</p><div class="graf" data-draw="linea" data-campo="sonno"></div></div>
   <div class="card"><h2>HRV, ms</h2><p class="nota">Più alta, più recuperato</p><div class="graf" data-draw="linea" data-campo="hrv"></div></div>
   <div class="card"><h2>Battito a riposo, bpm</h2><p class="nota">Più basso, più recuperato</p><div class="graf" data-draw="linea" data-campo="battito"></div></div>
   <div class="card"><h2>Forma</h2><p class="nota">Carico medio di 6 settimane: cala se ti alleni meno di prima</p><div class="graf" data-draw="linea" data-campo="forma"></div></div>
+  <div class="card" data-draw="solose" hidden><h2>VO2max</h2><p class="nota">Stima di Garmin. Più alto, più in forma</p><div class="graf" data-draw="linea" data-campo="vo2"></div></div>
   <div class="card"><h2>Cosa va insieme alla glicemia</h2>
     <table><thead><tr><th>Giorni</th><th>Quanti</th><th>Nel range</th><th>Sotto 70</th></tr></thead><tbody data-draw="incroci"></tbody></table>
     <p class="nota">Pochi giorni e tante cose che cambiano insieme: sono indizi, non cause.</p>
   </div>
-  </div>
-  <div class="vista" id="v-sport" hidden>
-  <div class="card"><h2>Minuti a settimana</h2><p class="leg"><i class="c-a"></i>Aerobico<i class="c-f"></i>Pesi</p><div class="graf" data-draw="settimane"></div></div>
-  <h2 class="tit">Quante volte</h2>
-  <div data-draw="periodosport"></div>
-  <div class="card" data-draw="corsa"></div>
-  <div class="card" data-draw="muscoli"></div>
-  <h2 class="tit">Ultime sedute</h2>
-  <div class="card"><table class="sedute"><thead><tr><th>Quando</th><th>Cosa</th><th>Minuti</th><th>Battito</th></tr></thead><tbody data-draw="sedute"></tbody></table></div>
-  <details class="card manca"><summary><span class="n1">Manca una seduta?</span></summary>
-  <form class="modulo" id="f-seduta" autocomplete="off">
-    <p class="nota">Aggiungila se da Garmin non arriva, per esempio il nuoto o una mattina a caccia. Per la caccia scrivi solo i minuti di cammino.</p>
-    <label>Attività<select name="cosa"><option>Nuoto</option><option>MTB</option><option>Bici</option><option>Corsa</option><option>Escursione</option><option>Caccia</option><option>Camminata</option><option>Pesi</option></select></label>
-    <div class="due"><label>Giorno<input type="date" name="giorno" class="data-oggi"></label><label>Minuti<input type="text" inputmode="numeric" name="minuti" placeholder="45"></label></div>
-    <button type="submit" class="btn pieno">Aggiungi seduta</button>
-    <p class="esito" role="status" hidden></p>
-  </form>
-  </details>
   </div>
 </section>
 
@@ -126,28 +143,17 @@
   <ul class="card righe controlli" id="l-controlli" data-draw="controlli"></ul>
 </section>
 
-<section class="scheda" id="misure" hidden>
+<section class="scheda" id="io" hidden>
   <header class="capo"><h1>Io</h1></header>
-  <div class="card" id="cannule" data-draw="cannule"></div>
   <div data-draw="piani"></div>
-  <form class="card modulo" id="f-misura" autocomplete="off">
-    <h2>Aggiungi una misura</h2>
-    <label>Peso, kg<input type="text" inputmode="decimal" name="peso"></label>
-    <div class="due"><label>Massima<input type="text" inputmode="numeric" name="sis" placeholder="120"></label><label>Minima<input type="text" inputmode="numeric" name="dia" placeholder="75"></label></div>
-    <label>Giorno<input type="date" name="giorno" class="data-oggi"></label>
-    <button type="submit" class="btn pieno">Salva</button>
-    <p class="esito" role="status" hidden></p>
-  </form>
-  <div class="card"><h2>Peso, kg</h2><div class="graf" data-draw="peso"></div></div>
-  <div class="card"><h2>Pressione, mmHg</h2><p class="nota">Obiettivo sotto 130/80. ADA</p><ul class="righe corte" data-draw="pressione"></ul>
-    <p class="nota">Seduto da 5 minuti, braccio appoggiato, due misure a un minuto, mattina e sera per 7 giorni. Una settimana ogni 3 mesi basta.</p></div>
 
   <h2 class="tit">Integratori</h2>
   <div data-draw="integratori"></div>
-  <h2 class="tit">Record</h2>
-  <ul class="card righe" data-draw="record"></ul>
   <h2 class="tit">Turni</h2>
   <div class="card"><div data-draw="turni"></div><p class="nota">Tocca un giorno: M mattina, P pomeriggio, N notte, L libero. Se mandi la lista a Claude te li prepara tutti insieme.</p></div>
+
+  <h2 class="tit">Cosa arriva da solo</h2>
+  <div class="card" id="arrivi" data-draw="arrivi"></div>
 
   <h2 class="tit">I tuoi dati</h2>
   <div class="card">
@@ -162,28 +168,25 @@
   <details class="card"><summary>Come si calcola</summary>
     <p>Recupero: HRV 35%, sonno 25%, battito a riposo 20%, carico 20%. HRV e battito sono confrontati con i tuoi 30 giorni precedenti, dove 75 è il tuo solito. Se manca un dato pesano di più gli altri; sotto metà dei dati il punteggio non esce.</p>
     <p>Intensità: facile sotto il 70% del battito massimo registrato, media 70–80%, forte sopra l'80%. Per i minuti a settimana quelli da 77% in su contano doppio.</p>
-    <p>Missione: guarda recupero, turno e quello che manca nei 7 giorni a 150 minuti di aerobico e 2 volte pesi. Le sedute di pesi si contano da sole: valgono gli esercizi letti dal Garmin o, se mancano, la seduta proposta quel giorno.</p>
-    <p>Fonti: OMS 2020 sull'attività fisica; ADA Standards of Care 2026; ESC/EAS 2019 sulle dislipidemie. Meteo: Open-Meteo.com, che riceve solo la posizione arrotondata a circa 1 km.</p>
+    <p>Peso: il numero grande è l'ultimo. L'andamento confronta la media degli ultimi 7 giorni con quella di circa 30 giorni prima, così un giorno strano non conta. Vita e altezza: la vita sotto metà dell'altezza è il riferimento NICE per il grasso addominale.</p>
+    <p>Pesi: i muscoli vengono dagli esercizi che l'orologio riconosce dal polso. Un muscolo conta da 3 serie in su.</p>
+    <p>Fonti: OMS 2020 sull'attività fisica; ADA Standards of Care 2026; ESC/EAS 2019 sulle dislipidemie; NICE sul rapporto vita e altezza.</p>
     <p>Serve a organizzarti e a preparare le visite. Non fa diagnosi.</p>
   </details>
 </section>
 
-<div id="riposo" class="riposo" hidden><span>Riposo</span><b></b><button type="button" id="riposo-meno" aria-label="15 secondi in meno">−15</button><button type="button" id="riposo-piu" aria-label="15 secondi in più">+15</button><button type="button" id="riposo-via">Salta</button></div>
-
 <nav class="nav" aria-label="Schede">
   <button type="button" data-vai="oggi" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.6 18.4a9 9 0 1 1 12.8 0"/><path d="M12 13l3.5-4.5"/><circle cx="12" cy="13" r="1"/></svg>Oggi</button>
-  <button type="button" data-vai="palestra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10"/></svg>Palestra</button>
-  <button type="button" data-vai="andamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 4-7 5 5"/></svg>Andamento</button>
+  <button type="button" data-vai="sport"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10"/></svg>Allenamenti</button>
+  <button type="button" data-vai="corpo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16.5" rx="4"/><path d="M8 11a4 4 0 0 1 8 0zM12 11l1.6-2.4"/></svg>Corpo</button>
   <button type="button" data-vai="esami"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/></svg>Esami</button>
-  <button type="button" data-vai="misure"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>Io</button>
+  <button type="button" data-vai="io"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>Io</button>
 </nav>
 </div>
 
 <script src="d3.js"></script>
 <script src="dati.js"></script>
 <script src="schermo.js"></script>
-<script src="palestra.js"></script>
-<script src="cannule.js"></script>
 <script src="avvio.js"></script>
 </body>
 </html>

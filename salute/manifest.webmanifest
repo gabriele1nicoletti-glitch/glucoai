@@ -2,7 +2,7 @@
   "id": "/glucoai/salute/",
   "name": "Salute",
   "short_name": "Salute",
-  "description": "Missione del giorno, palestra, recupero, esami e misure.",
+  "description": "Recupero, allenamenti fatti, peso, misure ed esami.",
   "lang": "it",
   "start_url": "./",
   "scope": "./",
@@ -32,8 +32,8 @@
   ],
   "shortcuts": [
     {
-      "name": "Palestra",
-      "url": "./?vai=palestra",
+      "name": "Allenamenti",
+      "url": "./?vai=sport",
       "icons": [
         {
           "src": "icone/192.png",
@@ -42,9 +42,9 @@
       ]
     },
     {
-      "name": "Aggiungi peso o pressione",
-      "short_name": "Misure",
-      "url": "./?vai=misure",
+      "name": "Corpo e misure",
+      "short_name": "Corpo",
+      "url": "./?vai=corpo",
       "icons": [
         {
           "src": "icone/192.png",

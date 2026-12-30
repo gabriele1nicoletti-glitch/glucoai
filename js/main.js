@@ -1,6 +1,6 @@
 // Avvio: quale scheda disegnare, pulsanti, primo caricamento e aggiornamento ogni minuto. Caricato per ultimo.
 const SCHEDE = {
-  live: [renderLiveHero, renderSfidaLive, renderChart24h, renderEvents24h],
+  live: [renderLiveHero, renderSet, renderSfidaLive, renderChart24h, renderEvents24h],
   glicemia: [renderGlicemia, renderGiornoTipo, renderTappeto, renderDopo, renderSettimane],
   salute: [renderSalute],
   sport: [renderSport],
@@ -101,6 +101,7 @@ if (state.hud) { scriviSync(); renderAll(); }
 fetchLiveCGM();
 fetchHUD();
 caricaStorico();
+caricaSet();
 
 // Con l'app in secondo piano non si scarica nulla; al ritorno si aggiorna subito
 const HUD_OGNI_MS = 15 * 60000;
@@ -109,6 +110,7 @@ function giro() {
   fetchLiveCGM();
   if (Date.now() - hudChiesto > HUD_OGNI_MS) fetchHUD();
   if (schedaAperta === 'live' || schedaAperta === 'sfida') caricaStorico(); // al massimo ogni 10 minuti
+  if (schedaAperta === 'live') caricaSet();
 }
 setInterval(giro, 60000);
 document.addEventListener('visibilitychange', giro);

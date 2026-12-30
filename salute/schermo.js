@@ -1,9 +1,10 @@
-// Tutto quello che si vede: schede e disegni. I moduli e l'avvio stanno in avvio.js, la palestra in palestra.js.
+// Tutto quello che si vede: schede e disegni. I moduli e l'avvio stanno in avvio.js.
 const it = (v, d = 1) => v === null || v === undefined || isNaN(v) ? '—' : Number(v).toLocaleString('it-IT', {maximumFractionDigits: d});
 const gm = (k) => k.slice(8, 10) + '/' + k.slice(5, 7), gma = (k) => gm(k) + '/' + k.slice(2, 4);
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const el = (tag, cls, ...figli) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...figli.filter((f) => f !== null && f !== undefined)); return e; };
 const nota = (t) => el('p', 'nota', t);
+const bottone = (testo, cls, fa) => { const b = el('button', cls, testo); b.type = 'button'; b.onclick = fa; return b; };
 const quando = (k) => d3.utcParse('%Y-%m-%d')(k);
 const verde = 'var(--aer)', viola = 'var(--pesi)';
 const numero = (v) => { v = String(v).trim().replace(',', '.'); return v === '' ? null : /^\d+(\.\d+)?$/.test(v) ? Number(v) : NaN; };
@@ -13,7 +14,7 @@ function esito(p, testo, male, annulla) {
 }
 
 const disegni = {}, daRifare = new Set();
-let aperta = 'oggi', giorniVisti = 30, vista = 'corpo';
+let aperta = 'oggi', giorniVisti = 30, vista = 'misure';
 function disegna() {
   if (!S.caricato || !daRifare.delete(aperta)) return;
   $$(`#${aperta} [data-draw]`).filter((b) => !b.parentElement.closest('[hidden]')).forEach((b) => { try { disegni[b.dataset.draw](b); } catch (e) { console.error(b.dataset.draw, e); b.replaceChildren(); } });
@@ -32,10 +33,6 @@ function vai(id, voce) {
 const LIVELLI = [[75, 'Ben recuperato', 'ok'], [55, 'Nella norma', 'ok'], [40, 'Recupero parziale', 'warn'], [0, 'Poco recuperato', 'bad']];
 const livello = (p) => LIVELLI.find((l) => p >= l[0]);
 disegni.data = (h) => { const d = new Date().toLocaleDateString('it-IT', {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome'}); h.textContent = d[0].toUpperCase() + d.slice(1); };
-disegni.turno = (box) => {
-  const k = giorno();
-  box.replaceChildren(...Object.keys(TURNI).map((t) => { const b = el('button', '', TURNI[t][0]); b.type = 'button'; b.setAttribute('aria-pressed', S.turni[k] === t); b.onclick = () => { if (S.turni[k] === t) delete S.turni[k]; else S.turni[k] = t; scrivi(); ridisegna(); }; return b; }));
-};
 // Quadrante a tacche: 270 gradi, una tacca ogni 2 punti
 disegni.quadrante = (box) => {
   const r = recupero(), p = r.punti, s = d3.create('svg').attr('viewBox', '0 0 260 224').attr('role', 'img').attr('aria-label', p === null ? 'Recupero non ancora disponibile' : `Recupero ${r.ieri ? 'di ieri' : 'di oggi'} ${p} su 100`);
@@ -70,44 +67,52 @@ disegni.quindici = (box) => {
   box.replaceChildren(riga);
 };
 
-/* ---- La missione ---- */
-const facile = () => fcMassima() ? Math.round(fcMassima() * 0.7) : null;
-const AEROBICO = {
-  corsa: ['Corsa', (m) => [`Corsa facile, ${m} minuti`, `${facile() ? `Resta sotto i ${facile()} bpm. ` : ''}Se non riesci a parlare a frasi intere, rallenta.`]],
-  bici: ['Bici', (m) => [`Bici facile, ${Math.round(m * 1.3 / 5) * 5} minuti`, `Strada o MTB, pedalata rotonda.${facile() ? ` Sotto i ${facile()} bpm in media.` : ''}`]],
-  montagna: ['Montagna', (m) => [`Montagna, ${Math.round(m * 1.5 / 10) * 10} minuti di cammino`, 'Passo da conversazione in salita. Domani tieni leggere le gambe.']],
-  nuoto: ['Nuoto', (m) => [`Nuoto, ${m} minuti`, 'Scaldati a dorso o rana. Poi 8 volte 25 m a stile libero con 30–40 secondi di pausa, soffiando sempre sott\'acqua. Chiudi con 4 volte 50 m come preferisci.']],
-};
-function rigaMeteo(k) {
-  const f = finestra(k); if (!f) return null;
-  if (!f.ora) return el('p', 'meteo', 'Niente ore libere con la luce.');
-  const o = f.ora, h = Number(o.t.slice(11, 13));
-  return el('p', 'meteo', el('b', '', `Esci alle ${h}:`), ` ${it(o.g, 0)}°, pioggia ${it(o.pp, 0)}%, vento ${it(o.v, 0)} km/h${o.g <= 1 ? ', possibile ghiaccio' : ''}. Luce dalle ${f.su.replace(/^0/, '')} alle ${f.giu}.`);
+/* ---- Allenamenti fatti ---- */
+const passo = (x) => { const p = x.minuti / x.km, m = Math.floor(p), s = Math.round((p - m) * 60); return s === 60 ? `${m + 1}:00` : `${m}:${String(s).padStart(2, '0')}`; };
+const maiuscola = (t) => t[0].toUpperCase() + t.slice(1);
+const elenco = (l) => l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l.at(-1)}` : l[0] || '';
+const muscoliDi = (g) => Object.entries(g.muscoli).sort((a, b) => b[1] - a[1]);
+// Una riga: cosa, quanto, e sotto i particolari
+function rigaSeduta(x, conGiorno = true) {
+  const k = x.quando.slice(0, 10), g = x.cosa === 'Pesi' ? giorniPesi()[k] : null, m = g ? muscoliDi(g).map(([q]) => GRUPPI[q].toLowerCase()) : [], p = [];
+  if (conGiorno) p.push(fa(k)); else if (!x.mano && !x.storico) p.push(`alle ${x.quando.slice(11, 16)}`);
+  if (vero(x.km)) p.push(`${it(x.minuti, 0)} min`);
+  if (x.cosa === 'Corsa' && vero(x.km) && x.km >= 1) p.push(`${passo(x)} al km`);
+  if (vero(x.battito)) p.push(`${it(x.battito, 0)} bpm`);
+  return el('span', 'fatta', el('span', 'n1', x.cosa), el('b', '', vero(x.km) ? `${it(x.km)} km` : `${it(x.minuti, 0)} min`), nota(maiuscola([p.join(', '), m.length ? maiuscola(elenco(m)) : ''].filter(Boolean).join('. ') || 'Aggiunta da te')));
 }
-disegni.missione = (box) => {
-  let m = missione(giorno()), domani = false; const figli = [];
-  if (m.tipo === 'fatto') { const l = sedute().filter((x) => x.quando.slice(0, 10) === giorno()), p = S.palestra.filter((x) => x.giorno === giorno()); figli.push(el('p', 'spunta', `Oggi fatto: ${[...l.map((x) => `${x.cosa.toLowerCase()} ${x.minuti} min${x.cosa === 'Pesi' && (giorniPesi()[giorno()] || {}).tipo ? ` (${SEDUTE[giorniPesi()[giorno()].tipo][0].toLowerCase()})` : ''}`), ...(l.some((x) => x.cosa === 'Pesi') ? [] : p.map((x) => SEDUTE[x.tipo][0].toLowerCase()))].join(', ')}`)); m = missione(giorno(1)); domani = true; }
-  const k = m.giorno, turno = S.turni[k], quale = AEROBICO[S.scelta] ? S.scelta : 'corsa'; let titolo, testo, aria = false;
-  if (m.tipo === 'pesi') { const t = tipoDel(k); [titolo, testo] = [`Palestra: ${SEDUTE[t][0].toLowerCase()}`, `In settimana la forza è indietro. Si parte da ${SEDUTE[t][1][0][0].toLowerCase()}, 1–2 ripetizioni di margine.`]; }
-  else if (m.tipo === 'smonto') { [titolo, testo] = ['Smonto notte: dormi, poi 20–30 minuti a piedi', 'Fallo con la luce del giorno. Niente intensità: il recupero di oggi non è affidabile.']; aria = true; }
-  else if (m.tipo === 'scarico') { [titolo, testo] = ['Giornata leggera: 30 minuti a piedi o mobilità', 'Il recupero è basso. Un giorno facile adesso vale più di una seduta fatta male.']; aria = true; }
-  else { [titolo, testo] = AEROBICO[quale][1](m.minuti); aria = quale !== 'nuoto'; if (m.tipo === 'libero') testo = 'Settimana già piena: questo è di più, solo se ne hai voglia. ' + testo; else if (m.manca) testo += ` Per arrivare a 150 ne mancano ${it(m.manca, 0)}.`; }
-  const [da, a] = oreLibere(k);
-  figli.push(el('h2', 'sopra', domani ? 'Domani' : 'Oggi'), el('p', 'grande', titolo), el('p', '', testo));
-  if (aria) { const r = rigaMeteo(k); if (r) figli.push(r); }
-  if (turno && turno !== 'L' && !(aria && S.meteo)) figli.push(el('p', 'meteo', `Turno di ${TURNI[turno][0].toLowerCase()}: tempo utile dalle ${da} alle ${a}${turno === 'N' ? ', poi un\'ora e mezza di sonno prima di entrare' : ''}.`));
-  if (m.tipo === 'pesi' && !domani) { const b = el('button', 'btn pieno', 'Vedi gli esercizi'); b.type = 'button'; b.onclick = () => vai('palestra'); figli.push(b); }
-  if (m.tipo === 'aerobico' || m.tipo === 'libero') figli.push(el('div', 'chip', ...Object.keys(AEROBICO).map((x) => { const b = el('button', '', AEROBICO[x][0]); b.type = 'button'; b.setAttribute('aria-pressed', x === quale); b.onclick = () => { S.scelta = x; scrivi(); daRifare.add('oggi'); disegna(); }; return b; })));
-  if (aria && S.luogo && !finestra(k)) { const b = el('button', 'lk', 'Meteo non disponibile adesso: riprova'); b.type = 'button'; b.onclick = () => { b.textContent = 'Cerco…'; S.meteo = null; chiediMeteo().then(ridisegna, () => { b.textContent = 'Meteo non disponibile adesso: riprova'; }); }; figli.push(b); }
-  if (aria && !S.luogo) { const b = el('button', 'lk', 'Aggiungi il meteo di dove sei'); b.type = 'button'; b.onclick = () => prendiLuogo(b); figli.push(b); }
-  if (m.tipo !== 'smonto') { const p = nota('Prima di partire guarda la glicemia su '), l = el('a', '', 'GlucoAI'); l.href = '../'; p.append(l, ' e porta gli zuccheri.'); figli.push(p); }
-  box.replaceChildren(...figli);
+disegni.fatto = (box) => {
+  const l = sedute(), oggi = l.filter((x) => x.quando.slice(0, 10) === giorno()), mostra = oggi.length ? oggi : l.slice(0, 1);
+  if (!l.length) return box.replaceChildren(el('h2', '', 'Allenamenti'), nota('Appena il Garmin ne registra uno lo vedi qui.'));
+  box.replaceChildren(el('h2', '', oggi.length ? 'Oggi hai fatto' : 'Ultimo allenamento'), el('ul', 'righe', ...mostra.map((x) => el('li', '', rigaSeduta(x, !oggi.length)))), bottone('Tutti gli allenamenti', 'lk', () => vai('sport')));
 };
-function prendiLuogo(b) {
-  if (!navigator.geolocation) { b.textContent = 'Posizione non disponibile'; return; }
-  b.textContent = 'Cerco…';
-  navigator.geolocation.getCurrentPosition((p) => { S.luogo = {lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100, nome: ''}; S.meteo = null; scrivi(); chiediMeteo().then(ridisegna, ridisegna); }, () => { b.textContent = 'Permesso negato: attiva la posizione per Salute e riprova'; }, {maximumAge: 3600000, timeout: 15000});
+let quanteSedute = 10; const aperteSedute = new Set();
+// Correggere i muscoli non è obbligatorio: serve solo quando l'orologio ha visto male
+function cambiaMuscolo(k, q) {
+  const m = {...giorniPesi()[k].muscoli}; if (q in m) delete m[q]; else m[q] = 0;
+  if (Object.keys(m).length) S.muscoli[k] = m; else delete S.muscoli[k];
+  scrivi(); ridisegna();
 }
+disegni.diario = (box) => {
+  const l = sedute(); if (!l.length) return box.replaceChildren(el('div', 'card', el('p', '', 'Non devi scrivere niente: quando il Garmin registra un allenamento, compare qui da solo.')));
+  const figli = l.slice(0, quanteSedute).map((x) => {
+    const k = x.quando.slice(0, 10), id = x.quando + x.cosa, g = x.cosa === 'Pesi' ? giorniPesi()[k] : null, z = x.zone ? minutiZone([{minuti: x.zone}]) : null;
+    if (!g && !(z && d3.sum(z) > 0)) return el('div', 'sed', rigaSeduta(x));
+    const dentro = [];
+    if (g) {
+      const M = muscoliDi(g), max = Math.max(1, ...M.map((q) => q[1]));
+      if (M.some((q) => q[1])) dentro.push(el('ul', 'righe quante', ...M.map(([q, n]) => rigaBarra(GRUPPI[q], n ? `${n} serie` : '', n / max))));
+      dentro.push(nota(g.fonte === 'mano' ? 'Corretto da te.' : g.fonte ? 'Serie viste dall\'orologio. Se ha sbagliato, tocca i muscoli giusti.' : 'L\'orologio non ha riconosciuto gli esercizi. Se vuoi, tocca i muscoli.'),
+        el('div', 'chip', ...Object.keys(GRUPPI).map((q) => { const b = bottone(GRUPPI[q], '', () => cambiaMuscolo(k, q)); b.setAttribute('aria-pressed', q in g.muscoli); return b; })));
+    } else {
+      const t = d3.sum(z), bar = el('div', 'zone'); z.forEach((v, i) => { if (v) { const b = el('i', `z${i + 1}`); b.style.flex = v; bar.append(b); } });
+      dentro.push(bar, el('ul', 'legzone', ...z.map((v, i) => v ? el('li', '', el('span', '', el('i', `z${i + 1}`), `Zona ${i + 1}${i === 4 ? ' e oltre' : ''}`), el('b', '', `${it(v, 0)} min, ${it(v / t * 100, 0)}%`)) : null)));
+    }
+    const e = el('details', 'sed', el('summary', '', rigaSeduta(x)), ...dentro); e.open = aperteSedute.has(id);
+    e.ontoggle = () => { if (e.open) aperteSedute.add(id); else aperteSedute.delete(id); }; return e;
+  });
+  box.replaceChildren(el('div', 'card righe', ...figli), ...(l.length > quanteSedute ? [bottone('Mostra altri', 'btn vuoto largo', () => { quanteSedute += 20; daRifare.add('sport'); disegna(); })] : []));
+};
 
 /* ---- Settimana e cose in sospeso ---- */
 const LG = [
@@ -131,13 +136,13 @@ disegni.dafare = (ul) => {
   const l = Object.keys(CONTROLLI).map((k) => ({k, ...scadenza(k)})).filter((x) => x.stato !== 'ok').sort((a, b) => b.ordine - a.ordine).slice(0, 4);
   ul.replaceChildren(...(l.length ? l.map((x) => {
     const b = el('button', 'tutta', el('span', 'n1', CONTROLLI[x.k][0]), el('span', 'st ' + x.stato, x.testo)); b.type = 'button';
-    b.onclick = () => x.k === 'pressione' ? vai('misure') : vai('esami', 'l-controlli');
+    b.onclick = () => x.k === 'pressione' ? vai('corpo') : vai('esami', 'l-controlli');
     return el('li', '', b);
   }) : [el('li', '', nota('Niente in sospeso.'))]));
 };
 
 /* ---- Grafici ---- */
-const CAMPI = {recupero: {d: 0, u: '', min: 0, max: 100}, sonno: {d: 1, u: ' ore', rif: 7, min: 0}, hrv: {d: 0, u: ' ms'}, battito: {d: 0, u: ' bpm'}, forma: {d: 1, u: '', senzaFascia: true}};
+const CAMPI = {recupero: {d: 0, u: '', min: 0, max: 100}, sonno: {d: 1, u: ' ore', rif: 7, min: 0}, hrv: {d: 0, u: ' ms'}, battito: {d: 0, u: ' bpm'}, forma: {d: 1, u: '', senzaFascia: true}, vo2: {d: 0, u: '', senzaFascia: true, aria: 2}};
 // Una linea nel tempo, con il valore del giorno toccato
 function linea(box, P, o, nome) {
   if (P.length < 2) return box.replaceChildren(nota(P.length ? `${gma(P[0].k)}: ${it(P[0].v, o.d)}${o.u}. Dal prossimo valore si vede l'andamento.` : 'Ancora nessun dato.'));
@@ -188,7 +193,7 @@ const fa = (k) => { const n = Math.round((quando(giorno()) - quando(k)) / 864000
 const rigaBarra = (nome, valore, quota, sotto, classe = '') => { const i = el('i', classe), b = el('span', 'barra2', i); i.style.width = Math.round(quota * 100) + '%'; return el('li', '', el('div', 'r1', el('span', 'n1', nome), el('b', '', valore)), b, sotto ? nota(sotto) : null); };
 disegni.periodosport = (box) => {
   const primo = sedute().at(-1), g = primo && primo.quando.slice(0, 10);
-  box.replaceChildren(el('div', 'chip', ...[[30, '30 giorni'], [90, '90 giorni'], [365, '1 anno']].map(([n, t]) => { const b = bottone(t, '', () => { giorniSport = n; daRifare.add('andamento'); disegna(); }); b.setAttribute('aria-pressed', n === giorniSport); return b; })),
+  box.replaceChildren(el('div', 'chip', ...[[30, '30 giorni'], [90, '90 giorni'], [365, '1 anno']].map(([n, t]) => { const b = bottone(t, '', () => { giorniSport = n; daRifare.add('sport'); disegna(); }); b.setAttribute('aria-pressed', n === giorniSport); return b; })),
     g && g > daSport() ? nota(`Le sedute registrate cominciano il ${gma(g)}.`) : '');
 };
 disegni.corsa = (box) => {
@@ -214,12 +219,10 @@ disegni.muscoli = (box) => {
   figli.push(nota(`${m.sedute} ${m.sedute === 1 ? 'seduta' : 'sedute'} di pesi, ${it(m.minuti / 60, 0)} ore`));
   if (max) figli.push(el('ul', 'righe quante', ...L.map((x) => rigaBarra(GRUPPI[x.q], x.volte === 1 ? '1 volta' : `${x.volte} volte`, x.volte / max, x.ultima ? `Ultima ${fa(x.ultima)}${x.serie ? `, ${x.serie} serie` : ''}` : 'Mai in questo periodo'))));
   else figli.push(el('p', '', 'Il conto parte dalla prossima seduta e va da solo.'));
-  if (max && m.scheda) figli.push(nota(`${m.scheda === 1 ? '1 seduta contata' : `${m.scheda} sedute contate`} secondo la scheda dell'app.`));
   if (m.orologio) figli.push(nota('Esercizi riconosciuti dall\'orologio, dal movimento del polso. Un muscolo conta da 3 serie in su. Può vedere più braccia e meno gambe di quelle che fai.'));
   if (max && m.vuoti.length) figli.push(nota(`${m.vuoti.length === 1 ? 'Di 1 seduta' : `Di ${m.vuoti.length} sedute`} più vecchie non so cosa hai allenato.`));
   box.replaceChildren(...figli);
 };
-disegni.sedute = (tb) => tb.replaceChildren(...sedute().slice(0, 12).map((x) => el('tr', '', el('td', '', gm(x.quando) + (x.mano || x.storico ? '' : ' ' + x.quando.slice(11, 16))), el('td', '', x.cosa + (vero(x.km) ? `, ${it(x.km)} km` : '')), el('td', '', it(x.minuti, 0)), el('td', '', it(x.battito, 0)))));
 
 /* ---- Esami e visite ---- */
 const sostituisci = (t) => t.replace(/\{(\w+)\}/g, (_, k) => k === 'gmi' ? it((S.finestre['30'] || {}).gmi) : it(((esami()[k] || [])[0] || {}).valore));
@@ -257,6 +260,7 @@ function riassunto() {
   if (f) r.push(`Sensore, 30 giorni: ${it(f.tir)}% nel range 70–180, ${it(f.tbr)}% sotto 70, variabilità ${it(f.cv)}%`);
   const p = misure().filter((m) => m.peso).at(-1), q = misure().filter((m) => m.sis).slice(-7);
   if (p) r.push(`Peso: ${it(p.peso)} kg (${gma(p.giorno)})`);
+  const vt = valoriDi('vita').at(-1); if (vt) r.push(`Vita: ${it(vt.v)} cm (${gma(vt.k)})`);
   if (q.length) r.push(`Pressione: ${q.map((m) => `${m.sis}/${m.dia} (${gma(m.giorno)})`).join(', ')}`);
   const l = sedute().filter((x) => x.quando.slice(0, 10) >= giorno(-27)), notti = Object.keys(S.giorni).filter((k) => k >= giorno(-27)).map((k) => S.giorni[k].sonno).filter(vero);
   r.push(`Attività, media di 4 settimane: ${it(l.filter((x) => x.cosa !== 'Pesi').reduce((a, x) => a + x.minuti, 0) / 4, 0)} minuti di aerobico e ${it(l.filter((x) => x.cosa === 'Pesi').length / 4)} sedute di pesi a settimana`);
@@ -268,8 +272,32 @@ function riassunto() {
   return r.join('\n');
 }
 
-/* ---- Peso e pressione ---- */
-disegni.peso = (box) => linea(box, misure().filter((m) => vero(m.peso)).map((m) => ({t: quando(m.giorno), v: m.peso, k: m.giorno})), {d: 1, u: ' kg', aria: 1.5, punti: true, senzaFascia: true, h: 150}, 'Peso');
+/* ---- Corpo ---- */
+const segnato = (v, u) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${it(Math.abs(v))} ${u}`;
+const daQuando = (a) => a.da ? `dal ${gma(a.da)}` : 'in 30 giorni';
+disegni.peso = (box) => {
+  const a = andamentoDi('peso'), l = valoriDi('peso'), figli = [el('h2', '', 'Peso')], gr = valoriDi('grasso').at(-1);
+  if (!a) return box.replaceChildren(...figli, nota('Ancora nessun peso.'), collegaPeso());
+  figli.push(el('div', 'grandi', el('b', '', it(a.ultimo.v), el('small', '', 'kg')), el('div', '', a.delta === null ? '' : el('strong', '', segnato(Math.round(a.delta * 10) / 10, 'kg')), a.delta === null ? '' : ` ${daQuando(a)}`, el('br'), `misurato ${fa(a.ultimo.k)}`)));
+  if (gr) figli.push(nota(`Massa grassa ${it(gr.v)}%, ${fa(gr.k)}. Le bilance la stimano: conta l'andamento.`));
+  const g = el('div', 'graf'); figli.push(g, collegaPeso()); box.replaceChildren(...figli.filter(Boolean));
+  const recenti = l.filter((x) => x.k >= giorno(-365)), P = recenti.length > 1 ? recenti : l;
+  linea(g, P.map((x) => ({t: quando(x.k), v: x.v, k: x.k})), {d: 1, u: ' kg', aria: 1.5, punti: P.length < 25, senzaFascia: true, h: 170}, 'Peso');
+};
+const collegaPeso = () => chiaveIntervals() ? null : bottone('Fallo arrivare da solo', 'lk', () => vai('io', 'arrivi'));
+disegni.pesooggi = (box) => {
+  const a = andamentoDi('peso'); box.hidden = !a; if (!a) return;
+  const b = bottone('', 'tutta', () => vai('corpo')); b.append(el('span', '', el('span', 'n1', 'Peso'), el('small', 'nota', `${a.delta === null ? '' : `${segnato(Math.round(a.delta * 10) / 10, 'kg')} ${daQuando(a)}, `}misurato ${fa(a.ultimo.k)}`)), el('b', 'cifra', `${it(a.ultimo.v)} kg`));
+  box.replaceChildren(b);
+};
+disegni.circonferenze = (box) => {
+  const L = CIRCONFERENZE.map((c) => ({c, a: andamentoDi(c)})).filter((x) => x.a), figli = [el('h2', '', 'Circonferenze')];
+  if (!L.length) return box.replaceChildren(...figli, nota('Una volta al mese basta. Dille a Claude in chat, per esempio "vita 84, braccio 37": arrivano qui da sole.'));
+  figli.push(el('ul', 'righe', ...L.map(({c, a}) => el('li', 'mis', el('span', '', el('span', 'n1', MISURE[c][0]), nota(fa(a.ultimo.k))), el('b', '', `${it(a.ultimo.v)} cm`), el('span', '', a.delta === null ? 'prima volta' : segnato(Math.round(a.delta * 10) / 10, 'cm'))))));
+  const v = valoriDi('vita').at(-1);
+  if (v && S.altezza) { const r = v.v / S.altezza; figli.push(el('div', 'r1', nota('Vita divisa altezza: sotto 0,5. NICE'), el('span', 'st ' + (r < 0.5 ? 'ok' : 'warn'), it(r, 2)))); }
+  box.replaceChildren(...figli);
+};
 disegni.pressione = (ul) => {
   const l = misure().filter((m) => m.sis && m.dia).reverse().slice(0, 7);
   ul.replaceChildren(...(l.length ? l.map((m) => { const alta = m.sis > 130 || m.dia > 80, pari = !alta && (m.sis === 130 || m.dia === 80); return el('li', 'r1', el('span', '', gma(m.giorno)), el('b', '', `${m.sis}/${m.dia}`), el('span', 'st ' + (alta || pari ? 'warn' : 'ok'), alta ? 'sopra' : pari ? 'al limite' : 'a posto')); }) : [el('li', '', nota('Nessuna misura ancora.'))]));
@@ -291,7 +319,7 @@ disegni.integratori = (box) => {
   if (S.evita.length) figli.push(el('details', 'card', el('summary', '', 'Meglio evitare'), ...S.evita.map((x) => el('p', '', el('b', 'inl', x.nome), `: ${x.perche}`))));
   box.replaceChildren(...figli);
 };
-disegni.piani = (box) => { box.replaceChildren(...S.piani.map((x) => el('section', 'card piano', el('h2', '', x.nome), x.nota ? nota(x.nota) : null, el('ol', '', ...x.passi.map((p) => el('li', '', el('b', 'inl', p.quando), `: ${p.cosa}`)))))); };
+disegni.piani = (box) => { box.replaceChildren(...S.piani.map((x) => el('details', 'card piano', el('summary', '', x.nome), x.nota ? nota(x.nota) : null, el('ol', '', ...x.passi.map((p) => el('li', '', el('b', 'inl', p.quando), `: ${p.cosa}`)))))); };
 disegni.collegata = (p) => { p.hidden = !S.chiave; p.textContent = S.remoto ? `Collegata a Claude: ultimo aggiornamento ${gm(S.remoto)} alle ${new Date(S.remoto).toLocaleTimeString('it-IT', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome'})}.` : 'Collegata a Claude.'; };
 disegni.scollegata = (f) => { f.hidden = !!S.chiave; };
 
@@ -299,7 +327,7 @@ disegni.scollegata = (f) => { f.hidden = !!S.chiave; };
 let mese = 0;
 disegni.turni = (box) => {
   const oggi = giorno(), d = new Date(Date.UTC(Number(oggi.slice(0, 4)), Number(oggi.slice(5, 7)) - 1 + mese, 1)), k0 = d.toISOString().slice(0, 10), n = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(), vuoti = (d.getUTCDay() + 6) % 7;
-  const freccia = (t, v, nome) => { const b = el('button', 'freccia', t); b.type = 'button'; b.setAttribute('aria-label', nome); b.onclick = () => { mese += v; daRifare.add('misure'); disegna(); }; return b; };
+  const freccia = (t, v, nome) => { const b = el('button', 'freccia', t); b.type = 'button'; b.setAttribute('aria-label', nome); b.onclick = () => { mese += v; daRifare.add('io'); disegna(); }; return b; };
   const giro = ['', 'M', 'P', 'N', 'L'], griglia = el('div', 'mese', ...['L', 'M', 'M', 'G', 'V', 'S', 'D'].map((x) => el('span', 'gs', x)), ...Array.from({length: vuoti}, () => el('span')));
   for (let i = 0; i < n; i++) {
     const k = piu(k0, i), t = S.turni[k] || '', b = el('button', (t ? 't' + t : '') + (k === oggi ? ' oggi' : ''), el('span', '', i + 1), el('b', '', t)); b.type = 'button';
@@ -315,3 +343,23 @@ disegni.record = (ul) => {
 };
 disegni.senzaesami = (box) => { box.hidden = !!S.esami.length; };
 
+/* ---- Io: cosa arriva da solo ---- */
+disegni.arrivi = (box) => {
+  const riga = (st, nome, testo, ...altro) => el('div', 'arr', el('i', st), el('div', '', el('span', 'n1', nome), nota(testo), ...altro)), u = Object.keys(S.auto).filter((k) => vero(S.auto[k].peso)).sort().at(-1), figli = [];
+  figli.push(riga(S.agg ? '' : 'warn', 'Sonno, HRV, battito e allenamenti', S.agg ? `Da Garmin. Ultimo arrivo ${gm(S.agg)} alle ${S.agg.slice(11, 16)}.` : 'In attesa del primo arrivo.'));
+  if (chiaveIntervals()) figli.push(riga(u ? '' : 'warn', 'Peso', u ? `Da Garmin, tramite Intervals. Ultimo: ${it(S.auto[u].peso)} kg il ${gma(u)}.` : S.corpoLetto ? 'Collegato, ma in Garmin Connect non c\'è ancora nessun peso. Compare qui appena la bilancia, o tu, lo mettete lì.' : 'Collegato: aspetto la prima risposta.'));
+  else {
+    const f = el('form', 'f-frase', el('label', '', 'Chiave API di Intervals', Object.assign(el('input'), {type: 'password', name: 'chiave', autocomplete: 'off'})), Object.assign(el('button', 'btn pieno', 'Collega il peso'), {type: 'submit'}), Object.assign(el('p', 'esito'), {hidden: true}));
+    f.onsubmit = async (e) => {
+      e.preventDefault(); const k = f.elements.chiave.value.trim(), b = f.querySelector('button'), p = f.querySelector('.esito'); if (!k || b.disabled) return;
+      b.disabled = true; b.textContent = 'Collego…'; localStorage.setItem(K_INTERVALS, JSON.stringify(k));
+      try { await chiediCorpo(); ridisegna(); }
+      catch (x) { localStorage.removeItem(K_INTERVALS); esito(p, x.message === 'chiave' ? 'La chiave non è giusta: ricopiala da Intervals.' : 'Intervals non risponde: riprova tra poco.', true); }
+      b.disabled = false; b.textContent = 'Collega il peso';
+    };
+    figli.push(riga('warn', 'Peso', 'Serve una volta sola: su intervals.icu apri Settings, scendi fino a Developer Settings e copia la chiave API. Resta su questo telefono.', f));
+  }
+  figli.push(riga(S.chiave ? '' : 'muto', 'Circonferenze, esami, integratori', S.chiave ? 'Li dici a Claude in chat e arrivano qui.' : 'Collega la frase segreta qui sotto: poi li dici a Claude e arrivano qui.'));
+  box.replaceChildren(...figli);
+};
+disegni.solose = (box) => { box.hidden = !Object.values(S.giorni).some((g) => vero(g.vo2)); if (!box.hidden) disegni.linea(box.querySelector('.graf')); };

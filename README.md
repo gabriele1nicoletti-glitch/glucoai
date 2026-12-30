@@ -13,6 +13,7 @@ js/dati.js          glicemia live da Nightscout, dati da Google, cache sul dispo
 js/comuni.js        pezzi grafici usati da più schede, colori della glicemia
 js/storico.js       storico CGM xDrip (fino a 90 giorni), finestre 1G, 3G e 90G, TIR/TBR/TAR/CV, episodi di ipo
 js/tab-live.js      scheda Live
+js/tab-set.js       set di infusione in Live: età e scadenza dal cambio serbatoio del micro (Nightscout), andamento per giorno di set
 js/tab-glicemia.js  scheda Glicemia + confronto tra settimane
 js/tab-salute.js    scheda Salute (nascosta) + funzioni comuni (f1, media, giorni, quantile)
 js/tab-sport.js     scheda Sport: un riquadro per sport (cosa succede di solito, quando arrivano le ipo) e ultime sedute
@@ -46,6 +47,7 @@ Intervals.icu ─┘        │
 | Ore di sonno obiettivo | `js/tab-salute.js` → `TARGET_SONNO` |
 | Ore controllate dopo lo sport e sedute minime | `js/tab-sport.js` → `ORE_DOPO`, `FINESTRE`, `SEDUTE_MIN` |
 | Regola del giorno vinto e traguardi | `js/tab-sfida.js` → `TIR_MIN`, `IPO_MAX`, `TAPPE` |
+| Ore per set, giorni di riposo di un punto | `js/tab-set.js` → `SET_ORE`, `SET_RIPOSO` |
 | Giorni in viaggio, fuori dai conti sugli orari | `js/scoperte.js` → `VIAGGIO_FINO` |
 | Affidabilità delle regole | colonne `Forza` e `Perche` di `Lezioni_Apprese`; ordine e colori in `js/tab-regole.js` |
 | Colori e dimensioni | `css/style.css` |

@@ -381,3 +381,27 @@
   .sg-k label { flex: 1 1 200px; }
   .sg-k input { display: block; width: 100%; margin-top: 6px; min-height: 44px; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--card-2); color: var(--text); }
   .sg-k button { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: #04121f; font-weight: 700; cursor: pointer; }
+
+  /* SET DI INFUSIONE */
+  .set-su { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .set-su b { display: block; font-size: 26px; font-weight: 800; line-height: 1.1; } .set-su span, .set-d { color: var(--muted); font-size: 13px; }
+  .set-d { text-align: right; } .set-d strong { color: var(--text); } .set-d strong.c-red { color: var(--red); } .set-d strong.c-amber { color: var(--amber); }
+  .set-bar { height: 8px; border-radius: 99px; background: var(--card-3); overflow: hidden; margin: 12px 0 4px; }
+  .set-bar i { display: block; height: 100%; border-radius: 99px; background: var(--green); } .set-bar.warn i { background: var(--amber); } .set-bar.bad i { background: var(--red); }
+  #setCard .how { margin-top: 0; border-top: 1px solid var(--border); } #setCard .how:first-of-type { margin-top: 12px; }
+  #setCard summary { min-height: 46px; display: flex; align-items: center; font-size: 14px; } #setCard summary::before { content: '›'; font-size: 20px; margin-right: 9px; transition: transform .15s; } #setCard [open] > summary::before { transform: rotate(90deg); }
+  .set-facce { display: flex; gap: 8px; } .set-facce button { flex: 1; min-height: 40px; }
+  .set-mappa { display: block; width: min(100%, 330px); margin: 8px auto 0; }
+  .sagoma { fill: var(--card-2); stroke: var(--border-strong); stroke-width: 1.5; } .pieghe { fill: none; stroke: var(--border-strong); stroke-width: 1.5; stroke-linecap: round; }
+  .set-mappa text { fill: var(--text); font-size: 13px; font-weight: 700; text-anchor: middle; } .set-mappa .lato { fill: var(--muted); font-size: 14px; text-anchor: start; } .set-mappa .lato[text-anchor=end] { text-anchor: end; }
+  .punto { cursor: pointer; outline: none; } .punto .tocca { fill: transparent; } .punto .base { fill: var(--card); stroke: var(--green); stroke-width: 2.5; } .punto:focus-visible .base { stroke: var(--text); }
+  .punto.riposo .base { stroke: var(--card-3); } .punto .arco { fill: none; stroke: var(--amber); stroke-width: 3.5; } .punto.fermo .base { stroke: var(--red); stroke-dasharray: 3 3; } .punto .croce { fill: none; stroke: var(--red); stroke-width: 2.5; stroke-linecap: round; }
+  .punto.ora .base { fill: var(--purple); stroke: var(--purple); } .punto .goccia { fill: #fff; } .punto.pross .base { fill: var(--green); } .punto .giu { fill: none; stroke: #04150a; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .punto .anello { fill: none; stroke: var(--text); stroke-width: 2; } .punto .sens { fill: var(--text); stroke: var(--card); stroke-width: 2; }
+  .set-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .set-leg i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--green); margin-right: 6px; vertical-align: -1px; }
+  .set-leg .ora { background: var(--purple); border-color: var(--purple); } .set-leg .pross { background: var(--green); } .set-leg .riposo { border-color: var(--amber); } .set-leg .fermo { border-color: var(--red); border-style: dashed; }
+  .set-scelta { margin-top: 12px; } .set-scelta b { display: block; font-size: 16px; } .set-scelta span { color: var(--muted); font-size: 13px; } .set-scelta div { display: flex; flex-wrap: wrap; gap: 0 18px; }
+  .set-lk { min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left; margin-right: 18px; } .set-scelta .set-lk { margin-right: 0; }
+  .set-g { display: grid; grid-template-columns: 108px 1fr 44px; gap: 10px; align-items: center; margin: 9px 0; font-size: 13px; } .set-g b { text-align: right; font-size: 15px; } .set-g .tir-bar-big { margin: 0; }
+  .set-ul { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 6px; } .set-u { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 13px; } .set-u span + span { color: var(--muted); text-align: right; }

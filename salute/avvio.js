@@ -12,12 +12,13 @@ function modulo(id, fa) {
     document.activeElement.blur(); ridisegna(); esito(p, 'Salvato.', false, prima);
   });
 }
+$('#campi-misura').append(...Object.keys(MISURE).map((k) => { const i = el('input'); Object.assign(i, {type: 'text', inputMode: 'decimal', name: k}); return el('label', '', `${MISURE[k][0]}, ${MISURE[k][1]}`, i); }));
 modulo('#f-misura', (c, g) => {
-  const peso = numero(c.peso.value), sis = numero(c.sis.value), dia = numero(c.dia.value);
-  if (peso === null && sis === null && dia === null) return 'Scrivi il peso, oppure massima e minima.';
-  if (peso !== null && !(peso >= 35 && peso <= 250)) return 'Il peso non torna: controllalo.';
+  const m = {}, sis = numero(c.sis.value), dia = numero(c.dia.value);
+  for (const k of Object.keys(MISURE)) { const x = numero(c[k].value), [nome, , [min, max]] = MISURE[k]; if (x === null) continue; if (!(x >= min && x <= max)) return `${nome}: il valore non torna, controllalo.`; m[k] = x; }
+  if (sis === null && dia === null && !Object.keys(m).length) return 'Scrivi almeno una misura.';
   if ((sis !== null || dia !== null) && !(sis >= 70 && sis <= 250 && dia >= 35 && dia <= 150 && sis > dia)) return 'Servono massima e minima insieme, con valori credibili.';
-  S.misure[g] = {...S.misure[g], ...(peso !== null ? {peso} : {}), ...(sis !== null ? {sis, dia} : {})};
+  S.misure[g] = {...S.misure[g], ...m, ...(sis !== null ? {sis, dia} : {})};
   if (sis !== null && g > (S.controlli.pressione || '')) S.controlli.pressione = g;
   return null;
 });
@@ -86,13 +87,14 @@ async function aggiorna() {
   inCorso = false; $('#aggiorna').classList.remove('gira'); scriviOra();
 }
 const personali = () => { const prima = S.accesso; return aggiornaPersonali().then(async (n) => { if (n) ridisegna(); if (S.accesso !== prima) { while (inCorso) await new Promise((ok) => setTimeout(ok, 300)); aggiorna(); } }, () => {}); }; // arrivato il codice dello sport: si richiede subito
-$('#aggiorna').onclick = () => { aggiorna(); personali(); };
-const meteo = () => chiediMeteo().then((n) => { if (n) ridisegna(); }, () => {});
+// Peso e corpo da Garmin: si aggiornano in silenzio, se mancano resta quello che c'era
+const corpo = () => chiediCorpo().then((n) => { if (n) ridisegna(); }, (e) => { if (e.message === 'chiave') ridisegna(); });
+$('#aggiorna').onclick = () => { aggiorna(); personali(); corpo(); };
 let giornoVisto = giorno();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !S.caricato) return;
-  if (giornoVisto !== giorno()) { giornoVisto = giorno(); memo = {}; fissaProposta(); ridisegna(); }
-  if (Date.now() - chiesto > 15 * 60000) { aggiorna(); meteo(); personali(); }
+  if (giornoVisto !== giorno()) { giornoVisto = giorno(); memo = {}; ridisegna(); }
+  if (Date.now() - chiesto > 15 * 60000) { aggiorna(); personali(); corpo(); }
 });
 
 /* ---- Installazione ---- */
@@ -111,8 +113,8 @@ if ('serviceWorker' in navigator) {
 
 /* ---- Avvio ---- */
 $$('.nav button').forEach((b) => { b.onclick = () => vai(b.dataset.vai); });
-$$('#periodo button').forEach((b) => { b.onclick = () => { giorniVisti = Number(b.dataset.g); $$('#periodo button').forEach((x) => x.setAttribute('aria-pressed', x === b)); daRifare.add('andamento'); disegna(); }; });
-$$('#vista button').forEach((b) => { b.onclick = () => { vista = b.dataset.v; $$('#vista button').forEach((x) => x.setAttribute('aria-pressed', x === b)); $$('.vista').forEach((x) => { x.hidden = x.id !== 'v-' + vista; }); daRifare.add('andamento'); disegna(); }; });
+$$('#periodo button').forEach((b) => { b.onclick = () => { giorniVisti = Number(b.dataset.g); $$('#periodo button').forEach((x) => x.setAttribute('aria-pressed', x === b)); daRifare.add('corpo'); disegna(); }; });
+$$('#vista button').forEach((b) => { b.onclick = () => { vista = b.dataset.v; $$('#vista button').forEach((x) => x.setAttribute('aria-pressed', x === b)); $$('.vista').forEach((x) => { x.hidden = x.id !== 'v-' + vista; }); daRifare.add('corpo'); disegna(); }; });
 // La frase di 5 parole collega ai dati che Claude aggiorna. La parola sola fa entrare senza esami
 const tieniDati = () => { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); };
 $('#f-parola').onsubmit = async (e) => {
@@ -135,6 +137,6 @@ function apri() {
   $$('.data-oggi').forEach((i) => { i.value = i.max = giorno(); });
   $('#periodo').hidden = Object.keys(S.giorni).length < 36;
   const chiesta = new URLSearchParams(location.search).get('vai');
-  fissaProposta(); ridisegna(); vai($$('.scheda').some((s) => s.id === chiesta) ? chiesta : 'oggi'); scriviOra(); aggiorna(); meteo(); personali();
+  ridisegna(); vai($$('.scheda').some((s) => s.id === chiesta) ? chiesta : 'oggi'); scriviOra(); aggiorna(); personali(); corpo();
 }
 apri();
